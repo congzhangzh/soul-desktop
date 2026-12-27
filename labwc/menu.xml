@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<openbox_menu>
+  <menu id="root-menu" label="Soul">
+    <item label="Terminal"><action name="Execute" command="gnome-terminal"/></item>
+    <item label="Files"><action name="Execute" command="nautilus --new-window"/></item>
+    <separator/>
+    <item label="Reload settings"><action name="Reconfigure"/></item>
+    <item label="Leave Soul"><action name="Exit"/></item>
+  </menu>
+</openbox_menu>

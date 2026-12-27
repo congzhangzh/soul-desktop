@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <theme><cornerRadius>0</cornerRadius></theme>
+  <placement><policy>cascade</policy></placement>
+  <keyboard>
+    <default/>
+    <keybind key="W-Return"><action name="Execute" command="gnome-terminal"/></keybind>
+  </keyboard>
+</labwc_config>

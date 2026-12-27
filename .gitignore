@@ -1,0 +1,35 @@
+# Python and build output
+__pycache__/
+*.pyc
+.venv/
+build/
+*.o
+*.so
+*-protocol.h
+compile_commands.json
+
+# Left by a run: logs, pictures of the screen, crash dumps
+*.log
+*.png
+*.jpg
+*.webp
+*.mp4
+core
+core.[0-9]*
+*.sock
+
+# Secrets and personal settings: never in the repo
+.env
+.env.*
+*.pem
+*.key
+id_*
+credentials*
+.claude/settings.local.json
+*.local.*
+
+# Editors
+*~
+*.swp
+.vscode/
+.idea/

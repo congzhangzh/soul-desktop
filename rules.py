@@ -1,0 +1,34 @@
+"""How windows behave. Edit and save: Soul loads it again and the open windows stay."""
+SUPER, ALT, LEFT, RIGHT = 64, 8, 0x110, 0x111
+TERMINAL = "gnome-terminal"
+
+KEYS = {
+    (SUPER, "Return"): lambda soul: soul.launch(TERMINAL),
+    (SUPER, "q"): lambda soul: soul.focused and soul.close(soul.focused),
+    (SUPER, "Tab"): lambda soul: soul.stack and soul.focus(soul.stack[0]),
+    (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
+}
+
+
+def place(soul, win):
+    """A new window: centred, each next one a step down and right, kept on the screen."""
+    x, y, w, h = soul.usable
+    step = 28 * ((len(soul.stack) - 1) % 8)
+    win.x = max(x, min(x + (w - win.w) // 2 + step, x + w - win.w))
+    win.y = max(y, min(y + (h - win.h) // 2 + step, y + h - win.h))
+    soul.move(win, win.x, win.y)
+    soul.focus(win)
+
+
+def button(soul, win, code, mods):
+    """True: the click is ours and the app never sees it."""
+    if not win:
+        return False
+    soul.focus(win)
+    if mods & SUPER and code == LEFT:
+        soul.drag(win)
+        return True
+    if mods & SUPER and code == RIGHT:
+        soul.drag(win, edges=2 | 8)     # bottom right corner
+        return True
+    return False

@@ -1,0 +1,8 @@
+echo "$LABWC_PID" > "$SOUL_STATE/pid"
+echo "$WAYLAND_DISPLAY" > "$SOUL_STATE/display"
+dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP
+# The dock leaves when its code changes; this loop starts the new one.
+while kill -0 "$LABWC_PID" 2>/dev/null; do
+    LD_PRELOAD=libgtk4-layer-shell.so.0 python3 "$SOUL_HOME/dock.py" >> "$SOUL_STATE/dock.log" 2>&1
+    sleep 0.5
+done &
