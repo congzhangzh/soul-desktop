@@ -1,0 +1,10 @@
+[Unit]
+Description=Soul desktop over RDP
+BindsTo=soul.service
+After=soul.service
+
+[Service]
+Environment=SOUL_STATE=%t/soul-desktop
+ExecStart=%h/projects/soul-desktop/soul rdp
+Restart=on-failure
+RestartSec=2

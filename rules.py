@@ -6,6 +6,8 @@ KEYS = {
     (SUPER, "Return"): lambda soul: soul.launch(TERMINAL),
     (SUPER, "q"): lambda soul: soul.focused and soul.close(soul.focused),
     (SUPER, "Tab"): lambda soul: soul.stack and soul.focus(soul.stack[0]),
+    (SUPER, "h"): lambda soul: soul.focused and soul.minimize(soul.focused),
+    (SUPER, "f"): lambda soul: soul.focused and soul.fullscreen(soul.focused),
     (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
 }
 

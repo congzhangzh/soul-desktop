@@ -25,13 +25,15 @@ class Window:
     y: int = 0
     w: int = 0
     h: int = 0
-    before: tuple | None = None     # its place before it was maximized
+    mode: str = "normal"            # or "maximized", "fullscreen"
+    before: tuple | None = None     # its place while it was normal
+    hidden: bool = False            # minimized
 
 
 class Soul:
     def __init__(self):
         self.windows, self.stack = {}, []       # stack: the focused window is last
-        self.usable = (0, 0, 1280, 720)
+        self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
         self.tasks = set()
         self.done = asyncio.Event()
@@ -70,8 +72,13 @@ class Soul:
         with open(f"{STATE}/display", "w", encoding="utf-8") as f:
             f.write(text)
 
+    def on_screen(self, wid, *box):
+        self.screen = box[:4]
+
     def on_usable(self, wid, *box):
         self.usable = box[:4]
+        for win in self.stack:      # the screen changed: what fills it follows
+            self.fill(win)
 
     def on_output_gone(self, *_):
         self.done.set()         # the window on GNOME was closed
@@ -89,8 +96,7 @@ class Soul:
         win = self.windows.pop(wid, None)
         if win in self.stack:
             self.stack.remove(win)
-        if self.stack:
-            self.focus(self.stack[-1])
+        self.focus_next()
 
     def on_key(self, wid, mods, sym, *_):
         for (want, name), action in rules.KEYS.items():
@@ -111,8 +117,14 @@ class Soul:
         self.pointer = (x, y)
         self.drag(self.windows[wid], edges)
 
-    def on_maximize(self, wid, *_):
-        self.maximize(self.windows[wid])
+    def on_maximize(self, wid, on, *_):
+        self.set_mode(self.windows[wid], "maximized" if on else "normal")
+
+    def on_fullscreen(self, wid, on, *_):
+        self.set_mode(self.windows[wid], "fullscreen" if on else "normal")
+
+    def on_minimize(self, wid, *_):
+        self.minimize(self.windows[wid])
 
     def on_drag(self, wid, x, y, *_):
         win, edges, (px, py), (wx, wy, ww, wh) = self.grab
@@ -131,7 +143,7 @@ class Soul:
     # -- what the rules and the agent may do --
     @property
     def focused(self):
-        return self.stack[-1] if self.stack else None
+        return self.stack[-1] if self.stack and not self.stack[-1].hidden else None
 
     def box(self, win):
         box = (ctypes.c_int * 4)()
@@ -146,22 +158,56 @@ class Soul:
     def focus(self, win):
         self.stack.remove(win)
         self.stack.append(win)
+        if win.hidden:
+            win.hidden = False
+            core.soul_show(win.id, 1)
         core.soul_focus(win.id)
+
+    def focus_next(self):
+        """The window under the one that left, or none."""
+        for win in reversed(self.stack):
+            if not win.hidden:
+                return self.focus(win)
+        core.soul_unfocus()
+
+    def minimize(self, win):
+        win.hidden = True
+        self.stack.remove(win)
+        self.stack.insert(0, win)
+        core.soul_show(win.id, 0)
+        self.focus_next()
 
     def close(self, win):
         core.soul_close(win.id)
 
     def maximize(self, win):
-        if win.before:
-            (x, y, w, h), win.before = win.before, None
-        else:
+        self.set_mode(win, "normal" if win.mode == "maximized" else "maximized")
+
+    def fullscreen(self, win):
+        self.set_mode(win, "normal" if win.mode == "fullscreen" else "fullscreen")
+
+    def set_mode(self, win, mode):
+        if mode == win.mode:
+            return
+        if win.mode == "normal":
             win.before = self.box(win)
-            x, y, w, h = self.usable
-        self.move(win, x, y)
-        core.soul_maximize(win.id, bool(win.before))
-        core.soul_size(win.id, w, h)
+        win.mode = mode
+        core.soul_maximize(win.id, mode == "maximized")
+        core.soul_fullscreen(win.id, mode == "fullscreen")
+        if mode == "normal":
+            self.move(win, *win.before[:2])
+            core.soul_size(win.id, *win.before[2:])
+        self.fill(win)
+
+    def fill(self, win):
+        box = {"maximized": self.usable, "fullscreen": self.screen}.get(win.mode)
+        if box:
+            self.move(win, *box[:2])
+            core.soul_size(win.id, *box[2:])
 
     def drag(self, win, edges=0):
+        if win.mode != "normal":
+            return
         self.grab = (win, edges, self.pointer, self.box(win))
         core.soul_grab(win.id)
 
@@ -177,14 +223,23 @@ class Soul:
         match do:
             case "windows":
                 return [{"id": w.id, "app": w.app, "title": w.title, "box": self.box(w),
+                         "mode": w.mode, "minimized": w.hidden,
                          "focused": w is self.focused} for w in self.stack]
+            case "usable":
+                return self.usable
+            case "point":
+                core.soul_point(x, y)
+            case "press" | "release":
+                core.soul_button(rules.LEFT, do == "press")
             case "launch":
                 self.launch(command)
+            case "terminal":
+                self.launch(rules.TERMINAL)
             case "click":
                 core.soul_point(x, y)
                 core.soul_button(rules.LEFT, 1)
                 core.soul_button(rules.LEFT, 0)
-            case "move" | "focus" | "close" | "maximize" if win:
+            case "move" | "focus" | "close" | "maximize" | "minimize" | "fullscreen" if win:
                 getattr(self, do)(win, *((x, y) if do == "move" else ()))
             case "quit":
                 self.done.set()
@@ -217,13 +272,14 @@ class Soul:
                 except Exception:       # half-saved or broken: keep the desktop, say why
                     traceback.print_exc()
 
-    async def keep_dock(self):
+    async def keep(self, name):
+        """The dock and the circle are programs of their own: when one ends, start it again."""
         env = os.environ | {"LD_PRELOAD": "libgtk4-layer-shell.so.0"}
-        with open(f"{STATE}/dock.log", "ab") as log:
+        with open(f"{STATE}/{name}.log", "ab") as log:
             while True:
-                dock = await asyncio.create_subprocess_exec(
-                    sys.executable, f"{os.environ['SOUL_HOME']}/dock.py", env=env, stdout=log, stderr=log)
-                await dock.wait()
+                part = await asyncio.create_subprocess_exec(
+                    sys.executable, f"{os.environ['SOUL_HOME']}/{name}.py", env=env, stdout=log, stderr=log)
+                await part.wait()
                 await asyncio.sleep(0.5)
 
 
@@ -240,7 +296,8 @@ async def main():
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
     soul.task(soul.watch_rules())
-    soul.task(soul.keep_dock())
+    soul.task(soul.keep("dock"))
+    soul.task(soul.keep("circle"))
     print("Soul is up on", os.environ["WAYLAND_DISPLAY"], flush=True)
     await soul.done.wait()
     server.close()

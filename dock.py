@@ -10,6 +10,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
 
+from door import ask  # noqa: E402
+
 TILE = 64
 CSS = f"""
 window.desk {{ background: linear-gradient(160deg, #4b5678, #23273a); }}
@@ -56,7 +58,15 @@ def clock_tile():
 def app_tile(info):
     image = Gtk.Image(gicon=info.get_icon(), pixel_size=44)
     button = Gtk.Button(child=image, css_classes=["tile"], tooltip_text=info.get_display_name())
-    button.connect("clicked", lambda b: info.launch([], b.get_display().get_app_launch_context()))
+
+    def clicked(_):
+        app = info.get_id().removesuffix(".desktop")
+        for win in ask("windows"):      # a minimized window of this app comes back first
+            if win.get("minimized") and win["app"] == app:
+                return ask("focus", id=win["id"])
+        info.launch([], button.get_display().get_app_launch_context())
+
+    button.connect("clicked", clicked)
     return button
 
 
@@ -73,9 +83,9 @@ def activate(app):
     desk.connect("map", lambda w: w.get_surface().set_input_region(cairo.Region()))
     desk.present()
 
-    dock = layer_window(app, "dock", Layer.Layer.TOP, (E.TOP, E.RIGHT))
+    dock = layer_window(app, "dock", Layer.Layer.TOP, (E.TOP, E.BOTTOM, E.RIGHT))    # a whole edge, or no space is kept
     Layer.auto_exclusive_zone_enable(dock)
-    column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.START)
     column.append(clock_tile())
     # The same favourites as in GNOME, so there is nothing to set up.
     for name in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps"):

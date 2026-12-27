@@ -1,6 +1,8 @@
 #!/bin/bash
 # Soul, step 1: a small desktop session you can run inside GNOME.
 #   soul run          open Soul in a window
+#   soul desktop      run as a desktop with no screen of its own, for remote desktop
+#   soul rdp          show 'soul desktop' over RDP, on SOUL_RDP (127.0.0.1:3399); your password opens it
 #   soul headless     run it with no window (for tests and agents)
 #   soul shot FILE    take a picture of the running Soul
 #   soul key ARGS     type into the running Soul (wtype arguments)
@@ -22,16 +24,23 @@ start() {
     if [ -e "$state/pid" ] && kill -0 "$(cat "$state/pid")" 2>/dev/null; then
         echo "Soul already runs; 'soul stop' ends it" >&2; exit 1
     fi
-    mkdir -p "$state"; rm -f "$state"/*
+    mkdir -p "$state"; rm -rf "${state:?}"/*
     export SOUL_HOME=$here SOUL_STATE=$state XDG_CURRENT_DESKTOP=Soul:wlroots
     export LABWC_UPDATE_ACTIVATION_ENV=0      # never touch the GNOME session's environment
+    unset DISPLAY GNOME_SETUP_DISPLAY         # an X11 app must not open on GNOME by mistake
     export GVFS_DISABLE_FUSE=1                # GNOME's own file mount stays GNOME's
+    # Title bars get all three buttons; your own setting, if you made one, wins, and GNOME sees nothing.
+    mkdir "$state/dconf.d"
+    printf "[org/gnome/desktop/wm/preferences]\nbutton-layout='appmenu:minimize,maximize,close'\n" > "$state/dconf.d/soul"
+    dconf compile "$state/dconf.db" "$state/dconf.d"
+    printf 'user-db:user\nfile-db:%s\n' "$state/dconf.db" > "$state/dconf.profile"
+    export DCONF_PROFILE=$state/dconf.profile
     if ! ls /dev/dri/renderD* >/dev/null 2>&1; then    # no GPU: draw in software
         export WLR_RENDERER=pixman GSK_RENDERER=cairo
     fi
     # A bus of its own: otherwise apps that are already open would answer from GNOME.
     [ "${SOUL_COMPOSITOR:-}" = labwc ] && exec dbus-run-session -- labwc -C "$here/labwc"
-    build=$HOME/scratch/soul-desktop/build
+    build=${SOUL_BUILD:-$HOME/scratch/soul-desktop/build}
     export SOUL_CORE=$build/libsoul.so PYTHONUTF8=1
     [ "$SOUL_CORE" -nt "$here/core.c" ] || SOUL_ROOT=$deps "$here/build.sh" "$build"
     exec dbus-run-session -- python3 "$here/compositor.py"
@@ -39,6 +48,15 @@ start() {
 
 case ${1:-} in
     run)      export WLR_BACKENDS=wayland; start ;;
+    desktop)  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
+    rdp)      for _ in $(seq 100); do [ -S "$state/control.sock" ] && break; sleep 0.1; done
+              where=${SOUL_RDP:-127.0.0.1:3399}
+              export WAYLAND_DISPLAY; WAYLAND_DISPLAY=$(cat "$state/display")
+              unset DISPLAY LD_LIBRARY_PATH; export XDG_CURRENT_DESKTOP=Soul:wlroots
+              export FREERDP_SHADOW_HEADLESS=1            # the desktop takes the client's size
+              export FREERDP_SHADOW_CAMERA_SINK=none      # the camera stays with the other desktop
+              exec "${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}" "/bind-address:${where%:*}" \
+                  "/port:${where##*:}" /sec:tls /gfx-avc420 "${@:2}" ;;
     headless) # tests never write into your own apps' data
               export XDG_DATA_DIRS=$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
               export XDG_DATA_HOME=$HOME/tmp/soul/data XDG_STATE_HOME=$HOME/tmp/soul/state
@@ -50,5 +68,5 @@ case ${1:-} in
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1])
 s.sendall(sys.argv[2].encode() + b"\n"); print(s.makefile(encoding="utf-8").readline(), end="")' "$state/control.sock" "$2" ;;
     stop)     kill "$(cat "$state/pid")" ;;
-    *)        sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *)        sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
