@@ -30,7 +30,10 @@ wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul ne
 
 - Floating windows: minimize, maximize, full screen, move by the title bar, resize by the edge.
 - A dock on the right, with your GNOME favourites, or without GNOME one app of each kind you have.
-- A floating circle above everything, full screen windows too: click it for the window menu, drag it to a side.
+- A floating circle above everything, full screen windows too: click it for minimize, maximize, full screen and your own
+  shortcuts (`MENU` in the rules), drag it to a side.
+- In a window on another desktop, Soul has a title bar of its own with the same buttons, and the circle controls that
+  window too. `SOUL_SIZE=1600x900 soul run` sets its first size.
 - `Super+Return` opens a terminal.
 
 ## Change how it behaves
@@ -73,7 +76,7 @@ version, other systems than Linux x86_64.
 
 ## Build it
 
-The repo runs as it is with `./soul run` once wlroots 0.20's headers are there (`build.sh`). The package:
+The repo runs as it is with `./soul run` (or `uv run soul run`) once wlroots 0.20's headers are there (`build.sh`). The package:
 
 ```
 podman run --rm -v .:/soul:ro -v ./dist/core:/out quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh

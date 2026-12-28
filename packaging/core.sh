@@ -40,10 +40,12 @@ m libxkbcommon-xkbcommon-1.13.1 -Denable-tools=false -Denable-x11=false -Denable
     -Denable-xkbregistry=false -Dxkb-config-root=/usr/share/X11/xkb -Dxkb-config-extra-path=/etc/xkb -Dx-locale-root=/usr/share/X11/locale
 m wlroots-0.20.2 -Dexamples=false -Drenderers=[] -Dbackends=[] -Dallocators=[] -Dicon_directory=/usr/share/icons
 
+# the code behind this header is in wlroots already
+wayland-scanner client-header "$P/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml" xdg-shell-client-protocol.h
 wayland-scanner server-header /soul/protocol/wlr-layer-shell-unstable-v1.xml wlr-layer-shell-unstable-v1-protocol.h
 # shellcheck disable=SC2046
 gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o /out/libsoul.so /soul/core.c -I. \
-    $(pkg-config --static --cflags --libs wlroots-0.20 wayland-server xkbcommon pixman-1) \
+    $(pkg-config --static --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1) \
     -Wl,--exclude-libs,ALL -Wl,--no-undefined
 strip --strip-debug /out/libsoul.so
 for d in libffi-3.5.2 wayland-1.26.0 libdrm-2.4.134 pixman-0.46.4 libxkbcommon-xkbcommon-1.13.1 wlroots-0.20.2; do

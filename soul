@@ -1,6 +1,6 @@
 #!/bin/bash
 # Soul: a small Wayland desktop, in a window or as a desktop over RDP.
-#   soul run          open Soul in a window
+#   soul run          open Soul in a window; SOUL_SIZE=1600x900 for its first size
 #   soul desktop      run as a desktop with no screen of its own, for remote desktop
 #   soul rdp          show 'soul desktop' over RDP: on the unix socket rdp.sock, and on the TCP
 #                     addresses in SOUL_RDP (127.0.0.1:3399; empty: none); your password opens it
@@ -70,9 +70,9 @@ start() {
 }
 
 case ${1:-} in
-    nest)     export SOUL_NAME=soul-nested WLR_BACKENDS=wayland
+    nest)     export SOUL_NAME=soul-nested WLR_BACKENDS=wayland WLR_WL_OUTPUTS=0
               WAYLAND_DISPLAY=$(cat "$outer/display"); export WAYLAND_DISPLAY; start ;;
-    run)      export WLR_BACKENDS=wayland; start ;;
+    run)      export WLR_BACKENDS=wayland WLR_WL_OUTPUTS=0; start ;;      # its window is made in core.c
     desktop)  # the login server knows it by this name and this socket
               export SOUL_NAME=soul-desktop SOUL_SOCKET=wayland-soul
               export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;

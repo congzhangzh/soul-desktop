@@ -25,6 +25,14 @@ button.tile:hover {{ background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }}
 button.tile:active {{ border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }}
 .time {{ font-weight: 700; font-size: 17px; }}
 .date {{ font-size: 11px; }}
+.bar {{ background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }}
+.bar .name {{ font-weight: 700; }}
+.bar button {{
+  min-width: 26px; min-height: 22px; padding: 0; margin: 0; border-radius: 0; box-shadow: none;
+  border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
+  background: linear-gradient(135deg, #b9b9c2, #85858f); color: #1f1f24;
+}}
+.bar button:hover {{ background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }}
 """
 
 
@@ -53,6 +61,57 @@ def clock_tile():
     tick()
     GLib.timeout_add_seconds(5, tick)
     return box
+
+
+def corners():
+    """The full screen sign, drawn: GTK brings the three others itself, this one only with an icon theme."""
+    def draw(_, c, w, h):
+        c.set_source_rgb(0.12, 0.12, 0.14)
+        for x, y, out in ((w - 1, 1, -1), (1, h - 1, 1)):
+            c.move_to(x + 6 * out, y)
+            c.line_to(x, y)
+            c.line_to(x, y - 6 * out)
+            c.move_to(x, y)
+            c.line_to(x + 5 * out, y - 5 * out)
+        c.set_line_width(1.6)
+        c.stroke()
+
+    area = Gtk.DrawingArea(content_width=12, content_height=12, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    area.set_draw_func(draw)
+    return area
+
+
+def title_bar(app):
+    """Soul's own window on another desktop has no title bar there, so Soul draws one; full screen hides it."""
+    state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/host")
+    if not state.query_exists():
+        return
+    win = layer_window(app, "title", Layer.Layer.TOP, (Layer.Edge.TOP, Layer.Edge.LEFT, Layer.Edge.RIGHT))
+    Layer.auto_exclusive_zone_enable(win)
+    name = Gtk.Label(label="Soul", hexpand=True, css_classes=["name"])
+    bar = Gtk.Box(css_classes=["bar"])
+    bar.append(name)
+    for sign, tip, what in (("window-minimize-symbolic", "Minimize", "minimize"),
+                            ("window-maximize-symbolic", "Maximize", "maximize"),
+                            (None, "Full screen", "fullscreen"),
+                            ("window-close-symbolic", "Quit Soul", "close")):
+        button = Gtk.Button(icon_name=sign, tooltip_text=tip) if sign else Gtk.Button(child=corners(), tooltip_text=tip)
+        button.connect("clicked", lambda _, what=what: ask("host", command=what))
+        bar.append(button)
+    drag = Gtk.GestureDrag()        # on the name, so a press on a button is never a drag
+    drag.connect("drag-update", lambda g, x, y: abs(x) + abs(y) > 8 and (g.reset(), ask("host", command="move")))
+    name.add_controller(drag)
+    twice = Gtk.GestureClick()
+    twice.connect("pressed", lambda _, n, x, y: n == 2 and ask("host", command="maximize"))
+    name.add_controller(twice)
+    win.set_child(bar)
+
+    def follow(*_):
+        win.set_visible(state.load_contents()[1] != b"fullscreen")
+
+    app.watch = state.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+    app.watch.connect("changed", follow)
+    follow()
 
 
 def app_tile(info):
@@ -109,6 +168,7 @@ def activate(app):
             print("no such app:", name, flush=True)
     dock.set_child(column)
     dock.present()
+    title_bar(app)      # after the dock: the newest takes its edge first, so the bar is as wide as the window
 
     started = os.stat(__file__).st_mtime_ns
     GLib.timeout_add(500, lambda: os.stat(__file__).st_mtime_ns == started or app.quit() or False)

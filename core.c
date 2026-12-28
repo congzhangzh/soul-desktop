@@ -1,11 +1,16 @@
 /* Soul's core: a thin layer over wlroots. It moves input and frames; every decision
  * (place, focus, keys, drags) is asked of Python through one callback. */
 #define WLR_USE_UNSTABLE
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/prctl.h>
 #include <time.h>
+#include <wayland-client.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
+#include <wlr/backend/multi.h>
+#include <wlr/backend/wayland.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_compositor.h>
@@ -35,6 +40,7 @@
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/log.h>
 #include <xkbcommon/xkbcommon.h>
+#include "xdg-shell-client-protocol.h"
 
 /* event name, window id (0 = none), four numbers, a text; the answer matters for key and button */
 typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d, const char *text);
@@ -483,7 +489,141 @@ static void new_vptr(struct wl_listener *li, void *data) {
 	wlr_cursor_attach_input_device(S.cursor, &e->new_pointer->pointer.base);
 }
 
+/* ---- Soul's own window, when it runs inside another desktop ----
+ * wlroots could make this window, but would not let us minimize, maximize or move it, and GNOME
+ * gives a window no title bar. So it is ours: Soul draws the bar, and asks the desktop outside. */
+static struct {
+	struct wl_display *display;
+	struct wl_compositor *compositor;
+	struct xdg_wm_base *shell;
+	struct wl_seat *seat;
+	struct wl_pointer *pointer;
+	struct wl_surface *surface;
+	struct xdg_surface *xdg;
+	struct xdg_toplevel *top;
+	struct wlr_output *out;
+	uint32_t serial;                    /* of the last press: the desktop outside wants it for a move */
+	int width, height, normal_w, normal_h;
+	bool maximized, fullscreen, configured;
+} H;
+
+static void host_ping(void *data, struct xdg_wm_base *shell, uint32_t serial) { xdg_wm_base_pong(shell, serial); }
+static const struct xdg_wm_base_listener host_shell = { .ping = host_ping };
+
+static void host_enter(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s, wl_fixed_t x, wl_fixed_t y) {}
+static void host_leave(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s) {}
+static void host_motion(void *d, struct wl_pointer *p, uint32_t time, wl_fixed_t x, wl_fixed_t y) {}
+static void host_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t time, uint32_t button, uint32_t state) {
+	if (state == WL_POINTER_BUTTON_STATE_PRESSED) H.serial = serial;
+}
+static void host_axis(void *d, struct wl_pointer *p, uint32_t time, uint32_t axis, wl_fixed_t value) {}
+static const struct wl_pointer_listener host_pointer = {
+	.enter = host_enter, .leave = host_leave, .motion = host_motion, .button = host_button, .axis = host_axis,
+};
+static void host_caps(void *data, struct wl_seat *seat, uint32_t caps) {
+	if (!(caps & WL_SEAT_CAPABILITY_POINTER) || H.pointer) return;
+	H.pointer = wl_seat_get_pointer(seat);
+	wl_pointer_add_listener(H.pointer, &host_pointer, NULL);
+}
+static const struct wl_seat_listener host_seat = { .capabilities = host_caps };
+
+static void host_global(void *data, struct wl_registry *reg, uint32_t name, const char *is, uint32_t version) {
+	if (!strcmp(is, wl_compositor_interface.name)) H.compositor = wl_registry_bind(reg, name, &wl_compositor_interface, 4);
+	else if (!strcmp(is, xdg_wm_base_interface.name)) {
+		H.shell = wl_registry_bind(reg, name, &xdg_wm_base_interface, 1);
+		xdg_wm_base_add_listener(H.shell, &host_shell, NULL);
+	} else if (!strcmp(is, wl_seat_interface.name) && !H.seat) {
+		H.seat = wl_registry_bind(reg, name, &wl_seat_interface, 1);
+		wl_seat_add_listener(H.seat, &host_seat, NULL);
+	}
+}
+static void host_global_gone(void *data, struct wl_registry *reg, uint32_t name) {}
+static const struct wl_registry_listener host_registry = { .global = host_global, .global_remove = host_global_gone };
+
+static void host_configure_top(void *data, struct xdg_toplevel *top, int32_t w, int32_t h, struct wl_array *states) {
+	bool was = H.maximized || H.fullscreen;
+	H.maximized = H.fullscreen = false;
+	uint32_t *s;
+	wl_array_for_each(s, states) {
+		if (*s == XDG_TOPLEVEL_STATE_MAXIMIZED) H.maximized = true;
+		if (*s == XDG_TOPLEVEL_STATE_FULLSCREEN) H.fullscreen = true;
+	}
+	bool fills = H.maximized || H.fullscreen;
+	if (w > 0 && h > 0) { H.width = w; H.height = h; }
+	else if (was && !fills) { H.width = H.normal_w; H.height = H.normal_h; }   /* 0: the size is ours to choose */
+	if (!fills) { H.normal_w = H.width; H.normal_h = H.height; }
+}
+static void host_close(void *data, struct xdg_toplevel *top) { S.cb("output_gone", 0, 0, 0, 0, 0, NULL); }
+static const struct xdg_toplevel_listener host_top = { .configure = host_configure_top, .close = host_close };
+
+static void host_resize(void) {
+	if (H.out->width == H.width && H.out->height == H.height) return;
+	struct wlr_output_state st;
+	wlr_output_state_init(&st);
+	wlr_output_state_set_custom_mode(&st, H.width, H.height, 0);
+	wlr_output_send_request_state(H.out, &st);
+	wlr_output_state_finish(&st);
+}
+static void host_configure(void *data, struct xdg_surface *xdg, uint32_t serial) {
+	xdg_surface_ack_configure(xdg, serial);
+	H.configured = true;
+	if (!H.out) return;
+	host_resize();
+	wl_surface_commit(H.surface);
+	S.cb("host", 0, H.maximized, H.fullscreen, 0, 0, NULL);
+}
+static const struct xdg_surface_listener host_xdg = { .configure = host_configure };
+
+static void find_wl(struct wlr_backend *b, void *data) { if (wlr_backend_is_wl(b)) *(struct wlr_backend **)data = b; }
+
+/* true: there is a window, or none is wanted */
+static bool host_start(const char *title) {
+	struct wlr_backend *wl = wlr_backend_is_wl(S.backend) ? S.backend : NULL;
+	if (!wl && wlr_backend_is_multi(S.backend)) wlr_multi_for_each_backend(S.backend, find_wl, &wl);
+	if (!wl) return true;
+	H.display = wlr_wl_backend_get_remote_display(wl);
+	const char *size = getenv("SOUL_SIZE");
+	if (!size || sscanf(size, "%dx%d", &H.width, &H.height) != 2 || H.width < 480 || H.height < 320) {
+		H.width = 1280;
+		H.height = 720;
+	}
+	H.normal_w = H.width;
+	H.normal_h = H.height;
+	wl_registry_add_listener(wl_display_get_registry(H.display), &host_registry, NULL);
+	wl_display_roundtrip(H.display);
+	if (!H.compositor || !H.shell) return false;
+	H.surface = wl_compositor_create_surface(H.compositor);
+	H.xdg = xdg_wm_base_get_xdg_surface(H.shell, H.surface);
+	xdg_surface_add_listener(H.xdg, &host_xdg, NULL);
+	H.top = xdg_surface_get_toplevel(H.xdg);
+	xdg_toplevel_add_listener(H.top, &host_top, NULL);
+	xdg_toplevel_set_title(H.top, title);
+	xdg_toplevel_set_app_id(H.top, "soul");
+	xdg_toplevel_set_min_size(H.top, 480, 320);
+	wl_surface_commit(H.surface);
+	while (!H.configured) if (wl_display_roundtrip(H.display) < 0) return false;
+	if (!(H.out = wlr_wl_output_create_from_surface(wl, H.surface))) return false;
+	host_resize();
+	S.cb("host", 0, H.maximized, H.fullscreen, 0, 0, NULL);
+	return true;
+}
+
 /* ---- what Python calls ---- */
+/* Soul's own window: 'm'inimize, ma'x'imize or back, 'f'ull screen or back, move by the 'g'rabbed title bar */
+void soul_host(int what) {
+	if (!H.top) return;
+	switch (what) {
+	case 'm': xdg_toplevel_set_minimized(H.top); break;
+	case 'x': (H.maximized ? xdg_toplevel_unset_maximized : xdg_toplevel_set_maximized)(H.top); break;
+	case 'f': if (H.fullscreen) xdg_toplevel_unset_fullscreen(H.top); else xdg_toplevel_set_fullscreen(H.top, NULL); break;
+	case 'g':
+		if (!H.seat) break;
+		press(now_ms(), 0x110, WL_POINTER_BUTTON_STATE_RELEASED);   /* the desktop outside keeps the real one */
+		wlr_seat_pointer_notify_frame(S.seat);
+		xdg_toplevel_move(H.top, H.seat, H.serial);
+	}
+	wl_display_flush(H.display);
+}
 /* returns the fd that asyncio watches, or -1; socket: its Wayland name, or NULL for a free one */
 int soul_start(soul_cb cb, const char *process, const char *name) {
 	prctl(PR_SET_NAME, process);   /* how the login server knows the desktop from a nested one */
@@ -547,6 +687,7 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	if (!name) socket = wl_display_add_socket_auto(S.display);
 	else if (wl_display_add_socket(S.display, name) != 0) return -1;
 	if (!socket || !wlr_backend_start(S.backend)) return -1;
+	if (!host_start(process)) return -1;
 	S.cb("socket", 0, 0, 0, 0, 0, socket);
 	return wl_event_loop_get_fd(S.loop);
 }

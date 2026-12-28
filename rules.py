@@ -14,6 +14,11 @@ KEYS = {
     (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
 }
 
+# Your shortcuts in the circle's menu, under the window's own.
+MENU = [
+    ("New terminal", lambda soul: soul.launch(TERMINAL)),
+]
+
 
 def place(soul, win):
     """A new window: centred, each next one a step down and right, kept on the screen."""

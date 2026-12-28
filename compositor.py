@@ -38,6 +38,7 @@ class Soul:
         self.windows, self.stack = {}, []       # stack: the focused window is last
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
+        self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
         self.tasks = set()
         self.done = asyncio.Event()
         self.loop = asyncio.get_running_loop()
@@ -86,6 +87,12 @@ class Soul:
 
     def on_output_gone(self, *_):
         self.done.set()         # the window on GNOME was closed
+
+    def on_host(self, wid, maximized, fullscreen, *_):
+        self.host = "fullscreen" if fullscreen else "maximized" if maximized else "normal"
+        with open(f"{STATE}/host.new", "w", encoding="utf-8") as f:      # the title bar watches this file
+            f.write(self.host)
+        os.replace(f"{STATE}/host.new", f"{STATE}/host")
 
     def on_title(self, wid, a, b, c, d, text):
         self.windows.setdefault(wid, Window(wid)).title = text
@@ -239,6 +246,17 @@ class Soul:
                 self.launch(command)
             case "terminal":
                 self.launch(rules.TERMINAL)
+            case "menu":            # the circle's own shortcuts, from the rules
+                if id is None:
+                    return [name for name, _ in getattr(rules, "MENU", [])]
+                rules.MENU[id][1](self)
+            case "host":
+                if not command:
+                    return self.host
+                if command == "close":
+                    self.done.set()
+                else:
+                    core.soul_host(ord({"minimize": "m", "maximize": "x", "fullscreen": "f", "move": "g"}[command]))
             case "click":
                 core.soul_point(x, y)
                 core.soul_button(rules.LEFT, 1)

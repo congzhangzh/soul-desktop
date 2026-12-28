@@ -1,5 +1,12 @@
 # Release notes
 
+## 20261228.3
+
+- Soul's own window has a title bar: minimize, maximize, full screen, quit; drag it to move, double-click to maximize.
+- The circle controls that window too, and has room for your own shortcuts (`MENU` in the rules).
+- Fixed: after a double click on the circle its menu stayed on the screen and did nothing.
+- Fixed: `uv run soul` in a checkout, and `soul` in a shell without a login session.
+
 ## 20261228.2
 
 The first release: an alpha, for Linux x86_64. (20261228.1 is a tag only: its test run failed, so nothing was published.)

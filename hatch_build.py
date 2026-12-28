@@ -6,8 +6,15 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 class Core(BuildHookInterface):
     def initialize(self, version, build_data):
+        if version == "editable":
+            os.makedirs(f"{self.root}/dist", exist_ok=True)
+            with open(f"{self.root}/dist/checkout", "w", encoding="utf-8") as f:
+                f.write(self.root)
+            build_data["force_include_editable"] = {
+                f"{self.root}/cli.py": "soul_desktop/cli.py", f"{self.root}/dist/checkout": "soul_desktop/checkout"}
+            return
         core = os.environ.get("SOUL_CORE_DIR")
-        if not core or self.target_name != "wheel" or version == "editable":
+        if not core:
             return
         build_data["force_include"][f"{core}/libsoul.so"] = "soul_desktop/libsoul.so"
         build_data["force_include"][f"{core}/licenses"] = "soul_desktop/licenses"

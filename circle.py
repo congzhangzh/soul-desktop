@@ -80,11 +80,14 @@ class Circle:
             self.open()
 
     def close(self):
-        self.menu.destroy()
-        self.menu = None
+        if self.menu:
+            self.menu.destroy()
+            self.menu = None
 
     def open(self):
         """The menu's window fills the screen, so a click beside the menu closes it."""
+        if self.menu:       # a double click: one menu is enough, a second would stay for good
+            return self.close()
         self.menu = overlay(self.app, (E.TOP, E.BOTTOM, E.LEFT, E.RIGHT))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["menu"])
         away = SIZE + 6
@@ -106,19 +109,31 @@ class Circle:
             button.connect("clicked", lambda _: (self.close(), ask(do, **what)))
             box.append(button)
 
-        windows = ask("windows")
+        def head(words):
+            box.append(text(words, css_classes=["head"]))
+
+        windows, host = ask("windows"), ask("host")
         now = next((w for w in windows if w["focused"]), None)
-        box.append(text(now["title"] or now["app"] if now else "Soul", css_classes=["head"]))
         if now:
+            head(now["title"] or now["app"])
             item("Minimize", "minimize", id=now["id"])
             item("Back to normal size" if now["mode"] == "maximized" else "Maximize", "maximize", id=now["id"])
             item("Leave full screen" if now["mode"] == "fullscreen" else "Full screen", "fullscreen", id=now["id"])
             item("Close", "close", id=now["id"])
             box.append(Gtk.Separator())
+        elif not host:
+            head("Soul")
         for win in reversed(windows):
             if win is not now:
                 item(("▫ " if win["minimized"] else "▪ ") + (win["title"] or win["app"]), "focus", id=win["id"])
-        item("New terminal", "terminal")
+        for i, name in enumerate(ask("menu")):
+            item(name, "menu", id=i)
+        if host:                                # Soul is a window itself: the same for that one
+            head("Soul's own window")
+            item("Minimize", "host", command="minimize")
+            item("Back to normal size" if host == "maximized" else "Maximize", "host", command="maximize")
+            item("Leave full screen" if host == "fullscreen" else "Full screen", "host", command="fullscreen")
+            item("Quit Soul", "host", command="close")
         self.menu.set_child(box)
         outside = Gtk.GestureClick()
         outside.connect("released", lambda _, n, x, y: self.menu and self.menu.pick(x, y, 0) in (None, self.menu)

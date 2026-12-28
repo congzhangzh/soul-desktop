@@ -1,11 +1,12 @@
 #!/bin/bash
 # The wheel as a user takes it, in a clean container (test/Containerfile): install, doctor, a desktop with an app, stop.
 # --init: something must clear away the programs that ended, or they count as still there.
+# With the word clicks it runs test/clicks.py instead.
 #   podman run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] soul-test /soul/test/smoke.sh
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
     mkdir -p /run/user/1000 /out; chown tester: /run/user/1000 /out; chmod 700 /run/user/1000
-    exec su tester -s /bin/bash -c "XDG_RUNTIME_DIR=/run/user/1000 LANG=C.UTF-8 bash $0"
+    exec su tester -s /bin/bash -c "XDG_RUNTIME_DIR=/run/user/1000 LANG=C.UTF-8 bash $0 ${1:-}"
 fi
 fails=0; cd ~ || exit 1
 check() { local what=$1; shift; if "$@"; then echo "PASS $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi; }
@@ -18,6 +19,7 @@ mkdir -p ~/bin; printf '#!%s/env/bin/python\nfrom soul_desktop.cli import main\n
 if command -v uv >/dev/null; then rm -r ~/bin; uv tool install -q --no-index /dist/*manylinux*.whl; export PATH=~/.local/bin:$PATH; fi
 export PATH=~/bin:$PATH
 
+if [ "${1:-}" = clicks ]; then exec python3 /soul/test/clicks.py "$(command -v soul)" /out; fi
 check "doctor finds everything" soul doctor
 soul headless > ~/soul.log 2>&1 &
 check "Soul is up" within "windows | grep -q '^\['"

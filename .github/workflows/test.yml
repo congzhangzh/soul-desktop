@@ -13,6 +13,15 @@ permissions:
   contents: read
 
 jobs:
+  quick:              # seconds: simple mistakes, before the build is done
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uvx ruff@0.14.10 check .
+      - run: shellcheck -S warning soul build.sh packaging/core.sh test/smoke.sh
+
   wheel:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -38,6 +47,9 @@ jobs:
         run: |
           mkdir -p shots
           docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh
+      - name: Click every button of the title bar and the circle
+        run: |
+          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh clicks
       - name: uvx runs it
         run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
       - uses: actions/upload-artifact@v6
