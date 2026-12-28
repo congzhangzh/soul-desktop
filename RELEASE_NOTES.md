@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261228.10
 
 - X11 programs work: they open as windows of Soul, with a title bar that Soul draws (move, minimize, maximize, close; no
   words in it yet). They need Xwayland from your system: `sudo apt install xwayland`, on Fedora
