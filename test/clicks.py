@@ -197,7 +197,7 @@ if len(buttons) == 4:
     time.sleep(0.5)
     check("full screen hides the title bar", lambda: inner.ask("usable")[1] < 30)
     inner.shot("full-screen")
-    controls = circle_menu(inner, 6)
+    controls = circle_menu(inner, 7)
     inner.shot("menu-full-screen")
     pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
@@ -247,11 +247,16 @@ for number, what, now in ((1, "maximize", "maximized"), (1, "back to normal", "n
     pick(inner, choices, number)
     check(f"the menu bar, for the app: {what}", lambda now=now: app()["mode"] == now)
 time.sleep(0.5)
-pick(inner, circle_menu(inner, 7), 0)
+pick(inner, circle_menu(inner, 8), 0)
 check("the circle leaves the app's full screen", lambda: app()["mode"] == "normal")
 time.sleep(0.5)
-pick(inner, bar_menu(inner, 0, 2), 0)
-check("Soul's menu opens a terminal, from the rules", lambda: len(inner.ask("windows")) == 2, 10)
+inner.ask("terminal")
+wait(lambda: len(inner.ask("windows")) == 2, 10)
+time.sleep(0.5)
+pick(inner, bar_menu(inner, 0, 4), 3)
+inner.shot("log-out")
+check("Log out asks first", lambda: len(inner.ask("windows")) == 2 and inner.process.poll() is None)
+inner.click(500, 300)
 time.sleep(1)
 
 
@@ -262,6 +267,71 @@ def active():
 before = active()
 inner.click(*dots(inner)[0][:2])
 check("a click in the dock brings the other window to the front", lambda: active() and active() != before)
+
+
+def state(soul=inner):
+    return soul.ask("state")
+
+
+def keys(*names):
+    env = os.environ | {"WAYLAND_DISPLAY": inner.display()}
+    for name in names:
+        subprocess.run(["wtype", *name.split()], env=env, check=True)
+        time.sleep(0.3)
+
+
+time.sleep(0.3)
+ids = sorted(w["id"] for w in inner.ask("windows"))
+inner.click(*tiles(inner)[0][:2])
+check("the dock's first button opens the overview", lambda: state()["overview"])
+inner.shot("overview")
+_, top, wide, high = inner.ask("usable")
+inner.click(wide // 4, top + high // 2)
+check("a click on a picture brings its window", lambda: active() == ids[:1] and not state()["overview"])
+keys("-k Super_L")
+check("the Super key alone opens the overview", lambda: state()["overview"])
+keys("-k Right", "-k Return")
+check("an arrow and Enter choose a window", lambda: active() == ids[1:] and not state()["overview"])
+keys("-k Super_L")
+inner.click(5, top + 5)
+check("a click beside the pictures closes it", lambda: not state()["overview"] and active() == ids[1:])
+outer.ask("key", x=125)
+check("without the grab, the desktop outside takes Super", lambda: state(outer)["overview"] and not state()["overview"])
+outer.ask("key", x=1)
+pick(inner, circle_menu(inner, 7), 3)
+check("the circle takes all keys", lambda: state()["grab"])
+outer.ask("key", x=125)
+check("then Super comes to Soul", lambda: state()["overview"] and not state(outer)["overview"])
+if state()["overview"]:
+    inner.ask("overview")
+inner.ask("grab")
+check("and it gives them back", lambda: not state()["grab"])
+
+password = os.environ.get("SOUL_TEST_PASSWORD")
+if password:            # only where the user is made for this test: never try passwords on a real account
+    inner.ask("lock")
+    check("the lock hides everything", lambda: state()["locked"] and not tiles(inner))
+    wait(lambda: subprocess.run(["pgrep", "-f", "/lock[.]py"], capture_output=True).returncode == 0)
+    time.sleep(1.5)
+    inner.shot("lock")
+    keys("touch", "-k space", "typed", "-k Return", "-k Super_L")
+    time.sleep(4)
+    inner.shot("lock-wrong")
+    check("a wrong password does not open it, no key goes past it",
+          lambda: state()["locked"] and not state()["overview"] and not os.path.exists(os.path.expanduser("~/typed")))
+    subprocess.run(["pkill", "-f", "/lock[.]py"], check=True)
+    time.sleep(2.5)
+    check("without its program it stays locked", lambda: state()["locked"] and not tiles(inner))
+    keys(password, "-k Return")
+    check("the password opens it", lambda: not state()["locked"] and len(tiles(inner)) > 0, 8)
+    inner.ask("preferences")
+    mine = os.path.expanduser("~/.config/soul/rules.py")
+    check("Preferences makes your own rules", lambda: os.path.exists(mine))
+    with open(mine, "a", encoding="utf-8") as f:
+        f.write("\nMENU.append(('Mine', lambda soul: None))\n")
+    check("and Soul loads them when they are saved", lambda: inner.ask("menu") == ["Mine"])
+    os.remove(mine)
+    check("without them, Soul's own rules are back", lambda: inner.ask("menu") == [])
 time.sleep(0.3)
 pick(inner, bar_menu(inner, 1, 4), 3)
 check("the menu bar closes the app", lambda: len(inner.ask("windows")) == 1)
@@ -291,29 +361,21 @@ inner.shot("messages")
 inner.click(width - 200, inner.ask("usable")[1] + 80)
 check("a click on a message is its answer", lambda: not seen(12, PANEL, 100) and not seen(72 + 330, GREY))
 
-pick(inner, circle_menu(inner, 6), 5)
+pick(inner, circle_menu(inner, 7), 6)
 time.sleep(0.4)
 inner.shot("circle-hidden")
-check("the circle can be hidden", lambda: not circle_menu(inner, 6))
-hidden = circle_menu(inner, 6, by_key=True)
-check("and its menu still opens by key", lambda: len(hidden) == 6)
-pick(inner, hidden, 5)
+check("the circle can be hidden", lambda: not circle_menu(inner, 7))
+hidden = circle_menu(inner, 7, by_key=True)
+check("and its menu still opens by key", lambda: len(hidden) == 7)
+pick(inner, hidden, 6)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 time.sleep(0.5)
 inner.click(300, 300)
 time.sleep(0.3)
-check("after a double click no menu stays", lambda: len(circle_menu(inner, 6)) == 6)
-
-
-def keys(*names):
-    env = os.environ | {"WAYLAND_DISPLAY": inner.display()}
-    for name in names:
-        subprocess.run(["wtype", *name.split()], env=env, check=True)
-        time.sleep(0.3)
-
+check("after a double click no menu stays", lambda: len(circle_menu(inner, 7)) == 7)
 
 keys("-k Escape")
-check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 7))
+check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 8))
 keys("-M ctrl -M alt -k 0 -m alt -m ctrl", "-k Down", "-k Return")
 check("Ctrl+Alt+0, Down, Enter: maximize Soul", lambda: host()["mode"] == "maximized")
 time.sleep(0.5)

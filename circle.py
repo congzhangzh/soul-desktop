@@ -131,6 +131,7 @@ class Circle:
             item("Minimize", "host", command="minimize")
             item("Back to normal size" if host == "maximized" else "Maximize", "host", command="maximize")
             item("Leave full screen" if host == "fullscreen" else "Full screen", "host", command="fullscreen")
+            item("Give the keys back" if ask("state")["grab"] else "Take all keys (Super too)", "grab")
             item("Quit Soul", "host", command="close")
             box.append(Gtk.Separator())
         item("A Soul inside this one", "nest")

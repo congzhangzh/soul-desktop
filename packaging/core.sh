@@ -42,6 +42,8 @@ m wlroots-0.20.2 -Dexamples=false -Drenderers=[] -Dbackends=[] -Dallocators=[] -
 
 # the code behind this header is in wlroots already
 wayland-scanner client-header "$P/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml" xdg-shell-client-protocol.h
+wayland-scanner client-header "$P/share/wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml" \
+    keyboard-shortcuts-inhibit-client-protocol.h
 wayland-scanner server-header /soul/protocol/wlr-layer-shell-unstable-v1.xml wlr-layer-shell-unstable-v1-protocol.h
 # shellcheck disable=SC2046
 gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o /out/libsoul.so /soul/core.c -I. \

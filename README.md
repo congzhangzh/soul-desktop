@@ -34,6 +34,9 @@ wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul ne
   Middle click: a new window. Right click: all its windows.
 - Messages (notifications) as on a Mac: a new one shows by itself at the upper right; a click on the clock, or `Super+N`,
   opens them all on the right side.
+- An overview of all windows as small pictures: the first button of the dock, or the Super (Windows) key alone. When Soul
+  is a window on another desktop, that desktop takes the Super key first: the circle's "Take all keys" gives it to Soul.
+- A lock (`Super+L`, or in Soul's menu): your system password opens it, checked by PAM.
 - A global menu bar at the top, as on a Mac: Soul's menu, the active app's (minimize, maximize, full screen, close),
   and the clock with the number of new messages.
 - A floating circle in the upper right corner, for Soul itself, as in a virtual machine's viewer: minimize, maximize,
@@ -44,11 +47,8 @@ wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul ne
 
 ## Change how it behaves
 
-The rules are Python, and they reload when you save them; your windows stay open:
-
-```
-mkdir -p ~/.config/soul && soul rules > ~/.config/soul/rules.py      # then restart Soul once
-```
+The rules are Python, and they reload when you save them; your windows stay open. Preferences in Soul's menu opens your own
+file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` prints them) and holds only what you change.
 
 ## As a desktop over RDP
 

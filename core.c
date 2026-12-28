@@ -11,6 +11,7 @@
 #include <wlr/backend.h>
 #include <wlr/backend/multi.h>
 #include <wlr/backend/wayland.h>
+#include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_compositor.h>
@@ -21,6 +22,7 @@
 #include <wlr/types/wlr_ext_image_capture_source_v1.h>
 #include <wlr/types/wlr_ext_image_copy_capture_v1.h>
 #include <wlr/types/wlr_keyboard.h>
+#include <wlr/types/wlr_keyboard_shortcuts_inhibit_v1.h>
 #include <wlr/types/wlr_layer_shell_v1.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_layout.h>
@@ -40,6 +42,7 @@
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/log.h>
 #include <xkbcommon/xkbcommon.h>
+#include "keyboard-shortcuts-inhibit-client-protocol.h"
 #include "xdg-shell-client-protocol.h"
 
 /* event name, window id (0 = none), four numbers, a text; the answer matters for key and button */
@@ -48,7 +51,8 @@ typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d, co
 #define LISTEN(signal, listener, fn) \
 	do { (listener).notify = fn; wl_signal_add(signal, &(listener)); } while (0)
 
-enum { BACKGROUND, BOTTOM, WINDOWS, TOP, FULL, OVERLAY, TREES };   /* a full screen window covers the dock */
+/* a full screen window covers the dock; the overview's pictures stand in for the windows; the lock for everything */
+enum { BACKGROUND, BOTTOM, WINDOWS, TOP, FULL, OVERVIEW, OVERLAY, LOCK, TREES };
 
 struct window {
 	int id;
@@ -84,8 +88,11 @@ static struct {
 	struct wl_list windows, layers;
 	struct window *focused;
 	int next_id, grab;
+	bool overview, locked;
+	bool tap;                /* the Super key went down, and nothing else since */
+	struct wlr_keyboard_shortcuts_inhibit_manager_v1 *inhibit;
 	double from_x, from_y;   /* where the surface under the pointer began when it was entered */
-	struct wl_listener new_output, new_input, new_top, new_popup, new_layer, new_vkbd, new_vptr;
+	struct wl_listener new_output, new_input, new_top, new_popup, new_layer, new_vkbd, new_vptr, new_inhibitor;
 	struct wlr_output_manager_v1 *outputs;
 	struct wl_listener outputs_apply, outputs_test;
 	struct wl_listener motion, motion_abs, button, axis, frame, set_cursor, set_selection, set_primary;
@@ -102,6 +109,8 @@ static struct {
 	struct xdg_surface *xdg;
 	struct xdg_toplevel *top;
 	struct wlr_output *out;
+	struct zwp_keyboard_shortcuts_inhibit_manager_v1 *inhibit;
+	struct zwp_keyboard_shortcuts_inhibitor_v1 *inhibitor;      /* while we want all keys */
 	uint32_t serial;                    /* of the last press: the desktop outside wants it for a move */
 	int width, height, normal_w, normal_h;
 	bool maximized, fullscreen, configured;
@@ -256,10 +265,10 @@ static void layer_commit(struct wl_listener *li, void *data) {
 }
 /* The one place that says who has the keyboard: a layer that wants it (the circle's menu), else the active window. */
 static void give_keyboard(void) {
-	struct wlr_surface *to = S.focused ? S.focused->top->base->surface : NULL;
+	struct wlr_surface *to = S.focused && !S.locked ? S.focused->top->base->surface : NULL;
 	struct layer *l;
 	wl_list_for_each(l, &S.layers, link)
-		if (l->surface->surface->mapped && l->surface->current.keyboard_interactive ==
+		if (l->surface->surface->mapped && (!S.locked || l->scene->tree->node.parent == S.trees[LOCK]) && l->surface->current.keyboard_interactive ==
 				ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE) { to = l->surface->surface; break; }
 	struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
 	if (!to) wlr_seat_keyboard_notify_clear_focus(S.seat);
@@ -289,7 +298,8 @@ static void new_layer(struct wl_listener *li, void *data) {
 	if (!surface->output) { wlr_layer_surface_v1_destroy(surface); return; }
 	struct layer *l = calloc(1, sizeof(*l));
 	l->surface = surface;
-	l->scene = wlr_scene_layer_surface_v1_create(S.trees[tree_of[surface->pending.layer]], surface);
+	bool lock = S.locked && !strcmp(surface->namespace, "soul-lock");
+	l->scene = wlr_scene_layer_surface_v1_create(S.trees[lock ? LOCK : tree_of[surface->pending.layer]], surface);
 	LISTEN(&surface->surface->events.map, l->map, layer_mapped);
 	LISTEN(&surface->surface->events.unmap, l->unmap, layer_mapped);
 	LISTEN(&surface->surface->events.commit, l->commit, layer_commit);
@@ -409,6 +419,7 @@ static void pointer_moved(uint32_t time) {
 	wlr_seat_pointer_notify_motion(S.seat, time, sx, sy);
 }
 static void press(uint32_t time, uint32_t button, enum wl_pointer_button_state state) {
+	S.tap = false;
 	if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
 		double sx, sy;
 		struct wlr_surface *surface;
@@ -461,14 +472,31 @@ static void on_set_primary(struct wl_listener *li, void *data) {
 }
 
 /* ---- keyboard ---- */
+/* an app may ask for every key, Soul's own too (a remote desktop, a virtual machine, a Soul inside this one) */
+static void new_inhibitor(struct wl_listener *li, void *data) { wlr_keyboard_shortcuts_inhibitor_v1_activate(data); }
+static bool inhibited(void) {
+	struct wlr_keyboard_shortcuts_inhibitor_v1 *i;
+	wl_list_for_each(i, &S.inhibit->inhibitors, link)
+		if (i->surface == S.seat->keyboard_state.focused_surface) return true;
+	return false;
+}
 static void key_key(struct wl_listener *li, void *data) {
 	struct keyboard *k = wl_container_of(li, k, key);
 	struct wlr_keyboard_key_event *e = data;
 	const xkb_keysym_t *syms;
 	int n = xkb_state_key_get_syms(k->kb->xkb_state, e->keycode + 8, &syms), taken = 0;
-	if (e->state == WL_KEYBOARD_KEY_STATE_PRESSED)
-		for (int i = 0; i < n; i++)
+	bool pressed = e->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+	if (!inhibited()) {
+		/* Super alone is a key of its own: it counts when it is let go and nothing else was touched. */
+		if (n > 0 && (syms[0] == XKB_KEY_Super_L || syms[0] == XKB_KEY_Super_R)) {
+			if (pressed) S.tap = true;
+			else if (S.tap) S.cb("key", 0, 0, XKB_KEY_Super_L, 0, 0, NULL);
+			return;         /* apps see it as a modifier only */
+		}
+		S.tap = false;
+		for (int i = 0; pressed && i < n; i++)
 			taken |= S.cb("key", 0, wlr_keyboard_get_modifiers(k->kb), syms[i], 0, 0, NULL);
+	}
 	if (taken) return;
 	wlr_seat_set_keyboard(S.seat, k->kb);
 	wlr_seat_keyboard_notify_key(S.seat, e->time_msec, e->keycode, e->state);
@@ -493,16 +521,19 @@ static void add_keyboard(struct wlr_keyboard *kb) {
 	LISTEN(&kb->base.events.destroy, k->destroy, key_destroy);
 	wlr_seat_set_keyboard(S.seat, kb);
 }
+static void plain_keymap(struct wlr_keyboard *kb) {
+	struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+	struct xkb_keymap *map = xkb_keymap_new_from_names(ctx, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
+	wlr_keyboard_set_keymap(kb, map);
+	wlr_keyboard_set_repeat_info(kb, 25, 600);
+	xkb_keymap_unref(map);
+	xkb_context_unref(ctx);
+}
 static void new_input(struct wl_listener *li, void *data) {
 	struct wlr_input_device *dev = data;
 	if (dev->type == WLR_INPUT_DEVICE_KEYBOARD) {
 		struct wlr_keyboard *kb = wlr_keyboard_from_input_device(dev);
-		struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-		struct xkb_keymap *map = xkb_keymap_new_from_names(ctx, NULL, XKB_KEYMAP_COMPILE_NO_FLAGS);
-		wlr_keyboard_set_keymap(kb, map);
-		wlr_keyboard_set_repeat_info(kb, 25, 600);
-		xkb_keymap_unref(map);
-		xkb_context_unref(ctx);
+		plain_keymap(kb);
 		add_keyboard(kb);
 	} else if (dev->type == WLR_INPUT_DEVICE_POINTER) {
 		wlr_cursor_attach_input_device(S.cursor, dev);
@@ -551,7 +582,8 @@ static void host_global(void *data, struct wl_registry *reg, uint32_t name, cons
 	} else if (!strcmp(is, wl_seat_interface.name) && !H.seat) {
 		H.seat = wl_registry_bind(reg, name, &wl_seat_interface, 1);
 		wl_seat_add_listener(H.seat, &host_seat, NULL);
-	}
+	} else if (!strcmp(is, zwp_keyboard_shortcuts_inhibit_manager_v1_interface.name))
+		H.inhibit = wl_registry_bind(reg, name, &zwp_keyboard_shortcuts_inhibit_manager_v1_interface, 1);
 }
 static void host_global_gone(void *data, struct wl_registry *reg, uint32_t name) {}
 static const struct wl_registry_listener host_registry = { .global = host_global, .global_remove = host_global_gone };
@@ -592,6 +624,13 @@ static const struct xdg_surface_listener host_xdg = { .configure = host_configur
 
 static void find_wl(struct wlr_backend *b, void *data) { if (wlr_backend_is_wl(b)) *(struct wlr_backend **)data = b; }
 
+/* the desktop outside may ask its user first, and may take the keys back: "grab" says how it is */
+static void host_grabbed(void *data, struct zwp_keyboard_shortcuts_inhibitor_v1 *i) { S.cb("grab", 0, 1, 0, 0, 0, NULL); }
+static void host_let_go(void *data, struct zwp_keyboard_shortcuts_inhibitor_v1 *i) { S.cb("grab", 0, 0, 0, 0, 0, NULL); }
+static const struct zwp_keyboard_shortcuts_inhibitor_v1_listener host_inhibitor = {
+	.active = host_grabbed, .inactive = host_let_go,
+};
+
 /* true: there is a window, or none is wanted */
 static bool host_start(const char *title) {
 	struct wlr_backend *wl = wlr_backend_is_wl(S.backend) ? S.backend : NULL;
@@ -625,13 +664,24 @@ static bool host_start(const char *title) {
 }
 
 /* ---- what Python calls ---- */
-/* Soul's own window: 'm'inimize, ma'x'imize or back, 'f'ull screen or back, move by the 'g'rabbed title bar */
+/* Soul's own window: 'm'inimize, ma'x'imize or back, 'f'ull screen or back, move by the 'g'rabbed title bar,
+ * 'k'eep all keys or give them back */
 void soul_host(int what) {
 	if (!H.top) return;
 	switch (what) {
 	case 'm': xdg_toplevel_set_minimized(H.top); break;
 	case 'x': (H.maximized ? xdg_toplevel_unset_maximized : xdg_toplevel_set_maximized)(H.top); break;
 	case 'f': if (H.fullscreen) xdg_toplevel_unset_fullscreen(H.top); else xdg_toplevel_set_fullscreen(H.top, NULL); break;
+	case 'k':
+		if (H.inhibitor) {
+			zwp_keyboard_shortcuts_inhibitor_v1_destroy(H.inhibitor);
+			H.inhibitor = NULL;
+			S.cb("grab", 0, 0, 0, 0, 0, NULL);
+		} else if (H.inhibit && H.seat) {
+			H.inhibitor = zwp_keyboard_shortcuts_inhibit_manager_v1_inhibit_shortcuts(H.inhibit, H.surface, H.seat);
+			zwp_keyboard_shortcuts_inhibitor_v1_add_listener(H.inhibitor, &host_inhibitor, NULL);
+		}
+		break;
 	case 'g':
 		if (!H.seat) break;
 		press(now_ms(), 0x110, WL_POINTER_BUTTON_STATE_RELEASED);   /* the desktop outside keeps the real one */
@@ -639,6 +689,70 @@ void soul_host(int what) {
 		xdg_toplevel_move(H.top, H.seat, H.serial);
 	}
 	wl_display_flush(H.display);
+}
+static void show_trees(void) {
+	for (int i = 0; i < TREES; i++) {
+		bool on = i == OVERVIEW ? S.overview : i == WINDOWS || i == FULL ? !S.overview : i != LOCK;
+		wlr_scene_node_set_enabled(&S.trees[i]->node, S.locked ? i == LOCK : on);
+	}
+}
+/* The overview: 1 clears it and shows it instead of the windows, 0 brings them back. */
+void soul_overview(int on) {
+	struct wlr_scene_node *n, *next;
+	wl_list_for_each_safe(n, next, &S.trees[OVERVIEW]->children, link) wlr_scene_node_destroy(n);
+	S.overview = on;
+	show_trees();
+	if (!S.grab) pointer_moved(now_ms());
+}
+struct thumb { struct wlr_scene_tree *to; struct window *w; double scale; };
+static void thumb_part(struct wlr_scene_buffer *b, int x, int y, void *data) {
+	struct thumb *t = data;
+	if (!b->buffer) return;
+	int width = b->dst_width ? b->dst_width : b->buffer->width, height = b->dst_height ? b->dst_height : b->buffer->height;
+	struct wlr_scene_buffer *small = wlr_scene_buffer_create(t->to, b->buffer);
+	if (!small) return;
+	wlr_scene_buffer_set_source_box(small, &b->src_box);
+	wlr_scene_buffer_set_transform(small, b->transform);
+	width = width * t->scale + 0.5;
+	height = height * t->scale + 0.5;
+	wlr_scene_buffer_set_dest_size(small, width > 0 ? width : 1, height > 0 ? height : 1);
+	wlr_scene_node_set_position(&small->node, (x - t->w->tree->node.x) * t->scale, (y - t->w->tree->node.y) * t->scale);
+}
+/* a window's picture as it is now, in this box; the chosen one has a frame */
+void soul_thumb(int id, int x, int y, int width, int height, int chosen) {
+	struct window *w = find(id);
+	if (!w || !w->top->base->geometry.width) return;
+	struct thumb t = { wlr_scene_tree_create(S.trees[OVERVIEW]), w, (double)width / w->top->base->geometry.width };
+	t.to->node.data = w;            /* a click on it is a click on the window */
+	wlr_scene_node_set_position(&t.to->node, x, y);
+	if (chosen) {
+		static const float light[] = { 0.86, 0.86, 0.89, 1 };
+		struct wlr_scene_rect *frame = wlr_scene_rect_create(t.to, width + 10, height + 10, light);
+		wlr_scene_node_set_position(&frame->node, -5, -5);
+	}
+	bool shown = w->tree->node.enabled;
+	wlr_scene_node_set_enabled(&w->tree->node, true);       /* a minimized one too; its layer is hidden now */
+	wlr_scene_node_for_each_buffer(&w->tree->node, thumb_part, &t);
+	wlr_scene_node_set_enabled(&w->tree->node, shown);
+}
+static void end_popups(struct wl_list *popups) {
+	struct wlr_xdg_popup *p, *next;
+	wl_list_for_each_safe(p, next, popups, link) wlr_xdg_popup_destroy(p);
+}
+/* Locked: nothing is shown, clicked or typed into but the lock's own surface (a layer named soul-lock, made after this). */
+void soul_lock(int on) {
+	if (on) {               /* an open menu holds the keyboard: it must go */
+		struct window *w;
+		struct layer *l;
+		wl_list_for_each(w, &S.windows, link) end_popups(&w->top->base->popups);
+		wl_list_for_each(l, &S.layers, link) end_popups(&l->surface->popups);
+	}
+	S.locked = on;
+	S.grab = 0;
+	show_trees();
+	give_keyboard();
+	wlr_seat_pointer_clear_focus(S.seat);
+	pointer_moved(now_ms());
 }
 /* returns the fd that asyncio watches, or -1; socket: its Wayland name, or NULL for a free one */
 int soul_start(soul_cb cb, const char *process, const char *name) {
@@ -663,6 +777,8 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	wlr_screencopy_manager_v1_create(S.display);
 	wlr_ext_image_copy_capture_manager_v1_create(S.display, 1);
 	wlr_ext_output_image_capture_source_manager_v1_create(S.display, 1);
+	S.inhibit = wlr_keyboard_shortcuts_inhibit_v1_create(S.display);
+	LISTEN(&S.inhibit->events.new_inhibitor, S.new_inhibitor, new_inhibitor);
 	S.outputs = wlr_output_manager_v1_create(S.display);
 	LISTEN(&S.outputs->events.apply, S.outputs_apply, outputs_apply);
 	LISTEN(&S.outputs->events.test, S.outputs_test, outputs_test);
@@ -671,6 +787,7 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.scene = wlr_scene_create();
 	S.scene_layout = wlr_scene_attach_output_layout(S.scene, S.layout);
 	for (int i = 0; i < TREES; i++) S.trees[i] = wlr_scene_tree_create(&S.scene->tree);
+	show_trees();
 
 	S.cursor = wlr_cursor_create();
 	wlr_cursor_attach_output_layout(S.cursor, S.layout);
@@ -768,6 +885,20 @@ void soul_point(int x, int y) {
 void soul_button(int button, int pressed) {
 	press(now_ms(), button, pressed ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
 	wlr_seat_pointer_notify_frame(S.seat);
+}
+/* a key of a real keyboard, by its evdev code; the agent's keyboard is made at its first key */
+void soul_key(int code, int pressed) {
+	static const struct wlr_keyboard_impl impl = { .name = "soul-agent" };
+	static struct wlr_keyboard *kb;
+	if (!kb) {
+		kb = calloc(1, sizeof(*kb));
+		wlr_keyboard_init(kb, &impl, "soul-agent");
+		plain_keymap(kb);
+		add_keyboard(kb);
+	}
+	struct wlr_keyboard_key_event e = { .time_msec = now_ms(), .keycode = code, .update_state = true,
+		.state = pressed ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED };
+	wlr_keyboard_notify_key(kb, &e);
 }
 int soul_keysym(const char *name) { return xkb_keysym_from_name(name, XKB_KEYSYM_NO_FLAGS); }
 void soul_stop(void) {

@@ -1,5 +1,17 @@
 # Release notes
 
+## Next
+
+- Overview: all windows as small pictures, by the first button of the dock or the Super (Windows) key alone. Click one, or
+  use the arrows and Enter; Escape or a click beside them goes back.
+- Soul's menu has Preferences, Lock (Super+L) and Log out, and no terminal any more. Preferences opens your own rules file,
+  which holds only what you want different.
+- The lock hides everything until your system password is right; it is checked by PAM, and Soul stays locked when the lock
+  program ends for any other reason.
+- Keyboard grab, both ways: "Take all keys" in the circle's menu gives Soul's window the desktop's shortcuts too, and an app
+  in Soul (a remote desktop, a virtual machine) can ask for all keys.
+- `soul ask` can press a real key: `{"do": "key", "x": 125}`, by its evdev code.
+
 ## 20261228.5
 
 - The dock marks an app that runs with a dot. The windows of apps without a place in the dock stand on its right, after a

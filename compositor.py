@@ -1,19 +1,36 @@
 """Soul's compositor: asyncio is the only main loop, core.c talks to wlroots."""
 import asyncio
 import ctypes
-import importlib
+import importlib.util
 import json
 import os
 import secrets
+import shlex
 import signal
 import sys
 import traceback
 from dataclasses import dataclass
 
-sys.path.insert(0, os.path.expanduser("~/.config/soul"))      # your own rules.py wins
-import rules  # noqa: E402
-from bridge import bridge  # noqa: E402
+from bridge import bridge
 
+HOME = os.environ["SOUL_HOME"]
+MINE = os.path.expanduser("~/.config/soul/rules.py")        # your own rules win; they start from Soul's, as soul_rules
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_rules():
+    own = load("soul_rules", f"{HOME}/rules.py")
+    return load("rules", MINE) if os.path.exists(MINE) else own
+
+
+rules = load_rules()
 STATE = os.environ["SOUL_STATE"]
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)
 core = ctypes.PyDLL(os.environ["SOUL_CORE"])     # PyDLL: calls are short, so keep the GIL
@@ -40,6 +57,8 @@ class Soul:
         self.grab = None
         self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
         self.told, self.listed, self.asked = None, None, 0
+        self.shown, self.chosen = [], 0         # the overview: its windows, and the one with the frame
+        self.locked = self.grabbed = False
         self.tasks = set()
         self.done = asyncio.Event()
         self.loop = asyncio.get_running_loop()
@@ -85,6 +104,77 @@ class Soul:
         self.asked += 1
         self.publish("messages", str(self.asked))
 
+    # -- the overview: all windows as small pictures --
+    def overview(self):
+        """Show it, or go back to the windows."""
+        if self.shown:
+            self.shown = []
+            return core.soul_overview(0)
+        if self.stack and not self.locked:
+            self.shown = sorted(self.stack, key=lambda w: w.id)
+            self.chosen = self.shown.index(self.stack[-1])
+            self.draw_overview()
+
+    def draw_overview(self):
+        """As many columns as make the pictures largest; none is larger than its window."""
+        x, y, w, h = self.usable
+        sizes = [self.box(win)[2:] for win in self.shown]
+        gap, best = 36, (0, 1)
+        for columns in range(1, len(sizes) + 1):
+            rows = -(-len(sizes) // columns)
+            wide, high = w // columns - gap, h // rows - gap
+            best = max(best, (min(1, *(min(wide / max(ww, 1), high / max(wh, 1)) for ww, wh in sizes)), columns))
+        scale, columns = best
+        rows = -(-len(sizes) // columns)
+        core.soul_overview(1)
+        for i, (win, (ww, wh)) in enumerate(zip(self.shown, sizes, strict=True)):
+            row, column = divmod(i, columns)
+            in_row = min(columns, len(sizes) - row * columns)
+            middle = x + (w - in_row * w // columns) // 2 + (2 * column + 1) * w // (2 * columns)
+            tw, th = int(ww * scale), int(wh * scale)
+            core.soul_thumb(win.id, middle - tw // 2, y + (2 * row + 1) * h // (2 * rows) - th // 2, tw, th,
+                            i == self.chosen)
+        self.columns = columns
+
+    def overview_key(self, sym):
+        steps = {"Left": -1, "Right": 1, "Tab": 1, "Up": -self.columns, "Down": self.columns}
+        name = next((n for n in (*steps, "Return", "Escape") if core.soul_keysym(n.encode()) == sym), None)
+        if name == "Escape":
+            self.overview()
+        elif name == "Return":
+            self.focus(self.shown[self.chosen])
+        elif name:
+            to = self.chosen + steps[name]
+            if name not in ("Up", "Down"):
+                to %= len(self.shown)
+            if 0 <= to < len(self.shown):
+                self.chosen = to
+            self.draw_overview()
+
+    # -- what Soul's menu does --
+    def lock(self):
+        if not self.locked:
+            if self.shown:
+                self.overview()
+            self.locked = True
+            core.soul_lock(1)
+            self.task(self.wait_for_password())
+
+    async def wait_for_password(self):
+        while await self.run_part("lock") != 42:        # 42: the password was right; see lock.py
+            await asyncio.sleep(0.5)
+        self.locked = False
+        core.soul_lock(0)
+        self.kick()
+
+    def preferences(self):
+        """Open your own rules in your editor; the file is made the first time."""
+        if not os.path.exists(MINE):
+            os.makedirs(os.path.dirname(MINE), exist_ok=True)
+            with open(MINE, "x", encoding="utf-8") as f:
+                f.write(rules.MINE)
+        self.launch(f"xdg-open {shlex.quote(MINE)}")
+
     def task(self, coro):
         task = self.loop.create_task(coro)
         self.tasks.add(task)
@@ -112,6 +202,8 @@ class Soul:
 
     def on_usable(self, wid, *box):
         self.usable = box[:4]
+        if self.shown:
+            self.draw_overview()
         for win in self.stack:      # the screen changed: what fills it follows
             self.fill(win)
 
@@ -121,6 +213,9 @@ class Soul:
     def on_host(self, wid, maximized, fullscreen, *_):
         self.host = "fullscreen" if fullscreen else "maximized" if maximized else "normal"
         self.publish("host", self.host)
+
+    def on_grab(self, wid, on, *_):
+        self.grabbed = bool(on)
 
     def on_title(self, wid, a, b, c, d, text):
         self.windows.setdefault(wid, Window(wid)).title = text
@@ -133,19 +228,32 @@ class Soul:
 
     def on_unmap(self, wid, *_):
         win = self.windows.pop(wid, None)
+        if self.shown:
+            self.overview()
         if win in self.stack:
             self.stack.remove(win)
         self.focus_next()
 
     def on_key(self, wid, mods, sym, *_):
+        if self.locked:
+            return False
         for (want, name), action in rules.KEYS.items():
             if mods & 0x4D == want and core.soul_keysym(name.encode()) == sym:
                 action(self)
                 return True
+        if self.shown:          # the windows are away: no key may reach them
+            self.overview_key(sym)
+            return True
         return False
 
     def on_button(self, wid, x, y, code, mods, text):
         self.pointer = (x, y)
+        if self.locked:
+            return False
+        if self.shown and not text:         # a picture, or beside them; the dock and the bars work as ever
+            win = self.windows.get(wid)
+            self.focus(win) if win else self.overview()
+            return True
         return rules.button(self, self.windows.get(wid), code, mods)
 
     def on_move(self, wid, x, y, *_):
@@ -195,6 +303,8 @@ class Soul:
         core.soul_move(win.id, x, y)
 
     def focus(self, win):
+        if self.shown:
+            self.overview()
         self.stack.remove(win)
         self.stack.append(win)
         if win.hidden:
@@ -270,12 +380,21 @@ class Soul:
                 core.soul_point(x, y)
             case "press" | "release":
                 core.soul_button(rules.LEFT, do == "press")
+            case "key":             # one key of a real keyboard, by its evdev code: 125 is Super
+                core.soul_key(x, 1)
+                core.soul_key(x, 0)
             case "launch":
                 self.launch(command)
             case "terminal":
                 self.launch(rules.TERMINAL)
             case "circle":
                 self.circle()
+            case "overview" | "lock" | "preferences":
+                getattr(self, do)()
+            case "grab":            # all keys for Soul's own window, or back to the desktop outside
+                core.soul_host(ord("k"))
+            case "state":
+                return {"overview": bool(self.shown), "locked": self.locked, "grab": self.grabbed}
             case "messages":
                 self.messages()
             case "nest":
@@ -317,27 +436,34 @@ class Soul:
         writer.close()
 
     async def watch_rules(self):
-        seen = os.stat(rules.__file__).st_mtime_ns
+        global rules
+
+        def saved():
+            return [os.path.exists(path) and os.stat(path).st_mtime_ns for path in (f"{HOME}/rules.py", MINE)]
+
+        seen = saved()
         while True:
             await asyncio.sleep(0.5)
-            stamp = os.stat(rules.__file__).st_mtime_ns
-            if stamp != seen:
-                seen = stamp
+            if saved() != seen:
+                seen = saved()
                 try:
-                    importlib.reload(rules)
+                    rules = load_rules()
                     print("rules loaded again", flush=True)
                 except Exception:       # half-saved or broken: keep the desktop, say why
                     traceback.print_exc()
 
     async def keep(self, name):
         """The dock, the circle and the messages are programs of their own: when one ends, start it again."""
+        while True:
+            await self.run_part(name)
+            await asyncio.sleep(0.5)
+
+    async def run_part(self, name):
         env = os.environ | {"LD_PRELOAD": "libgtk4-layer-shell.so.0"}
         with open(f"{STATE}/{name}.log", "ab") as log:
-            while True:
-                part = await asyncio.create_subprocess_exec(
-                    sys.executable, f"{os.environ['SOUL_HOME']}/{name}.py", env=env, stdout=log, stderr=log)
-                await part.wait()
-                await asyncio.sleep(0.5)
+            part = await asyncio.create_subprocess_exec(
+                sys.executable, f"{HOME}/{name}.py", env=env, stdout=log, stderr=log)
+        return await part.wait()
 
 
 async def main():

@@ -110,6 +110,22 @@ def tile(icon, tip):
     return button
 
 
+def windows_sign():
+    """Two windows, one before the other: the overview."""
+    def draw(_, c, w, h):
+        for x, y, shade in ((2, 2, 0.45), (12, 14, 0.12)):
+            c.set_source_rgb(shade, shade, shade + 0.03)
+            c.rectangle(x, y, 26, 20)
+            c.fill()
+            c.set_source_rgb(0.86, 0.86, 0.89)
+            c.rectangle(x + 2, y + 6, 22, 12)
+            c.fill()
+
+    area = Gtk.DrawingArea(content_width=40, content_height=36, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    area.set_draw_func(draw)
+    return area
+
+
 def on_button(widget, number, what):
     click = Gtk.GestureClick(button=number)
     click.connect("released", lambda *_: what())
@@ -122,6 +138,9 @@ class Dock(Gtk.Box):
     def __init__(self):
         super().__init__(halign=Gtk.Align.CENTER)
         self.apps, self.others = {}, {}
+        all_windows = Gtk.Button(child=windows_sign(), css_classes=["tile"], tooltip_text="All windows (Super)")
+        all_windows.connect("clicked", lambda _: ask("overview"))
+        self.append(all_windows)
         # The same favourites as in GNOME, so there is nothing to set up.
         for name in favourites():
             try:

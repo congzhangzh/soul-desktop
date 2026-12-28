@@ -19,7 +19,7 @@ mkdir -p ~/bin; printf '#!%s/env/bin/python\nfrom soul_desktop.cli import main\n
 if command -v uv >/dev/null; then rm -r ~/bin; uv tool install -q --no-index /dist/*manylinux*.whl; export PATH=~/.local/bin:$PATH; fi
 export PATH=~/bin:$PATH
 
-if [ "${1:-}" = clicks ]; then exec python3 /soul/test/clicks.py "$(command -v soul)" /out; fi
+if [ "${1:-}" = clicks ]; then SOUL_TEST_PASSWORD=soul-test exec python3 /soul/test/clicks.py "$(command -v soul)" /out; fi
 check "doctor finds everything" soul doctor
 soul headless > ~/soul.log 2>&1 &
 check "Soul is up" within "windows | grep -q '^\['"

@@ -1,4 +1,4 @@
-"""How windows behave. Edit and save: Soul loads it again and the open windows stay."""
+"""How windows behave: Soul's own rules. Yours go in ~/.config/soul/rules.py (Preferences in Soul's menu)."""
 import shutil
 
 SUPER, ALT, CTRL, LEFT, RIGHT = 64, 8, 4, 0x110, 0x111
@@ -13,13 +13,23 @@ KEYS = {
     (SUPER, "f"): lambda soul: soul.focused and soul.fullscreen(soul.focused),
     (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
     (SUPER, "n"): lambda soul: soul.messages(),
+    (SUPER, "l"): lambda soul: soul.lock(),
+    (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }
 
-# Your shortcuts, in Soul's menu at the top left.
-MENU = [
-    ("New terminal", lambda soul: soul.launch(TERMINAL)),
-]
+# Your own lines in Soul's menu at the top left: ("Words", what to do).
+MENU = []
+
+# What Preferences writes the first time.
+MINE = '''"""Your Soul. Save this file: Soul loads it again at once, and your windows stay."""
+from soul_rules import *  # all of Soul's own rules; below, only what you want different
+
+# TERMINAL = "ghostty"
+# KEYS[SUPER, "t"] = lambda soul: soul.launch(TERMINAL)
+# KEYS[SUPER, "b"] = lambda soul: soul.launch("google-chrome")
+# MENU.append(("Update the system", lambda soul: soul.launch(TERMINAL + " -- sudo apt upgrade")))
+'''
 
 
 def place(soul, win):

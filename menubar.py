@@ -68,8 +68,26 @@ def menubar():
                 ("Full screen", "fullscreen", {"id": win["id"]}),
                 ("Close", "close", {"id": win["id"]})]
 
-    left.append(menu("Soul", lambda: [(name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))]
-                     + [("Soul's own controls    Ctrl+Alt+0", "circle", {})]))
+    def soul_rows():
+        return [*((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))),
+                ("Preferences…", "preferences", {}),
+                ("Soul's own controls    Ctrl+Alt+0", "circle", {}),
+                ("Lock    Super+L", "lock", {}),
+                ("Log out…", log_out, {})]
+
+    def log_out():
+        """Its windows would close with it, so ask first."""
+        count = len(ask("windows"))
+        if not count:
+            return ask("quit")
+        words = "1 window" if count == 1 else f"{count} windows"
+        sure = popover([("No, stay", lambda: None, {}), (f"Yes, close {words} and log out", "quit", {})])
+        sure.set_parent(soul)
+        sure.connect("closed", lambda pop: GLib.idle_add(pop.unparent))
+        sure.popup()
+
+    soul = menu("Soul", soul_rows)
+    left.append(soul)
     app = menu("", app_rows, "app")
     left.append(app)
     bar.set_start_widget(left)
