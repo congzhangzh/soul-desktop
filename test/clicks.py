@@ -1,6 +1,7 @@
 """Every button of Soul, clicked as a person does: Soul in a window of an invisible outer Soul.
   python3 test/clicks.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
 import atexit
+import glob
 import json
 import os
 import shutil
@@ -387,6 +388,45 @@ check("a click on the clock opens the messages", lambda: unread() == "0" and see
 inner.shot("messages")
 inner.click(width - 200, inner.ask("usable")[1] + 80)
 check("a click on a message is its answer", lambda: not seen(12, PANEL, 100) and not seen(72 + 330, GREY))
+
+
+
+class Nested(Soul):
+    """A Soul that the circle started, found by its folder."""
+    def __init__(self, state):
+        self.state = state
+        wait(lambda: self.ask("windows") is not None)
+
+
+def nested():
+    found = set()
+    for file in glob.glob(f"{RUN}/soul-nest*/pid"):
+        with open(file, encoding="utf-8") as f:
+            if os.path.exists(f"/proc/{f.read()}"):
+                found.add(os.path.dirname(file))
+    return found
+
+
+def nest(soul):
+    before = nested()
+    pick(soul, circle_menu(soul, 7), 5)
+    if not wait(lambda: nested() - before, 10):
+        return None
+    time.sleep(1.5)
+    return Nested((nested() - before).pop())
+
+
+apps = len(inner.ask("windows"))
+first = nest(inner)
+check("the circle starts a Soul inside this one", lambda: first and len(inner.ask("windows")) == apps + 1)
+deeper = first and nest(first)
+check("and that one a Soul inside itself", lambda: deeper and len(first.ask("windows")) == 1)
+deepest = deeper and nest(deeper)
+check("three levels deep too", lambda: deepest and len(deeper.ask("windows")) == 1)
+for soul in filter(None, (deepest, deeper, first)):
+    soul.ask("quit")
+    time.sleep(0.5)
+check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
 
 pick(inner, circle_menu(inner, 7), 6)
 time.sleep(0.4)

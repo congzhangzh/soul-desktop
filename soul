@@ -5,6 +5,7 @@
 #   soul rdp          show 'soul desktop' over RDP: on the unix socket rdp.sock, and on the TCP
 #                     addresses in SOUL_RDP (127.0.0.1:3399; empty: none); your password opens it
 #   soul nest         a second Soul in a window of the first, to debug; 'soul in nest shot x.png' reaches it
+#                     (more of them, side by side or inside each other: nest-2, nest-3, ...)
 #   soul in NAME ...  any command here, for the Soul of that name: nest, desktop, or your own
 #   soul headless     run it with no window (for tests and agents)
 #   soul shot FILE    take a picture of the running Soul
@@ -26,8 +27,10 @@ case ${1:-} in
     desktop|rdp) state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop} ;;
     nest)        # in the Soul we stand in, else in the desktop
                  outer=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop}
-                 state=$XDG_RUNTIME_DIR/soul-nest
-                 [ "$outer" != "$state" ] || state=$XDG_RUNTIME_DIR/soul-nest-nest ;;
+                 state=$XDG_RUNTIME_DIR/soul-nest; n=1      # the first free name: nest, nest-2, nest-3, ...
+                 while [ -e "$state/pid" ] && kill -0 "$(cat "$state/pid")" 2>/dev/null; do
+                     n=$((n + 1)); state=$XDG_RUNTIME_DIR/soul-nest-$n
+                 done ;;
     *)           state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul} ;;
 esac
 if [ -d "$deps" ]; then

@@ -12,6 +12,7 @@
   in Soul (a remote desktop, a virtual machine) can ask for all keys.
 - Fixed: when Soul was updated while it ran, its dock became the new one but its compositor stayed old, and apps were
   missing in the dock. Now a running Soul keeps one version, and its menu says when a new one waits.
+- Fixed: a second Soul inside Soul, beside the first or three levels deep, did not start.
 - `soul ask` can press a real key: `{"do": "key", "x": 125}`, by its evdev code.
 
 ## 20261228.5
