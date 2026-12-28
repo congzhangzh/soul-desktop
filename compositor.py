@@ -204,8 +204,11 @@ class Soul:
         self.usable = box[:4]
         if self.shown:
             self.draw_overview()
-        for win in self.stack:      # the screen changed: what fills it follows
+        for win in self.stack:      # the screen changed: what fills it follows, what lost its monitor comes back
             self.fill(win)
+            (x, y, w, h), (mx, my, mw, mh) = self.box(win), self.monitor(win)
+            if x >= mx + mw or y >= my + mh or x + w <= mx or y + h <= my:
+                self.move(win, *self.usable[:2])
 
     def on_output_gone(self, *_):
         self.done.set()         # the window on GNOME was closed
@@ -348,11 +351,21 @@ class Soul:
             core.soul_size(win.id, *win.before[2:])
         self.fill(win)
 
+    def monitor(self, win):
+        """The box of the monitor with the window's middle, or of the nearest one."""
+        x, y, w, h = self.box(win)
+        box = (ctypes.c_int * 4)(*self.screen)
+        core.soul_monitor(x + w // 2, y + h // 2, box)
+        return tuple(box)
+
     def fill(self, win):
-        box = {"maximized": self.usable, "fullscreen": self.screen}.get(win.mode)
-        if box:
-            self.move(win, *box[:2])
-            core.soul_size(win.id, *box[2:])
+        if win.mode == "normal":
+            return
+        box = self.monitor(win)
+        if win.mode == "maximized" and box == self.screen:      # the bar and the dock are there
+            box = self.usable
+        self.move(win, *box[:2])
+        core.soul_size(win.id, *box[2:])
 
     def drag(self, win, edges=0):
         if win.mode != "normal":

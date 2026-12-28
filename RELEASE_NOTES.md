@@ -4,6 +4,8 @@
 
 - From the repository: Soul runs on the computer's own screen. `soul entry` prints the file that puts it on the login
   screen, and Ctrl+Alt+F1 to F12 change terminals. The package cannot do this yet.
+- Several monitors: the bar, the dock and the circle are on the first one, and a window fills the monitor it is on. A
+  window whose monitor was unplugged comes back to the first one.
 
 ## 20261228.6
 

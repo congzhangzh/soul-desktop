@@ -133,16 +133,20 @@ static struct window *find(int id) {
 }
 
 /* ---- outputs and layers (dock, backdrop) ---- */
+/* The bar, the dock and the rest of Soul are on the first monitor; the backdrop is behind all of them. */
 static void arrange(void) {
-	struct wlr_box full, use;
-	wlr_output_layout_get_box(S.layout, NULL, &full);
-	if (wlr_box_empty(&full)) return;
+	struct wlr_box all, full, use;
+	wlr_output_layout_get_box(S.layout, NULL, &all);
+	if (wlr_box_empty(&all)) return;
+	struct wlr_output_layout_output *first = wl_container_of(S.layout->outputs.next, first, link);
+	wlr_output_layout_get_box(S.layout, first->output, &full);
 	use = full;
 	struct layer *l;
 	for (int exclusive = 1; exclusive >= 0; exclusive--)
 		wl_list_for_each(l, &S.layers, link)
 			if (l->surface->initialized && (l->surface->current.exclusive_zone > 0) == exclusive)
-				wlr_scene_layer_surface_v1_configure(l->scene, &full, &use);
+				wlr_scene_layer_surface_v1_configure(l->scene,
+					l->surface->current.layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND ? &all : &full, &use);
 	S.cb("screen", 0, full.x, full.y, full.width, full.height, NULL);
 	S.cb("usable", 0, use.x, use.y, use.width, use.height, NULL);
 }
@@ -893,6 +897,16 @@ void soul_close(int id) {
 	if (w) wlr_xdg_toplevel_send_close(w->top);
 }
 void soul_grab(int id) { S.grab = id; }   /* until the button is let go */
+/* the monitor at this place, or the nearest one */
+void soul_monitor(int x, int y, int *box) {
+	double nx, ny;
+	wlr_output_layout_closest_point(S.layout, NULL, x, y, &nx, &ny);
+	struct wlr_output *out = wlr_output_layout_output_at(S.layout, nx, ny);
+	if (!out) return;
+	struct wlr_box b;
+	wlr_output_layout_get_box(S.layout, out, &b);
+	box[0] = b.x; box[1] = b.y; box[2] = b.width; box[3] = b.height;
+}
 void soul_point(int x, int y) {
 	wlr_cursor_warp_closest(S.cursor, NULL, x, y);
 	pointer_moved(now_ms());
