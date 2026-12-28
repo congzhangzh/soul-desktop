@@ -2,7 +2,10 @@
 # Soul, step 1: a small desktop session you can run inside GNOME.
 #   soul run          open Soul in a window
 #   soul desktop      run as a desktop with no screen of its own, for remote desktop
-#   soul rdp          show 'soul desktop' over RDP, on SOUL_RDP (127.0.0.1:3399); your password opens it
+#   soul rdp          show 'soul desktop' over RDP: on the unix socket rdp.sock, and on the TCP
+#                     addresses in SOUL_RDP (127.0.0.1:3399; empty: none); your password opens it
+#   soul nest         a second Soul in a window of the first, to debug; 'soul in nest shot x.png' reaches it
+#   soul in NAME ...  any command here, for the Soul of that name: nest, desktop, or your own
 #   soul headless     run it with no window (for tests and agents)
 #   soul shot FILE    take a picture of the running Soul
 #   soul key ARGS     type into the running Soul (wtype arguments)
@@ -12,7 +15,17 @@
 set -eu
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 deps=${SOUL_DEPS:-$HOME/scratch/soul-desktop/deps.v2/root}
-state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul}
+if [ "${1:-}" = in ]; then
+    export SOUL_STATE=$XDG_RUNTIME_DIR/soul-$2; shift 2
+fi
+case ${1:-} in
+    desktop|rdp) state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop} ;;
+    nest)        # in the Soul we stand in, else in the desktop
+                 outer=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop}
+                 state=$XDG_RUNTIME_DIR/soul-nest
+                 [ "$outer" != "$state" ] || state=$XDG_RUNTIME_DIR/soul-nest-nest ;;
+    *)           state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul} ;;
+esac
 if [ -d "$deps" ]; then
     export PATH=$deps/usr/bin:$PATH
     export LD_LIBRARY_PATH=$deps/usr/lib/x86_64-linux-gnu
@@ -25,6 +38,7 @@ start() {
         echo "Soul already runs; 'soul stop' ends it" >&2; exit 1
     fi
     mkdir -p "$state"; rm -rf "${state:?}"/*
+    export SOUL_NAME=${SOUL_NAME:-soul}
     export SOUL_HOME=$here SOUL_STATE=$state XDG_CURRENT_DESKTOP=Soul:wlroots
     export LABWC_UPDATE_ACTIVATION_ENV=0      # never touch the GNOME session's environment
     unset DISPLAY GNOME_SETUP_DISPLAY         # an X11 app must not open on GNOME by mistake
@@ -47,16 +61,23 @@ start() {
 }
 
 case ${1:-} in
+    nest)     export SOUL_NAME=soul-nested WLR_BACKENDS=wayland
+              WAYLAND_DISPLAY=$(cat "$outer/display"); export WAYLAND_DISPLAY; start ;;
     run)      export WLR_BACKENDS=wayland; start ;;
-    desktop)  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
+    desktop)  # the login server knows it by this name and this socket
+              export SOUL_NAME=soul-desktop SOUL_SOCKET=wayland-soul
+              export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
     rdp)      for _ in $(seq 100); do [ -S "$state/control.sock" ] && break; sleep 0.1; done
-              where=${SOUL_RDP:-127.0.0.1:3399}
               export WAYLAND_DISPLAY; WAYLAND_DISPLAY=$(cat "$state/display")
               unset DISPLAY LD_LIBRARY_PATH; export XDG_CURRENT_DESKTOP=Soul:wlroots
               export FREERDP_SHADOW_HEADLESS=1            # the desktop takes the client's size
               export FREERDP_SHADOW_CAMERA_SINK=none      # the camera stays with the other desktop
-              exec "${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}" "/bind-address:${where%:*}" \
-                  "/port:${where##*:}" /sec:tls /gfx-avc420 "${@:2}" ;;
+              umask 077; rm -f "$state/rdp.sock"
+              # The server listens on the unix socket only; the bridge adds the TCP addresses, if any.
+              tcp=${SOUL_RDP-127.0.0.1:3399}
+              if [ -n "$tcp" ]; then python3 "$here/bridge.py" "$tcp" "$state/rdp.sock" $$ & fi
+              exec "${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}" "/ipc-socket:$state/rdp.sock" \
+                  /sec:tls /gfx-avc420 "${@:2}" ;;
     headless) # tests never write into your own apps' data
               export XDG_DATA_DIRS=$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
               export XDG_DATA_HOME=$HOME/tmp/soul/data XDG_STATE_HOME=$HOME/tmp/soul/state
@@ -64,9 +85,7 @@ case ${1:-} in
               export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
     shot)     inside grim "$2" ;;
     key)      shift; inside wtype "$@" ;;
-    ask)      python3 -c 'import socket,sys
-s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1])
-s.sendall(sys.argv[2].encode() + b"\n"); print(s.makefile(encoding="utf-8").readline(), end="")' "$state/control.sock" "$2" ;;
+    ask)      SOUL_STATE=$state exec python3 "$here/door.py" "$2" ;;
     stop)     kill "$(cat "$state/pid")" ;;
-    *)        sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *)        sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

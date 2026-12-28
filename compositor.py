@@ -4,12 +4,14 @@ import ctypes
 import importlib
 import json
 import os
+import secrets
 import signal
 import sys
 import traceback
 from dataclasses import dataclass
 
 import rules
+from bridge import bridge
 
 STATE = os.environ["SOUL_STATE"]
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)
@@ -42,7 +44,8 @@ class Soul:
 
     # -- the loop: wlroots hands over one fd, asyncio waits on it --
     def start(self):
-        fd = core.soul_start(self.callback)
+        name = os.environ.pop("SOUL_SOCKET", "")
+        fd = core.soul_start(self.callback, os.environ["SOUL_NAME"].encode(), name.encode() or None)
         if fd < 0:
             sys.exit("Soul could not start its display")
         self.loop.add_reader(fd, core.soul_dispatch)
@@ -290,6 +293,12 @@ async def main():
         soul.loop.add_signal_handler(sig, soul.done.set)
     os.umask(0o077)
     server = await asyncio.start_unix_server(soul.serve, f"{STATE}/control.sock")
+    # The unix socket is the door. For debugging, SOUL_DOOR_TCP=127.0.0.1:47000 adds TCP, with a token.
+    if tcp := os.environ.get("SOUL_DOOR_TCP"):
+        token = secrets.token_urlsafe(24)
+        with open(f"{STATE}/token", "w", encoding="utf-8") as f:
+            f.write(token)
+        soul.task(bridge(tcp, f"{STATE}/control.sock", token))
     bus = await asyncio.create_subprocess_exec(
         "dbus-update-activation-environment", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP")
     await bus.wait()

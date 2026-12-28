@@ -2,6 +2,7 @@
  * (place, focus, keys, drags) is asked of Python through one callback. */
 #define WLR_USE_UNSTABLE
 #include <stdlib.h>
+#include <sys/prctl.h>
 #include <time.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
@@ -483,7 +484,9 @@ static void new_vptr(struct wl_listener *li, void *data) {
 }
 
 /* ---- what Python calls ---- */
-int soul_start(soul_cb cb) {   /* returns the fd that asyncio watches, or -1 */
+/* returns the fd that asyncio watches, or -1; socket: its Wayland name, or NULL for a free one */
+int soul_start(soul_cb cb, const char *process, const char *name) {
+	prctl(PR_SET_NAME, process);   /* how the login server knows the desktop from a nested one */
 	wlr_log_init(WLR_ERROR, NULL);
 	S.cb = cb;
 	wl_list_init(&S.windows);
@@ -540,7 +543,9 @@ int soul_start(soul_cb cb) {   /* returns the fd that asyncio watches, or -1 */
 
 	LISTEN(&S.seat->events.request_set_primary_selection, S.set_primary, on_set_primary);
 
-	const char *socket = wl_display_add_socket_auto(S.display);
+	const char *socket = name;
+	if (!name) socket = wl_display_add_socket_auto(S.display);
+	else if (wl_display_add_socket(S.display, name) != 0) return -1;
 	if (!socket || !wlr_backend_start(S.backend)) return -1;
 	S.cb("socket", 0, 0, 0, 0, 0, socket);
 	return wl_event_loop_get_fd(S.loop);
