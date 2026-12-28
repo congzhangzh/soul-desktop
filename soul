@@ -2,6 +2,9 @@
 # Soul: a small Wayland desktop, in a window or as a desktop over RDP.
 #   soul run          open Soul in a window; SOUL_SIZE=1600x900 for its first size
 #   soul desktop      run as a desktop with no screen of its own, for remote desktop
+#   soul session      run on this computer's own screen; the login screen starts it, see 'soul entry'
+#   soul entry        print the file that puts Soul on the login screen (GDM and others):
+#                     soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
 #   soul rdp          show 'soul desktop' over RDP: on the unix socket rdp.sock, and on the TCP
 #                     addresses in SOUL_RDP (127.0.0.1:3399; empty: none); your password opens it
 #   soul nest         a second Soul in a window of the first, to debug; 'soul in nest shot x.png' reaches it
@@ -25,6 +28,7 @@ if [ "${1:-}" = in ]; then
 fi
 case ${1:-} in
     desktop|rdp) state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop} ;;
+    session)     state=$XDG_RUNTIME_DIR/soul-session ;;
     nest)        # in the Soul we stand in, else in the desktop
                  outer=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop}
                  state=$XDG_RUNTIME_DIR/soul-nest; n=1      # the first free name: nest, nest-2, nest-3, ...
@@ -69,7 +73,7 @@ start() {
         export SOUL_CORE=$build/libsoul.so
         [ "$SOUL_CORE" -nt "$here/core.c" ] || SOUL_ROOT=$deps "$here/build.sh" "$build"
     fi
-    exec dbus-run-session -- "$python" "$here/compositor.py"
+    exec ${drop[@]+"${drop[@]}"} dbus-run-session -- "$python" "$here/compositor.py"
 }
 
 case ${1:-} in
@@ -79,6 +83,20 @@ case ${1:-} in
     desktop)  # the login server knows it by this name and this socket
               export SOUL_NAME=soul-desktop SOUL_SOCKET=wayland-soul
               export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
+    session)  # told, never guessed: only a login on a real seat owns a screen and a keyboard
+              if [ -z "${XDG_SEAT:-}" ] || [ -z "${XDG_VTNR:-}" ]; then
+                  echo "soul session needs a real screen: choose Soul on the login screen, or start it on a text" \
+                       "terminal (Ctrl+Alt+F3). In a window: 'soul run'; without a screen: 'soul desktop'" >&2; exit 1
+              fi
+              if [ -f "$here/libsoul.so" ]; then
+                  echo "this package cannot use a real screen yet; Soul from its repository can" >&2; exit 1
+              fi
+              unset WAYLAND_DISPLAY WAYLAND_SOCKET
+              export SOUL_NAME=soul-session XDG_SESSION_TYPE=wayland WLR_BACKENDS=drm,libinput
+              # A login on a seat gets a privilege (CAP_WAKE_ALARM) that sandboxes refuse: GTK then has no icons and aborts.
+              drop=(setpriv --ambient-caps=-all --inh-caps=-all); start ;;
+    entry)    printf '%s\n' '[Desktop Entry]' Name=Soul 'Comment=A small Wayland desktop' \
+                  "Exec=$here/soul session" Type=Application DesktopNames=Soul ;;
     rdp)      shadow=${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}
               [ -x "$shadow" ] || { echo "no RDP server: 'uvx rdp-kit-server install' brings one" >&2; exit 1; }
               for _ in $(seq 100); do [ -S "$state/control.sock" ] && break; sleep 0.1; done

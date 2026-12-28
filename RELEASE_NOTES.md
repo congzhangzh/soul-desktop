@@ -1,5 +1,10 @@
 # Release notes
 
+## Next
+
+- From the repository: Soul runs on the computer's own screen. `soul entry` prints the file that puts it on the login
+  screen, and Ctrl+Alt+F1 to F12 change terminals. The package cannot do this yet.
+
 ## 20261228.6
 
 - Overview: all windows as small pictures, by the first button of the dock or the Super (Windows) key alone. Click one, or

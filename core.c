@@ -10,6 +10,10 @@
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
 #include <wlr/backend/multi.h>
+#include <wlr/config.h>
+#if WLR_HAS_SESSION       /* the package leaves the real screen out */
+#include <wlr/backend/session.h>
+#endif
 #include <wlr/backend/wayland.h>
 #include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/render/allocator.h>
@@ -76,6 +80,7 @@ static struct {
 	struct wl_display *display;
 	struct wl_event_loop *loop;
 	struct wlr_backend *backend;
+	struct wlr_session *session;     /* the real screen and keyboard, lent by the login system; else NULL */
 	struct wlr_renderer *renderer;
 	struct wlr_allocator *allocator;
 	struct wlr_scene *scene;
@@ -206,8 +211,11 @@ static void output_destroy(struct wl_listener *li, void *data) {
 	wl_list_remove(&o->frame.link);
 	wl_list_remove(&o->state.link);
 	wl_list_remove(&o->destroy.link);
+	/* On a real screen every monitor goes when another terminal is shown, and comes back later: all stays as it is. */
+	struct layer *l;
+	wl_list_for_each(l, &S.layers, link) if (l->surface->output == o->out) l->surface->output = NULL;
+	if (!S.session) S.cb("output_gone", 0, 0, 0, 0, 0, NULL);
 	free(o);
-	S.cb("output_gone", 0, 0, 0, 0, 0, NULL);
 }
 static void new_output(struct wl_listener *li, void *data) {
 	struct wlr_output *out = data;
@@ -486,6 +494,14 @@ static void key_key(struct wl_listener *li, void *data) {
 	const xkb_keysym_t *syms;
 	int n = xkb_state_key_get_syms(k->kb->xkb_state, e->keycode + 8, &syms), taken = 0;
 	bool pressed = e->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+#if WLR_HAS_SESSION
+	/* Ctrl+Alt+F1 to F12: the kernel leaves them to us while we own the keyboard, so no app and no lock may stop them */
+	for (int i = 0; S.session && i < n; i++)
+		if (syms[i] >= XKB_KEY_XF86Switch_VT_1 && syms[i] <= XKB_KEY_XF86Switch_VT_12) {
+			if (pressed) wlr_session_change_vt(S.session, syms[i] - XKB_KEY_XF86Switch_VT_1 + 1);
+			return;
+		}
+#endif
 	if (!inhibited()) {
 		/* Super alone is a key of its own: it counts when it is let go and nothing else was touched. */
 		if (n > 0 && (syms[0] == XKB_KEY_Super_L || syms[0] == XKB_KEY_Super_R)) {
@@ -763,7 +779,7 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	wl_list_init(&S.layers);
 	S.display = wl_display_create();
 	S.loop = wl_display_get_event_loop(S.display);
-	if (!(S.backend = wlr_backend_autocreate(S.loop, NULL))) return -1;
+	if (!(S.backend = wlr_backend_autocreate(S.loop, &S.session))) return -1;
 	if (!(S.renderer = wlr_renderer_autocreate(S.backend))) return -1;
 	wlr_renderer_init_wl_display(S.renderer, S.display);
 	if (!(S.allocator = wlr_allocator_autocreate(S.backend, S.renderer))) return -1;

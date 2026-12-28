@@ -50,6 +50,18 @@ wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul ne
 The rules are Python, and they reload when you save them; your windows stay open. Preferences in Soul's menu opens your own
 file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` prints them) and holds only what you change.
 
+## On a real screen, from the login screen
+
+From the repository only; the package draws without a screen of its own for now.
+
+```bash
+./soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
+```
+
+Then choose Soul on the login screen (in GDM: the gear, after you pick your name). Ctrl+Alt+F1 to F12 change terminals as
+usual, and your windows wait while Soul is away. If you are already logged in to another desktop, GDM asks to end that one
+first.
+
 ## As a desktop over RDP
 
 ```
