@@ -12,6 +12,7 @@ KEYS = {
     (SUPER, "h"): lambda soul: soul.focused and soul.minimize(soul.focused),
     (SUPER, "f"): lambda soul: soul.focused and soul.fullscreen(soul.focused),
     (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
+    (SUPER, "n"): lambda soul: soul.messages(),
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }
 

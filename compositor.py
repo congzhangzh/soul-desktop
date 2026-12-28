@@ -39,7 +39,7 @@ class Soul:
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
         self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
-        self.told, self.asked = None, 0
+        self.told, self.listed, self.asked = None, None, 0
         self.tasks = set()
         self.done = asyncio.Event()
         self.loop = asyncio.get_running_loop()
@@ -70,11 +70,20 @@ class Soul:
         if now != self.told:
             self.told = now
             self.publish("focus", json.dumps(now, ensure_ascii=False))
+        now = [{"id": w.id, "app": w.app, "title": w.title} for w in sorted(self.stack, key=lambda w: w.id)]
+        if now != self.listed:
+            self.listed = now
+            self.publish("windows", json.dumps(now, ensure_ascii=False))
 
     def circle(self):
         """Open the circle's menu, or close it."""
         self.asked += 1
         self.publish("circle", str(self.asked))
+
+    def messages(self):
+        """Open the messages on the right side, or close them."""
+        self.asked += 1
+        self.publish("messages", str(self.asked))
 
     def task(self, coro):
         task = self.loop.create_task(coro)
@@ -267,6 +276,8 @@ class Soul:
                 self.launch(rules.TERMINAL)
             case "circle":
                 self.circle()
+            case "messages":
+                self.messages()
             case "nest":
                 self.launch('unset SOUL_SIZE; exec bash "$SOUL_HOME/soul" nest')
             case "menu":            # the shortcuts in Soul's menu, from the rules
@@ -319,7 +330,7 @@ class Soul:
                     traceback.print_exc()
 
     async def keep(self, name):
-        """The dock and the circle are programs of their own: when one ends, start it again."""
+        """The dock, the circle and the messages are programs of their own: when one ends, start it again."""
         env = os.environ | {"LD_PRELOAD": "libgtk4-layer-shell.so.0"}
         with open(f"{STATE}/{name}.log", "ab") as log:
             while True:
@@ -350,6 +361,7 @@ async def main():
     soul.task(soul.watch_rules())
     soul.task(soul.keep("dock"))
     soul.task(soul.keep("circle"))
+    soul.task(soul.keep("messages"))
     print("Soul is up on", os.environ["WAYLAND_DISPLAY"], flush=True)
     await soul.done.wait()
     server.close()

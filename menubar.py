@@ -1,12 +1,13 @@
-"""The bar at the top, as on a Mac: Soul's menu, the active app's, the windows, and the clock.
+"""The bar at the top, as on a Mac: Soul's menu, the active app's, and the clock.
 
 The compositor writes the active window to the file "focus"; the bar watches it."""
 import json
 import os
 import time
 
-from gi.repository import Gio, GioUnix, GLib, Gtk, Pango
+from gi.repository import Gio, GLib, Gtk, Pango
 
+from apps import app_name
 from door import ask
 
 CSS = """
@@ -27,29 +28,29 @@ popover.menu button:hover label, popover.menu button:focus label { color: #fffff
 """
 
 
-def app_name(app_id):
-    try:
-        return GioUnix.DesktopAppInfo.new(app_id + ".desktop").get_display_name()
-    except TypeError:       # no such file: some apps use another name for their window
-        return app_id.rsplit(".", 1)[-1].capitalize()
+def popover(rows):
+    """[(words, call, details)]: call is a word for the compositor's door, or a function."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    pop = Gtk.Popover(child=box, has_arrow=False, halign=Gtk.Align.START, css_classes=["menu"])
+
+    def chosen(_, call, details):
+        pop.popdown()
+        call(**details) if callable(call) else ask(call, **details)
+
+    for words, call, details in rows:
+        label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+        row = Gtk.Button(child=label)
+        row.connect("clicked", chosen, call, details)
+        box.append(row)
+    box.set_size_request(200, -1)
+    return pop
 
 
 def menu(name, rows, css=None):
-    """A button whose rows() -> [(words, call, details)] are asked for each time it opens."""
+    """A button whose rows() are asked for each time it opens."""
     button = Gtk.MenuButton(label=name, css_classes=[css] if css else [])
 
-    def fill(button):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        popover = Gtk.Popover(child=box, has_arrow=False, halign=Gtk.Align.START, css_classes=["menu"])
-        for words, call, details in rows():
-            label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-            row = Gtk.Button(child=label)
-            row.connect("clicked", lambda _, call=call, details=details: (popover.popdown(), ask(call, **details)))
-            box.append(row)
-        box.set_size_request(200, -1)
-        button.set_popover(popover)
-
-    button.set_create_popup_func(fill)
+    button.set_create_popup_func(lambda button: button.set_popover(popover(rows())))
     return button
 
 
@@ -67,23 +68,24 @@ def menubar():
                 ("Full screen", "fullscreen", {"id": win["id"]}),
                 ("Close", "close", {"id": win["id"]})]
 
-    def window_rows():
-        return [(("▫ " if w["minimized"] else "▪ ") + (w["title"] or w["app"]), "focus", {"id": w["id"]})
-                for w in reversed(ask("windows"))] or [("No window is open", "windows", {})]
-
     left.append(menu("Soul", lambda: [(name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))]
                      + [("Soul's own controls    Ctrl+Alt+0", "circle", {})]))
     app = menu("", app_rows, "app")
     left.append(app)
-    left.append(menu("Windows", window_rows))
     bar.set_start_widget(left)
 
-    clock = Gtk.Label(css_classes=["clock"])
+    clock = Gtk.Button(css_classes=["clock"], tooltip_text="Messages (Super+N)")
+    clock.connect("clicked", lambda _: ask("messages"))
     bar.set_end_widget(clock)
+    unread = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/unread")
 
-    def tick():
-        clock.set_text(time.strftime("%a %d %b  %H:%M"))
+    def tick(*_):
+        new = unread.load_contents()[1].decode() if unread.query_exists() else "0"
+        clock.set_label(("" if new == "0" else f"● {new}    ") + time.strftime("%a %d %b  %H:%M"))
         return True
+
+    bar.unread = unread.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+    bar.unread.connect("changed", tick)
 
     tick()
     GLib.timeout_add_seconds(5, tick)

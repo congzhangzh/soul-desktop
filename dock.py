@@ -1,4 +1,5 @@
-"""Soul's dock: a column of square tiles on the right edge, after Window Maker."""
+"""Soul's dock at the bottom: square tiles after Window Maker, dots after macOS."""
+import json
 import os
 
 import cairo
@@ -9,7 +10,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
 
+import apps  # noqa: E402
 import menubar  # noqa: E402
+from apps import app_icon, app_id, app_name  # noqa: E402
 from door import ask  # noqa: E402
 
 TILE = 64
@@ -23,6 +26,8 @@ window.dock {{ background: transparent; }}
 }}
 button.tile:hover {{ background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }}
 button.tile:active {{ border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }}
+.dot {{ background: #1f1f24; min-width: 6px; min-height: 6px; border-radius: 3px; margin-bottom: 1px; }}
+.line {{ background: #dcdce2; min-width: 2px; margin: 8px 9px; }}
 .bar {{ background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }}
 .bar .name {{ font-weight: 700; }}
 .bar button {{
@@ -95,19 +100,88 @@ def title_bar(app):
     follow()
 
 
-def app_tile(info):
-    image = Gtk.Image(gicon=info.get_icon(), pixel_size=44)
-    button = Gtk.Button(child=image, css_classes=["tile"], tooltip_text=info.get_display_name())
-
-    def clicked(_):
-        app = info.get_id().removesuffix(".desktop")
-        for win in ask("windows"):      # a minimized window of this app comes back first
-            if win.get("minimized") and win["app"] == app:
-                return ask("focus", id=win["id"])
-        info.launch([], button.get_display().get_app_launch_context())
-
-    button.connect("clicked", clicked)
+def tile(icon, tip):
+    """A square with an icon, and room for the dot that says "it runs"."""
+    dot = Gtk.Box(css_classes=["dot"], halign=Gtk.Align.CENTER, valign=Gtk.Align.END, visible=False, can_target=False)
+    face = Gtk.Overlay(child=Gtk.Image(gicon=icon, pixel_size=44))
+    face.add_overlay(dot)
+    button = Gtk.Button(child=face, css_classes=["tile"], tooltip_text=tip)
+    button.dot = dot
     return button
+
+
+def on_button(widget, number, what):
+    click = Gtk.GestureClick(button=number)
+    click.connect("released", lambda *_: what())
+    widget.add_controller(click)
+
+
+class Dock(Gtk.Box):
+    """Your apps, each with a dot while it runs; after a line, the windows of the apps that have no place here."""
+
+    def __init__(self):
+        super().__init__(halign=Gtk.Align.CENTER)
+        self.apps, self.others = {}, {}
+        # The same favourites as in GNOME, so there is nothing to set up.
+        for name in favourites():
+            try:
+                info = GioUnix.DesktopAppInfo.new(name)
+            except TypeError:
+                print("no such app:", name, flush=True)
+                continue
+            self.apps[info.get_id()] = button = tile(info.get_icon(), info.get_display_name())
+            button.connect("clicked", lambda _, info=info: self.clicked(info))
+            on_button(button, 2, lambda info=info: self.launch(info))
+            on_button(button, 3, lambda button=button, info=info: self.choices(button, info))
+            self.append(button)
+        self.line = Gtk.Box(css_classes=["line"], visible=False)
+        self.append(self.line)
+        self.state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/windows")
+        self.watch = self.state.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+        self.watch.connect("changed", self.follow)
+        self.follow()
+
+    def follow(self, *_):
+        windows = json.loads(self.state.load_contents()[1]) if self.state.query_exists() else []
+        running = {app_id(w["app"]) for w in windows}
+        for name, button in self.apps.items():
+            button.dot.set_visible(name in running)
+        others = {w["id"]: w for w in windows if app_id(w["app"]) not in self.apps}
+        for number in [n for n in self.others if n not in others]:
+            self.remove(self.others.pop(number)[0])
+        for number, w in others.items():
+            if number in self.others and self.others[number][1] != w["app"]:     # it got its name after it opened
+                self.remove(self.others.pop(number)[0])
+            if number not in self.others:
+                button = tile(app_icon(w["app"]), "")
+                button.dot.set_visible(True)
+                button.connect("clicked", lambda _, number=number: ask("focus", id=number))
+                self.others[number] = button, w["app"]
+                self.append(button)
+            self.others[number][0].set_tooltip_text(w["title"] or app_name(w["app"]))
+        self.line.set_visible(bool(others))
+
+    def launch(self, info):
+        info.launch([], self.get_display().get_app_launch_context())
+
+    def windows(self, info):
+        return [w for w in ask("windows") if app_id(w["app"]) == info.get_id()]      # the front one is last
+
+    def clicked(self, info):
+        """As on a Mac: a running app comes to the front; a click again brings its next window."""
+        mine = self.windows(info)
+        if mine:
+            ask("focus", id=mine[0 if mine[-1]["focused"] else -1]["id"])
+        else:
+            self.launch(info)
+
+    def choices(self, button, info):
+        rows = [(w["title"] or w["app"], "focus", {"id": w["id"]}) for w in reversed(self.windows(info))]
+        pop = menubar.popover([*rows, ("New window", self.launch, {"info": info})])
+        pop.set_position(Gtk.PositionType.TOP)
+        pop.set_parent(button)
+        pop.connect("closed", lambda pop: GLib.idle_add(pop.unparent))
+        pop.popup()
 
 
 def favourites():
@@ -139,14 +213,7 @@ def activate(app):
 
     dock = layer_window(app, "dock", Layer.Layer.TOP, (E.LEFT, E.RIGHT, E.BOTTOM))   # a whole edge, or no space is kept
     Layer.auto_exclusive_zone_enable(dock)
-    row = Gtk.Box(halign=Gtk.Align.CENTER)
-    # The same favourites as in GNOME, so there is nothing to set up.
-    for name in favourites():
-        try:
-            row.append(app_tile(GioUnix.DesktopAppInfo.new(name)))
-        except TypeError:
-            print("no such app:", name, flush=True)
-    dock.set_child(row)
+    dock.set_child(Dock())
     dock.present()
 
     # The newest takes its edge first: the title bar is made last, so it is above the menu bar.
@@ -157,7 +224,7 @@ def activate(app):
     title_bar(app)
 
     def saved():
-        return [os.stat(module).st_mtime_ns for module in (__file__, menubar.__file__)]
+        return [os.stat(module).st_mtime_ns for module in (__file__, menubar.__file__, apps.__file__)]
 
     started = saved()
     GLib.timeout_add(500, lambda: saved() == started or app.quit() or False)

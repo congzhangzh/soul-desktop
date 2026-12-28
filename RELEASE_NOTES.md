@@ -1,5 +1,14 @@
 # Release notes
 
+## 20261228.5
+
+- The dock marks an app that runs with a dot. The windows of apps without a place in the dock stand on its right, after a
+  line. A click brings a running app to the front, a second click its next window; middle click opens a new window, right
+  click lists them.
+- Messages (notifications), as on a Mac: a new one shows by itself at the upper right for a few seconds; a click on the
+  clock, or Super+N, opens them all on the right side. They are kept in memory only, until Soul ends.
+- The menu bar has no window list any more: the dock shows it.
+
 ## 20261228.4
 
 - A global menu bar at the top, as on a Mac: Soul's menu, the active app's, the open windows, and the clock. The apps'

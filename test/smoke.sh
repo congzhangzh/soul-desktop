@@ -27,13 +27,13 @@ WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") foot -e sh -c 'read line;
 check "an app opens" within "windows | grep -q foot"
 sleep 0.5; soul key 'hello soul'; soul key -k Return
 check "typing reaches the app" within "grep -qx 'hello soul' ~/typed"
-check "dock and circle run" within "[ \$(pgrep -fc '(dock|circle)\.py') = 2 ]"
+check "dock, circle and messages run" within "[ \$(pgrep -fc '(dock|circle|messages)\.py') = 3 ]"
 soul ask '{"do":"terminal"}' > /dev/null
 check "Soul opens the terminal that is there" within "[ \$(windows | grep -o foot | wc -l) -ge 2 ]"
 sleep 1; soul shot /out/desktop.png
 check "a picture of the desktop" [ "$(stat -c %s /out/desktop.png 2>/dev/null || echo 0)" -gt 20000 ]
 check "no error in the logs" sh -c '! grep -A5 -E "Traceback|ERROR" ~/soul.log "$XDG_RUNTIME_DIR"/soul/*.log'
 soul stop
-check "it stops, and nothing stays" within "! pgrep -f 'compositor\.py|dock\.py|circle\.py|foot'"
+check "it stops, and nothing stays" within "! pgrep -f 'compositor\.py|dock\.py|circle\.py|messages\.py|foot'"
 [ $fails = 0 ] || { echo "--- soul.log"; tail -30 ~/soul.log; tail -n 5 "$XDG_RUNTIME_DIR"/soul/*.log; }
 echo "$fails failed"; exit $((fails > 0))

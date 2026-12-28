@@ -3,6 +3,7 @@
 import atexit
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -133,7 +134,7 @@ def circle_menu(soul, number, by_key=False):
 
 
 def bar_menu(soul, which, number):
-    """Open a menu of the bar at the top (0 Soul, 1 the app, 2 the windows); its rows."""
+    """Open a menu of the bar at the top (0 Soul, 1 the app); its rows."""
     pixel, width, _ = soul.picture()
     bottom = soul.ask("usable")[1]
     words = [x for x in range(width) if any(max(pixel(x, y)) < 0x60 for y in range(bottom - 24, bottom - 4))]
@@ -141,6 +142,18 @@ def bar_menu(soul, which, number):
     soul.click(starts[which] + 8, bottom - 14)
     time.sleep(0.4)
     return rows(soul, starts[which] + 184, number)
+
+
+def tiles(soul):
+    """[(x, y, has a dot)] of the dock's tiles: a light left border from top to bottom."""
+    pixel, width, height = soul.picture()
+    light = [pixel(x, height - 60) == pixel(x, height - 5) == (0xDC, 0xDC, 0xE2) for x in range(width)]
+    edges = [first for on, first, last in runs(light) if on and last - first < 4]
+    return [(x + 32, height - 32, pixel(x + 32, height - 6) == DARK) for x in edges]
+
+
+def dots(soul):
+    return [t for t in tiles(soul) if t[2]]
 
 
 def pick(soul, menu, number):
@@ -202,8 +215,20 @@ if len(buttons) == 4:
     outer.ask("release")
     check("the bar moves the window", lambda: host()["box"][0] < x and host()["box"][1] > y)
 
+places = len(tiles(inner))
+check("the dock has your apps, and no dot yet", lambda: places > 0 and not dots(inner))
 inner.ask("terminal")
 check("an app opens", lambda: len(inner.ask("windows")) == 1, 10)
+check("a dot in the dock says that it runs", lambda: len(dots(inner)) == 1)
+if shutil.which("foot"):            # an app without a place in the dock
+    inner.ask("launch", command="foot --app-id=other")
+    wait(lambda: len(inner.ask("windows")) == 2, 10)
+    time.sleep(0.5)
+check("an app without a place there stands on the right", lambda: len(tiles(inner)) == places + 1)
+inner.shot("dock")
+if len(inner.ask("windows")) == 2:
+    inner.ask("close", id=inner.ask("windows")[-1]["id"])
+    check("and goes when it is closed", lambda: len(tiles(inner)) == places)
 time.sleep(1)
 
 
@@ -235,11 +260,36 @@ def active():
 
 
 before = active()
-pick(inner, bar_menu(inner, 2, 2), 1)
-check("the windows menu brings the other one to the front", lambda: active() and active() != before)
+inner.click(*dots(inner)[0][:2])
+check("a click in the dock brings the other window to the front", lambda: active() and active() != before)
 time.sleep(0.3)
 pick(inner, bar_menu(inner, 1, 4), 3)
 check("the menu bar closes the app", lambda: len(inner.ask("windows")) == 1)
+
+
+
+def unread():
+    with open(f"{inner.state}/unread", encoding="utf-8") as f:
+        return f.read()
+
+
+def seen(right, color, from_bottom=None):
+    """Is this colour there, so far from the right edge, just under the bar or so far from the bottom?"""
+    pixel, width, height = inner.picture()
+    return pixel(width - right, height - from_bottom if from_bottom else inner.ask("usable")[1] + 16) == color
+
+
+PANEL = (0x8D, 0x8D, 0x98)
+notify = os.path.join(os.path.dirname(os.path.abspath(__file__)), "notify.py")
+inner.ask("launch", command=f"/usr/bin/python3 {notify} 'Build finished' 'All checks are green.' 2")     # 2: it stays
+check("a message shows by itself", lambda: unread() == "1" and seen(72 + 330, GREY))
+inner.shot("message")
+width = inner.ask("usable")[2]
+inner.click(width - 40, inner.ask("usable")[1] - 14)
+check("a click on the clock opens the messages", lambda: unread() == "0" and seen(12, PANEL, 100))
+inner.shot("messages")
+inner.click(width - 200, inner.ask("usable")[1] + 80)
+check("a click on a message is its answer", lambda: not seen(12, PANEL, 100) and not seen(72 + 330, GREY))
 
 pick(inner, circle_menu(inner, 6), 5)
 time.sleep(0.4)
@@ -272,7 +322,8 @@ outside((x, y))
 check("the bar's last button ends Soul", lambda: inner.process.poll() is not None)
 
 outer.end()
-for name in ("clicks-outer/circle.log", "clicks-outer/dock.log", "clicks-inner/circle.log", "clicks-inner/dock.log"):
+for name in ("clicks-outer/circle.log", "clicks-outer/dock.log", "clicks-inner/circle.log", "clicks-inner/dock.log",
+             "clicks-inner/messages.log"):
     with open(f"{RUN}/soul-{name}", encoding="utf-8", errors="replace") as f:
         text = f.read()
     if "Traceback" in text:
