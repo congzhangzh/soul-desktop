@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261228.6
 
 - Overview: all windows as small pictures, by the first button of the dock or the Super (Windows) key alone. Click one, or
   use the arrows and Enter; Escape or a click beside them goes back.
