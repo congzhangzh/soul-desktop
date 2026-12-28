@@ -15,15 +15,21 @@ permissions:
 jobs:
   wheel:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0      # the version is the git tag
       - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v4
+        with:
+          path: dist/sources
+          key: sources-${{ hashFiles('packaging/sources.lock') }}
       - name: The core, with wlroots inside
         run: |
-          mkdir -p dist/core
-          docker run --rm -v "$PWD:/soul:ro" -v "$PWD/dist/core:/out" quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
+          mkdir -p dist/core dist/sources
+          docker run --rm -v "$PWD:/soul:ro" -v "$PWD/dist/core:/out" -v "$PWD/dist/sources:/sources" \
+            quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
       - name: The wheel
         run: SOUL_CORE_DIR=$PWD/dist/core uv build --wheel -o dist/wheel
       - name: The clean Debian

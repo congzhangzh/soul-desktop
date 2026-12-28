@@ -12,8 +12,12 @@ export PATH=/opt/python/cp312-cp312/bin:$P/bin:$PATH
 export PKG_CONFIG_PATH=$P/lib/pkgconfig:$P/share/pkgconfig CFLAGS="-O2 -fPIC -ffile-prefix-map=$src=."
 pip install -q --root-user-action=ignore --disable-pip-version-check meson==1.9.1 ninja==1.13.0
 
-grep -v '^#' "$here/sources.lock" | while read -r sum file url; do
-    [ -f "$dl/$file" ] || curl -sSfL --retry 3 -o "$dl/$file" "$url"
+grep -v '^#' "$here/sources.lock" | while read -r sum file urls; do
+    for url in $urls $urls; do      # each address twice, none for long
+        [ ! -f "$dl/$file" ] || break
+        curl -sSfL --connect-timeout 10 --max-time 60 -o "$dl/$file.part" "$url" && mv "$dl/$file.part" "$dl/$file" \
+            || echo "not from $url"
+    done
     echo "$sum  $dl/$file" | sha256sum -c --quiet
     tar -xf "$dl/$file" -C "$src"
 done
