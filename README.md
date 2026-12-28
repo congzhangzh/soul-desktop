@@ -65,8 +65,12 @@ first.
 
 ```
 uvx rdp-kit-server install    # the RDP server
-rdp-kit-server desktop soul   # from now on, a login gets Soul
+mkdir -p ~/.config/freerdp/sesman
+echo soul > ~/.config/freerdp/sesman/desktop      # from now on, a login gets Soul
 ```
+
+With rdp-kit 20261228.1, a GNOME that already runs is shown instead; log out of it first. Newer versions run both side by
+side.
 
 Then connect an RDP app to port 3388 with your account's password. The server starts Soul by itself, and it keeps running
 when you disconnect. It finds the command `soul` in `~/.local/bin`: `uv tool install soul-desktop` puts it there.
