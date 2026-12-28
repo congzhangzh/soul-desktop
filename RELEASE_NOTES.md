@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261228.4
 
 - A global menu bar at the top, as on a Mac: Soul's menu, the active app's, the open windows, and the clock. The apps'
   own menus (File, Edit, …) stay in their windows for now.
