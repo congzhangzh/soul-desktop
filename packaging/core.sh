@@ -33,13 +33,26 @@ m() {   # m FOLDER OPTIONS…: build one library as a static one
         || { tail -40 "$d.log"; exit 1; }
     echo "built $d"
 }
+c() {   # c FOLDER OPTIONS…: the same for the X11 libraries, which use configure
+    local d=$1; shift
+    ( cd "$d" && ./configure -q --prefix="$P" --libdir="$P/lib" --disable-shared --enable-static --with-pic "$@" \
+        && make -s -j"$(nproc)" install ) > "$d.log" 2>&1 || { tail -40 "$d.log"; exit 1; }
+    echo "built $d"
+}
+dnf -q -y install xorg-x11-proto-devel m4 > dnf-x11.log 2>&1 || { tail -30 dnf-x11.log; exit 1; }
+c xcb-proto-1.17.0
+c libXau-1.0.12
+c libxcb-1.17.0 --disable-devel-docs --without-doxygen
+c xcb-util-wm-0.4.2
+# Xwayland itself is a program of the system; wlroots only wants to know where it is
+printf '%s\n' xwayland=/usr/bin/Xwayland have_listenfd=true Name:xwayland Description:X11 Version:22.1 > "$P/share/pkgconfig/xwayland.pc"
 m wayland-1.26.0 -Dtests=false -Ddocumentation=false -Ddtd_validation=false
 m wayland-protocols-1.50 -Dtests=false
 m libdrm-2.4.134 -Dtests=false -Dudev=false
 m pixman-0.46.4
 m libxkbcommon-xkbcommon-1.13.1 -Denable-tools=false -Denable-x11=false -Denable-docs=false -Denable-wayland=false \
     -Denable-xkbregistry=false -Dxkb-config-root=/usr/share/X11/xkb -Dxkb-config-extra-path=/etc/xkb -Dx-locale-root=/usr/share/X11/locale
-m wlroots-0.20.2 -Dexamples=false -Drenderers=[] -Dbackends=[] -Dallocators=[] -Dicon_directory=/usr/share/icons
+m wlroots-0.20.2 -Dxwayland=enabled -Dexamples=false -Drenderers=[] -Dbackends=[] -Dallocators=[] -Dicon_directory=/usr/share/icons
 
 # the code behind this header is in wlroots already
 wayland-scanner client-header "$P/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml" xdg-shell-client-protocol.h
@@ -51,7 +64,8 @@ core() {   # core NAME LIBRARIES…: Soul's core with the wlroots that pkg-confi
     # shellcheck disable=SC2046
     gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o "$out" /soul/core.c -I. \
         $(pkg-config --cflags wlroots-0.20) $(pkg-config --variable=libdir wlroots-0.20)/libwlroots-0.20.a \
-        $(pkg-config --static --cflags --libs wayland-server wayland-client xkbcommon pixman-1 libdrm) "$@" \
+        $(pkg-config --static --cflags --libs wayland-server wayland-client xkbcommon pixman-1 libdrm \
+            xcb xcb-composite xcb-ewmh xcb-icccm xcb-render xcb-res xcb-xfixes) "$@" \
         -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--no-undefined
     strip --strip-debug "$out"
 }
@@ -64,13 +78,13 @@ printf '%s\n' pkgdatadir=/usr/share/hwdata Name:hwdata Description:names Version
 m libdisplay-info-0.3.0
 m seatd-0.9.3 -Dlibseat-logind=systemd -Dlibseat-seatd=enabled -Dserver=disabled -Dexamples=disabled -Dman-pages=disabled
 S=$P/session; rm -r wlroots-0.20.2/_b
-m wlroots-0.20.2 --prefix="$S" -Dexamples=false -Drenderers=gles2 -Dbackends=drm,libinput -Dallocators=gbm -Dsession=enabled \
+m wlroots-0.20.2 --prefix="$S" -Dxwayland=enabled -Dexamples=false -Drenderers=gles2 -Dbackends=drm,libinput -Dallocators=gbm -Dsession=enabled \
     -Dicon_directory=/usr/share/icons
 PKG_CONFIG_PATH=$S/lib/pkgconfig:$PKG_CONFIG_PATH core libsoul-session.so \
     "$P/lib/libdisplay-info.a" "$P/lib/libseat.a" -linput -ludev -lsystemd -lgbm -lEGL -lGLESv2 -lm
 
 for d in libffi-3.5.2 wayland-1.26.0 libdrm-2.4.134 pixman-0.46.4 libxkbcommon-xkbcommon-1.13.1 wlroots-0.20.2 \
-    libdisplay-info-0.3.0 seatd-0.9.3; do
+    libdisplay-info-0.3.0 seatd-0.9.3 libXau-1.0.12 libxcb-1.17.0 xcb-util-wm-0.4.2; do
     for f in LICENSE COPYING; do [ ! -f "$d/$f" ] || cp "$d/$f" "/out/licenses/${d%-*}.txt"; done
 done
 sed -n '/Copyright 1999/,/\*\//p' libdrm-2.4.134/xf86drm.h > /out/licenses/libdrm.txt     # it has no license file
@@ -78,6 +92,7 @@ sed -n '/<copyright>/,/<\/copyright>/p' /soul/protocol/wlr-layer-shell-unstable-
 for f in /out/libsoul.so /out/libsoul-session.so; do
     echo "$f needs:"; readelf -d "$f" | sed -n 's/.*NEEDED.*\[\(.*\)\]/  \1/p'
     echo "newest glibc:"; objdump -T "$f" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1
-    if strings "$f" | grep -E '^/(tmp|root|home|soul)'; then echo "a path of the build is inside"; exit 1; fi
+    # /tmp/.X11-unix is where X11 programs look
+    if strings "$f" | grep -E '^/(tmp|root|home|soul)' | grep -v '^/tmp/\.X'; then echo "a path of the build is inside"; exit 1; fi
 done
 ls -l /out /out/licenses

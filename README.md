@@ -91,7 +91,7 @@ programs you trust.
 
 ## Not there yet
 
-X11 apps, an input method (Chinese, Japanese), a screen lock, sound of its own, drawing on the GPU in the packaged
+An input method (Chinese, Japanese), sound of its own, drawing on the GPU in the packaged
 version, other systems than Linux x86_64.
 
 ## Build it

@@ -198,6 +198,9 @@ class Soul:
         with open(f"{STATE}/display", "w", encoding="utf-8") as f:
             f.write(text)
 
+    def on_x11(self, wid, a, b, c, d, text):
+        os.environ["DISPLAY"] = text        # X11 programs come here too, not to the desktop outside
+
     def on_screen(self, wid, *box):
         self.screen = box[:4]
 
@@ -520,7 +523,8 @@ async def main():
             f.write(token)
         soul.task(bridge(tcp, f"{STATE}/control.sock", token))
     bus = await asyncio.create_subprocess_exec(
-        "dbus-update-activation-environment", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP")
+        "dbus-update-activation-environment", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP",
+        *(["DISPLAY"] if "DISPLAY" in os.environ else []))
     await bus.wait()
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))

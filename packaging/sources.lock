@@ -8,3 +8,7 @@ aeb951964c2f7ecc08174cb5517962d157595e9e3f38fc4a130b91dc2f9fec18  libxkbcommon-1
 80c567d2ed4efb2cfa6b077f22c7a710d9c78ba4e185a75e8694001114af0733  wlroots-0.20.2.tar.gz  https://gitlab.freedesktop.org/wlroots/wlroots/-/releases/0.20.2/downloads/wlroots-0.20.2.tar.gz
 6ae77cd937f9cf7d1321d35c116062c4911e8447010a6a713ac4286f7a9d5987  libdisplay-info-0.3.0.tar.xz  https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/0.3.0/downloads/libdisplay-info-0.3.0.tar.xz
 302564d54d8e28191fadfd734f2675ecb0c9e0615a58011b89ef15dfa4dbaa96  seatd-0.9.3.tar.gz  https://git.sr.ht/~kennylevinsen/seatd/archive/0.9.3.tar.gz
+2c1bacd2110f4799f74de6ebb714b94cf6f80fb112316b1219480fd22562148c  xcb-proto-1.17.0.tar.xz  https://www.x.org/releases/individual/xcb/xcb-proto-1.17.0.tar.xz  https://xorg.freedesktop.org/archive/individual/xcb/xcb-proto-1.17.0.tar.xz
+74d0e4dfa3d39ad8939e99bda37f5967aba528211076828464d2777d477fc0fb  libXau-1.0.12.tar.xz  https://www.x.org/releases/individual/lib/libXau-1.0.12.tar.xz  https://xorg.freedesktop.org/archive/individual/lib/libXau-1.0.12.tar.xz
+599ebf9996710fea71622e6e184f3a8ad5b43d0e5fa8c4e407123c88a59a6d55  libxcb-1.17.0.tar.xz  https://www.x.org/releases/individual/xcb/libxcb-1.17.0.tar.xz  https://xorg.freedesktop.org/archive/individual/xcb/libxcb-1.17.0.tar.xz
+62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b  xcb-util-wm-0.4.2.tar.xz  https://www.x.org/releases/individual/xcb/xcb-util-wm-0.4.2.tar.xz  https://xorg.freedesktop.org/archive/individual/xcb/xcb-util-wm-0.4.2.tar.xz

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/prctl.h>
 #include <time.h>
+#include <unistd.h>
 #include <wayland-client.h>
 #include <wayland-server-core.h>
 #include <wlr/backend.h>
@@ -45,6 +46,7 @@
 #include <wlr/types/wlr_xdg_output_v1.h>
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/log.h>
+#include <wlr/xwayland.h>
 #include <xkbcommon/xkbcommon.h>
 #include "keyboard-shortcuts-inhibit-client-protocol.h"
 #include "xdg-shell-client-protocol.h"
@@ -58,12 +60,17 @@ typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d, co
 /* a full screen window covers the dock; the overview's pictures stand in for the windows; the lock for everything */
 enum { BACKGROUND, BOTTOM, WINDOWS, TOP, FULL, OVERVIEW, OVERLAY, LOCK, TREES };
 
+/* a Wayland window has a top; an X11 one has an x, and Soul draws its title bar */
 struct window {
 	int id;
 	struct wl_list link;
 	struct wlr_xdg_toplevel *top;
-	struct wlr_scene_tree *tree;
-	struct wl_listener map, unmap, commit, destroy, move, resize, maximize, minimize, fullscreen, title;
+	struct wlr_xwayland_surface *x;
+	struct wlr_scene_tree *tree;     /* an X11 window: only while it is shown */
+	struct wlr_scene_tree *body, *bar;
+	bool maximized, fullscreen;      /* X11 only */
+	struct wl_listener map, unmap, commit, destroy, move, resize, maximize, minimize, fullscreened, title;
+	struct wl_listener associate, dissociate, configure, geometry;
 };
 struct layer {
 	struct wl_list link;
@@ -90,6 +97,8 @@ static struct {
 	struct wlr_seat *seat;
 	struct wlr_cursor *cursor;
 	struct wlr_xcursor_manager *xcursor;
+	struct wlr_xwayland *xwayland;   /* NULL: no X11 programs here */
+	struct wl_listener new_x11, x11_ready;
 	struct wl_list windows, layers;
 	struct window *focused;
 	int next_id, grab;
@@ -128,8 +137,51 @@ static uint32_t now_ms(void) {
 }
 static struct window *find(int id) {
 	struct window *w;
-	wl_list_for_each(w, &S.windows, link) if (w->id == id) return w;
+	wl_list_for_each(w, &S.windows, link) if (w->id == id && w->tree) return w;
 	return NULL;
+}
+enum { BAR = 28, BAR_BUTTON = 34 };     /* the title bar of an X11 window */
+static int bar_of(struct window *w) { return w->bar && !w->fullscreen ? BAR : 0; }
+static int win_width(struct window *w) { return w->x ? w->x->width : w->top->base->geometry.width; }
+static int win_height(struct window *w) { return w->x ? w->x->height + bar_of(w) : w->top->base->geometry.height; }
+static struct wlr_surface *win_surface(struct window *w) { return w->x ? w->x->surface : w->top->base->surface; }
+static void bar_rect(struct window *w, int x, int y, int width, int height, const float *color) {
+	wlr_scene_node_set_position(&wlr_scene_rect_create(w->bar, width, height, color)->node, x, y);
+}
+/* plain, no words in it: Soul's menu bar says which window is the active one */
+static void bar_draw(struct window *w) {
+	if (!w->bar) return;
+	static const float active[] = { 0.80, 0.80, 0.83, 1 }, other[] = { 0.62, 0.62, 0.66, 1 };
+	static const float line[] = { 0.40, 0.40, 0.45, 1 }, ink[] = { 0.13, 0.13, 0.15, 1 };
+	struct wlr_scene_node *n, *next;
+	wl_list_for_each_safe(n, next, &w->bar->children, link) wlr_scene_node_destroy(n);
+	int right = w->x->width, middle = BAR / 2;
+	bar_rect(w, 0, 0, right, BAR, S.focused == w ? active : other);
+	bar_rect(w, 0, BAR - 1, right, 1, line);
+	for (int i = 0; i < 10; i++) {          /* close */
+		bar_rect(w, right - 22 + i, middle - 5 + i, 2, 1, ink);
+		bar_rect(w, right - 13 - i, middle - 5 + i, 2, 1, ink);
+	}
+	int x = right - BAR_BUTTON - 22;        /* maximize */
+	bar_rect(w, x, middle - 5, 10, 2, ink);
+	bar_rect(w, x, middle + 4, 10, 1, ink);
+	bar_rect(w, x, middle - 5, 1, 10, ink);
+	bar_rect(w, x + 9, middle - 5, 1, 10, ink);
+	bar_rect(w, x - BAR_BUTTON, middle + 3, 10, 2, ink);     /* minimize */
+	wlr_scene_node_set_enabled(&w->bar->node, !w->fullscreen);
+	wlr_scene_node_set_position(&w->body->node, 0, bar_of(w));
+}
+/* X11 programs want to know where on the screen they are */
+static void x_place(struct window *w, int width, int height) {
+	wlr_xwayland_surface_configure(w->x, w->tree->node.x, w->tree->node.y + bar_of(w),
+		width > 1 ? width : 1, height > 1 ? height : 1);
+	bar_draw(w);
+}
+static void activate(struct window *w, bool on) {
+	if (!w->x) { wlr_xdg_toplevel_set_activated(w->top, on); return; }
+	wlr_xwayland_surface_activate(w->x, on);
+	if (on) wlr_xwayland_surface_restack(w->x, NULL, XCB_STACK_MODE_ABOVE);
+	bar_draw(w);
 }
 
 /* ---- outputs and layers (dock, backdrop) ---- */
@@ -288,7 +340,7 @@ static void layer_commit(struct wl_listener *li, void *data) {
 }
 /* The one place that says who has the keyboard: a layer that wants it (the circle's menu), else the active window. */
 static void give_keyboard(void) {
-	struct wlr_surface *to = S.focused && !S.locked ? S.focused->top->base->surface : NULL;
+	struct wlr_surface *to = S.focused && !S.locked ? win_surface(S.focused) : NULL;
 	struct layer *l;
 	wl_list_for_each(l, &S.layers, link)
 		if (l->surface->surface->mapped && (!S.locked || l->scene->tree->node.parent == S.trees[LOCK]) && l->surface->current.keyboard_interactive ==
@@ -367,7 +419,7 @@ static void win_minimize(struct wl_listener *li, void *data) {
 	if (w->top->requested.minimized) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
 }
 static void win_fullscreen(struct wl_listener *li, void *data) {
-	struct window *w = wl_container_of(li, w, fullscreen);
+	struct window *w = wl_container_of(li, w, fullscreened);
 	if (!w->top->base->initialized) return;
 	S.cb("fullscreen", w->id, w->top->requested.fullscreen, 0, 0, 0, NULL);
 	wlr_xdg_surface_schedule_configure(w->top->base);
@@ -379,7 +431,7 @@ static void win_title(struct wl_listener *li, void *data) {
 static void win_destroy(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, destroy);
 	struct wl_listener *all[] = { &w->map, &w->unmap, &w->commit, &w->destroy, &w->move, &w->resize,
-		&w->maximize, &w->minimize, &w->fullscreen, &w->title };
+		&w->maximize, &w->minimize, &w->fullscreened, &w->title };
 	for (size_t i = 0; i < sizeof(all) / sizeof(*all); i++) wl_list_remove(&all[i]->link);
 	wl_list_remove(&w->link);
 	free(w);
@@ -400,9 +452,147 @@ static void new_top(struct wl_listener *li, void *data) {
 	LISTEN(&top->events.request_resize, w->resize, win_resize);
 	LISTEN(&top->events.request_maximize, w->maximize, win_maximize);
 	LISTEN(&top->events.request_minimize, w->minimize, win_minimize);
-	LISTEN(&top->events.request_fullscreen, w->fullscreen, win_fullscreen);
+	LISTEN(&top->events.request_fullscreen, w->fullscreened, win_fullscreen);
 	LISTEN(&top->events.set_title, w->title, win_title);
 	wl_list_insert(&S.windows, &w->link);
+}
+
+/* ---- X11 windows, through Xwayland ----
+ * A menu or a tooltip (override_redirect) places itself: it is shown there, and Python never hears of it. */
+static bool x_ours(struct window *w) { return w->tree && w->tree->node.data; }
+static void x_map(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, map);
+	struct wlr_xwayland_surface *x = w->x;
+	w->tree = wlr_scene_tree_create(S.trees[x->override_redirect ? FULL : WINDOWS]);
+	w->body = wlr_scene_subsurface_tree_create(w->tree, x->surface);
+	if (x->override_redirect) { wlr_scene_node_set_position(&w->tree->node, x->x, x->y); return; }
+	w->tree->node.data = w;
+	w->maximized = w->fullscreen = false;
+	if (!(x->decorations & WLR_XWAYLAND_SURFACE_DECORATIONS_NO_TITLE)) w->bar = wlr_scene_tree_create(w->tree);
+	bar_draw(w);
+	S.cb("title", w->id, 0, 0, 0, 0, x->title);
+	S.cb("map", w->id, win_width(w), win_height(w), 0, 0, x->class ? x->class : x->title);
+	if (x->fullscreen) S.cb("fullscreen", w->id, 1, 0, 0, 0, NULL);
+	else if (x->maximized_horz && x->maximized_vert) S.cb("maximize", w->id, 1, 0, 0, 0, NULL);
+}
+static void x_unmap(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, unmap);
+	if (!w->tree) return;
+	if (S.focused == w) S.focused = NULL;
+	if (S.grab == w->id) S.grab = 0;
+	if (x_ours(w)) S.cb("unmap", w->id, 0, 0, 0, 0, NULL);
+	wlr_scene_node_destroy(&w->tree->node);
+	w->tree = w->body = w->bar = NULL;
+}
+static void x_associate(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, associate);
+	LISTEN(&w->x->surface->events.map, w->map, x_map);
+	LISTEN(&w->x->surface->events.unmap, w->unmap, x_unmap);
+}
+static void x_dissociate(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, dissociate);
+	wl_list_remove(&w->map.link);
+	wl_list_remove(&w->unmap.link);
+}
+/* Before it is shown it may have any place and size; later the place is ours, and all of it while it fills the screen. */
+static void x_configure(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, configure);
+	struct wlr_xwayland_surface_configure_event *e = data;
+	if (!x_ours(w)) wlr_xwayland_surface_configure(w->x, e->x, e->y, e->width, e->height);
+	else if (w->maximized || w->fullscreen) x_place(w, w->x->width, w->x->height);
+	else x_place(w, e->width, e->height);
+}
+static void x_geometry(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, geometry);
+	if (x_ours(w)) bar_draw(w);
+	else if (w->tree) wlr_scene_node_set_position(&w->tree->node, w->x->x, w->x->y);
+}
+static void x_move(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, move);
+	if (x_ours(w)) S.cb("move", w->id, S.cursor->x, S.cursor->y, 0, 0, NULL);
+}
+static void x_resize(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, resize);
+	struct wlr_xwayland_resize_event *e = data;
+	if (x_ours(w)) S.cb("resize", w->id, S.cursor->x, S.cursor->y, e->edges, 0, NULL);
+}
+static void x_maximize(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, maximize);
+	if (x_ours(w)) S.cb("maximize", w->id, w->x->maximized_horz && w->x->maximized_vert, 0, 0, 0, NULL);
+}
+static void x_minimize(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, minimize);
+	struct wlr_xwayland_minimize_event *e = data;
+	if (x_ours(w) && e->minimize) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
+}
+static void x_fullscreen(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, fullscreened);
+	if (x_ours(w)) S.cb("fullscreen", w->id, w->x->fullscreen, 0, 0, 0, NULL);
+}
+static void x_title(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, title);
+	if (x_ours(w)) S.cb("title", w->id, 0, 0, 0, 0, w->x->title);
+}
+static void x_destroy(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, destroy);
+	struct wl_listener *all[] = { &w->destroy, &w->move, &w->resize, &w->maximize, &w->minimize, &w->fullscreened,
+		&w->title, &w->associate, &w->dissociate, &w->configure, &w->geometry };
+	for (size_t i = 0; i < sizeof(all) / sizeof(*all); i++) wl_list_remove(&all[i]->link);
+	wl_list_remove(&w->link);
+	free(w);
+}
+static void new_x11(struct wl_listener *li, void *data) {
+	struct wlr_xwayland_surface *x = data;
+	struct window *w = calloc(1, sizeof(*w));
+	w->id = ++S.next_id;
+	w->x = x;
+	LISTEN(&x->events.destroy, w->destroy, x_destroy);
+	LISTEN(&x->events.associate, w->associate, x_associate);
+	LISTEN(&x->events.dissociate, w->dissociate, x_dissociate);
+	LISTEN(&x->events.request_configure, w->configure, x_configure);
+	LISTEN(&x->events.set_geometry, w->geometry, x_geometry);
+	LISTEN(&x->events.request_move, w->move, x_move);
+	LISTEN(&x->events.request_resize, w->resize, x_resize);
+	LISTEN(&x->events.request_maximize, w->maximize, x_maximize);
+	LISTEN(&x->events.request_minimize, w->minimize, x_minimize);
+	LISTEN(&x->events.request_fullscreen, w->fullscreened, x_fullscreen);
+	LISTEN(&x->events.set_title, w->title, x_title);
+	wl_list_insert(&S.windows, &w->link);
+}
+/* Xwayland lets in this user only; programs started with sudo come too: root could anyway. */
+static void x_ready(struct wl_listener *li, void *data) {
+	static const char root[] = "localuser\0root";
+	xcb_connection_t *c = wlr_xwayland_get_xwm_connection(S.xwayland);
+	if (!c) return;
+	xcb_change_hosts(c, XCB_HOST_MODE_INSERT, XCB_FAMILY_SERVER_INTERPRETED, sizeof(root) - 1, (const uint8_t *)root);
+	xcb_flush(c);
+}
+/* Xwayland starts with Soul, not with the first X11 program: it would answer that one before x_ready, and refuse sudo. */
+static void x_start(struct wlr_compositor *compositor) {
+	if (!getenv("WLR_XWAYLAND") && access("/usr/bin/Xwayland", X_OK) != 0) return;
+	if (!(S.xwayland = wlr_xwayland_create(S.display, compositor, false))) return;
+	LISTEN(&S.xwayland->events.new_surface, S.new_x11, new_x11);
+	LISTEN(&S.xwayland->events.ready, S.x11_ready, x_ready);
+	wlr_xwayland_set_seat(S.xwayland, S.seat);
+	wlr_xcursor_manager_load(S.xcursor, 1);
+	struct wlr_xcursor *arrow = wlr_xcursor_manager_get_xcursor(S.xcursor, "default", 1);
+	if (arrow) wlr_xwayland_set_cursor(S.xwayland, wlr_xcursor_image_get_buffer(arrow->images[0]),
+		arrow->images[0]->hotspot_x, arrow->images[0]->hotspot_y);
+	S.cb("x11", 0, 0, 0, 0, 0, S.xwayland->display_name);
+}
+/* a press on the title bar that Soul drew */
+static void bar_press(struct window *w, uint32_t time) {
+	static uint32_t last;
+	static int last_id;
+	int from_right = w->tree->node.x + w->x->width - S.cursor->x;
+	bool twice = last_id == w->id && time - last < 400;
+	last = time;
+	last_id = w->id;
+	if (from_right <= BAR_BUTTON) wlr_xwayland_surface_close(w->x);
+	else if (from_right <= 2 * BAR_BUTTON || (twice && from_right > 3 * BAR_BUTTON))
+		S.cb("maximize", w->id, !w->maximized, 0, 0, 0, NULL);
+	else if (from_right <= 3 * BAR_BUTTON) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
+	else S.cb("move", w->id, S.cursor->x, S.cursor->y, 0, 0, NULL);
 }
 
 /* ---- pointer ---- */
@@ -410,8 +600,8 @@ static struct window *under(struct wlr_surface **surface, double *sx, double *sy
 	*surface = NULL;
 	struct wlr_scene_node *n =
 		wlr_scene_node_at(&S.scene->tree.node, S.cursor->x, S.cursor->y, sx, sy);
-	if (!n || n->type != WLR_SCENE_NODE_BUFFER) return NULL;
-	struct wlr_scene_surface *ss =
+	if (!n) return NULL;
+	struct wlr_scene_surface *ss = n->type != WLR_SCENE_NODE_BUFFER ? NULL :
 		wlr_scene_surface_try_from_buffer(wlr_scene_buffer_from_node(n));
 	if (ss) *surface = ss->surface;
 	struct wlr_scene_tree *t = n->parent;
@@ -450,6 +640,10 @@ static void press(uint32_t time, uint32_t button, enum wl_pointer_button_state s
 		struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
 		if (S.cb("button", w ? w->id : 0, S.cursor->x, S.cursor->y, button,
 				kb ? wlr_keyboard_get_modifiers(kb) : 0, surface ? "surface" : NULL)) return;
+		if (w && w->x && !surface) {
+			if (button == 0x110) bar_press(w, time);
+			return;
+		}
 	} else if (S.grab) {
 		S.grab = 0;
 		S.cb("drop", 0, 0, 0, 0, 0, NULL);
@@ -752,8 +946,8 @@ static void thumb_part(struct wlr_scene_buffer *b, int x, int y, void *data) {
 /* a window's picture as it is now, in this box; the chosen one has a frame */
 void soul_thumb(int id, int x, int y, int width, int height, int chosen) {
 	struct window *w = find(id);
-	if (!w || !w->top->base->geometry.width) return;
-	struct thumb t = { wlr_scene_tree_create(S.trees[OVERVIEW]), w, (double)width / w->top->base->geometry.width };
+	if (!w || !win_width(w)) return;
+	struct thumb t = { wlr_scene_tree_create(S.trees[OVERVIEW]), w, (double)width / win_width(w) };
 	t.to->node.data = w;            /* a click on it is a click on the window */
 	wlr_scene_node_set_position(&t.to->node, x, y);
 	if (chosen) {
@@ -775,7 +969,7 @@ void soul_lock(int on) {
 	if (on) {               /* an open menu holds the keyboard: it must go */
 		struct window *w;
 		struct layer *l;
-		wl_list_for_each(w, &S.windows, link) end_popups(&w->top->base->popups);
+		wl_list_for_each(w, &S.windows, link) if (w->top) end_popups(&w->top->base->popups);
 		wl_list_for_each(l, &S.layers, link) end_popups(&l->surface->popups);
 	}
 	S.locked = on;
@@ -798,7 +992,7 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	if (!(S.renderer = wlr_renderer_autocreate(S.backend))) return -1;
 	wlr_renderer_init_wl_display(S.renderer, S.display);
 	if (!(S.allocator = wlr_allocator_autocreate(S.backend, S.renderer))) return -1;
-	wlr_compositor_create(S.display, 5, S.renderer);
+	struct wlr_compositor *compositor = wlr_compositor_create(S.display, 5, S.renderer);
 	wlr_subcompositor_create(S.display);
 	wlr_data_device_manager_create(S.display);
 	wlr_primary_selection_v1_device_manager_create(S.display);
@@ -852,6 +1046,7 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	else if (wl_display_add_socket(S.display, name) != 0) return -1;
 	if (!socket || !wlr_backend_start(S.backend)) return -1;
 	if (!host_start(process)) return -1;
+	x_start(compositor);
 	S.cb("socket", 0, 0, 0, 0, 0, socket);
 	return wl_event_loop_get_fd(S.loop);
 }
@@ -861,29 +1056,41 @@ void soul_dispatch(void) {   /* never waits: asyncio does the waiting */
 }
 void soul_move(int id, int x, int y) {
 	struct window *w = find(id);
-	if (w) wlr_scene_node_set_position(&w->tree->node, x, y);
+	if (!w) return;
+	wlr_scene_node_set_position(&w->tree->node, x, y);
+	if (w->x) x_place(w, w->x->width, w->x->height);
 }
 void soul_size(int id, int width, int height) {
 	struct window *w = find(id);
-	if (w) wlr_xdg_toplevel_set_size(w->top, width, height);
+	if (!w) return;
+	if (w->x) x_place(w, width, height - bar_of(w));
+	else wlr_xdg_toplevel_set_size(w->top, width, height);
 }
 void soul_maximize(int id, int on) {
 	struct window *w = find(id);
-	if (w) wlr_xdg_toplevel_set_maximized(w->top, on);
+	if (!w) return;
+	if (w->x) wlr_xwayland_surface_set_maximized(w->x, w->maximized = on, on);
+	else wlr_xdg_toplevel_set_maximized(w->top, on);
 }
 void soul_fullscreen(int id, int on) {
 	struct window *w = find(id);
 	if (!w) return;
 	wlr_scene_node_reparent(&w->tree->node, S.trees[on ? FULL : WINDOWS]);
-	wlr_xdg_toplevel_set_fullscreen(w->top, on);
+	if (!w->x) { wlr_xdg_toplevel_set_fullscreen(w->top, on); return; }
+	w->fullscreen = on;             /* Python gives it its size next */
+	wlr_xwayland_surface_set_fullscreen(w->x, on);
+	bar_draw(w);
 }
 void soul_show(int id, int on) {
 	struct window *w = find(id);
-	if (w) wlr_scene_node_set_enabled(&w->tree->node, on);
+	if (!w) return;
+	wlr_scene_node_set_enabled(&w->tree->node, on);
+	if (w->x) wlr_xwayland_surface_set_minimized(w->x, !on);
 }
 void soul_unfocus(void) {
-	if (S.focused) wlr_xdg_toplevel_set_activated(S.focused->top, false);
+	struct window *was = S.focused;
 	S.focused = NULL;
+	if (was) activate(was, false);
 	give_keyboard();
 }
 void soul_geometry(int id, int *box) {
@@ -891,21 +1098,24 @@ void soul_geometry(int id, int *box) {
 	if (!w) return;
 	box[0] = w->tree->node.x;
 	box[1] = w->tree->node.y;
-	box[2] = w->top->base->geometry.width;
-	box[3] = w->top->base->geometry.height;
+	box[2] = win_width(w);
+	box[3] = win_height(w);
 }
 void soul_focus(int id) {
 	struct window *w = find(id);
 	if (!w) return;
-	if (S.focused && S.focused != w) wlr_xdg_toplevel_set_activated(S.focused->top, false);
+	struct window *was = S.focused;
 	S.focused = w;
+	if (was && was != w) activate(was, false);
 	wlr_scene_node_raise_to_top(&w->tree->node);
-	wlr_xdg_toplevel_set_activated(w->top, true);
+	activate(w, true);
 	give_keyboard();
 }
 void soul_close(int id) {
 	struct window *w = find(id);
-	if (w) wlr_xdg_toplevel_send_close(w->top);
+	if (!w) return;
+	if (w->x) wlr_xwayland_surface_close(w->x);
+	else wlr_xdg_toplevel_send_close(w->top);
 }
 void soul_grab(int id) { S.grab = id; }   /* until the button is let go */
 /* The monitors, one by one: the name, the model and the box; 0: no more. */
@@ -969,5 +1179,11 @@ void soul_key(int code, int pressed) {
 }
 int soul_keysym(const char *name) { return xkb_keysym_from_name(name, XKB_KEYSYM_NO_FLAGS); }
 void soul_stop(void) {
+	if (S.xwayland) {
+		wl_list_remove(&S.new_x11.link);
+		wl_list_remove(&S.x11_ready.link);
+		wlr_xwayland_destroy(S.xwayland);
+		S.xwayland = NULL;
+	}
 	wl_display_destroy_clients(S.display);
 }

@@ -1,5 +1,12 @@
 # Release notes
 
+## Next
+
+- X11 programs work: they open as windows of Soul, with a title bar that Soul draws (move, minimize, maximize, close; no
+  words in it yet). They need Xwayland from your system: `sudo apt install xwayland`, on Fedora
+  `sudo dnf install xorg-x11-server-Xwayland`. Programs started with sudo may open windows too. To resize one, hold Super
+  and drag with the right button.
+
 ## 20261228.9
 
 - Monitors… in Soul's menu, when there are several: choose the main one (it has the bar, the dock and new windows) and on
