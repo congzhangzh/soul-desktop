@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
 
-from apps import app_icon, app_id, app_name  # noqa: E402
+from apps import app_icon, app_id, app_name, follow_code  # noqa: E402
 from door import ask  # noqa: E402
 
 WIDTH, SECONDS, KEPT, BANNERS = 340, 5, 50, 3
@@ -254,8 +254,7 @@ def activate(app):
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     app.hold()
     app.messages = Messages(app)
-    started = os.stat(__file__).st_mtime_ns
-    GLib.timeout_add(500, lambda: os.stat(__file__).st_mtime_ns == started or app.quit() or False)
+    follow_code(app, __file__)
 
 
 app = Gtk.Application(application_id="org.soul.Messages", flags=Gio.ApplicationFlags.NON_UNIQUE)

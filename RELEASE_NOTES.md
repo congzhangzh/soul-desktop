@@ -10,6 +10,8 @@
   program ends for any other reason.
 - Keyboard grab, both ways: "Take all keys" in the circle's menu gives Soul's window the desktop's shortcuts too, and an app
   in Soul (a remote desktop, a virtual machine) can ask for all keys.
+- Fixed: when Soul was updated while it ran, its dock became the new one but its compositor stayed old, and apps were
+  missing in the dock. Now a running Soul keeps one version, and its menu says when a new one waits.
 - `soul ask` can press a real key: `{"do": "key", "x": 125}`, by its evdev code.
 
 ## 20261228.5

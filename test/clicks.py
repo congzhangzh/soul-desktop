@@ -141,7 +141,7 @@ def bar_menu(soul, which, number):
     starts = [x for before, x in zip([-99, *words], words, strict=False) if x - before > 14]
     soul.click(starts[which] + 8, bottom - 14)
     time.sleep(0.4)
-    return rows(soul, starts[which] + 184, number)
+    return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number)]      # the left margin has no words
 
 
 def tiles(soul):
@@ -332,6 +332,33 @@ if password:            # only where the user is made for this test: never try p
     check("and Soul loads them when they are saved", lambda: inner.ask("menu") == ["Mine"])
     os.remove(mine)
     check("without them, Soul's own rules are back", lambda: inner.ask("menu") == [])
+
+    def dock():
+        """The process of the inner Soul's dock, and the folder its code is in."""
+        for pid in filter(str.isdigit, os.listdir("/proc")):
+            try:
+                with open(f"/proc/{pid}/cmdline", encoding="utf-8") as f:
+                    code = f.read().split("\0")[1:2]
+                with open(f"/proc/{pid}/environ", encoding="utf-8") as f:
+                    mine = f"SOUL_STATE={inner.state}" in f.read().split("\0")
+            except OSError:
+                continue
+            if mine and code and code[0].endswith("/dock.py"):
+                return pid, os.path.dirname(code[0])
+        return None, None
+
+    first, folder = dock()
+    os.utime(f"{folder}/dock.py")
+    check("a saved dock starts again", lambda: dock()[0] not in (None, first))
+    first = dock()[0]
+    os.utime(f"{folder}/compositor.py")
+    os.utime(f"{folder}/dock.py")
+    time.sleep(2.5)
+    check("but not with an older compositor", lambda: dock()[0] == first)
+    menu = bar_menu(inner, 0, 5)
+    inner.shot("new-version")
+    check("then Soul's menu says that a new version waits", lambda: len(menu) == 5 and menu[4][1] - menu[0][1] > 100)
+    inner.click(500, 400)
 time.sleep(0.3)
 pick(inner, bar_menu(inner, 1, 4), 3)
 check("the menu bar closes the app", lambda: len(inner.ask("windows")) == 1)

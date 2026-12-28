@@ -242,11 +242,7 @@ def activate(app):
     top.present()
     title_bar(app)
 
-    def saved():
-        return [os.stat(module).st_mtime_ns for module in (__file__, menubar.__file__, apps.__file__)]
-
-    started = saved()
-    GLib.timeout_add(500, lambda: saved() == started or app.quit() or False)
+    apps.follow_code(app, __file__, menubar.__file__, apps.__file__)
 
 
 app = Gtk.Application(application_id="org.soul.Dock", flags=Gio.ApplicationFlags.NON_UNIQUE)

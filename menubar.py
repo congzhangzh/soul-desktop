@@ -7,7 +7,7 @@ import time
 
 from gi.repository import Gio, GLib, Gtk, Pango
 
-from apps import app_name
+from apps import app_name, new_version_waits
 from door import ask
 
 CSS = """
@@ -69,7 +69,8 @@ def menubar():
                 ("Close", "close", {"id": win["id"]})]
 
     def soul_rows():
-        return [*((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))),
+        new = [("A new version waits: log out, start again", log_out, {})] if new_version_waits() else []
+        return [*new, *((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))),
                 ("Preferences…", "preferences", {}),
                 ("Soul's own controls    Ctrl+Alt+0", "circle", {}),
                 ("Lock    Super+L", "lock", {}),

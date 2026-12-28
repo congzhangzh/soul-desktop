@@ -7,8 +7,9 @@ import gi
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
+from gi.repository import Gdk, Gio, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
 
+from apps import follow_code  # noqa: E402
 from door import ask  # noqa: E402
 
 SIZE, WIDTH, GAP, TOP = 44, 230, 14, 52      # TOP: under a maximized window's own buttons, not on them
@@ -162,8 +163,7 @@ def activate(app):
     css.load_from_string(CSS)
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     app.circle = Circle(app)
-    started = os.stat(__file__).st_mtime_ns
-    GLib.timeout_add(500, lambda: os.stat(__file__).st_mtime_ns == started or app.quit() or False)
+    follow_code(app, __file__)
 
 
 app = Gtk.Application(application_id="org.soul.Circle", flags=Gio.ApplicationFlags.NON_UNIQUE)
