@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0      # the version is the git tag
       - uses: astral-sh/setup-uv@v7
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: dist/sources
           key: sources-${{ hashFiles('packaging/sources.lock') }}
@@ -37,7 +37,7 @@ jobs:
       - name: Install, open a desktop with an app, type, stop
         run: |
           mkdir -p shots
-          docker run --rm --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh
+          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh
       - name: uvx runs it
         run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
       - uses: actions/upload-artifact@v6

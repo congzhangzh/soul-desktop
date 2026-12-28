@@ -1,8 +1,8 @@
 # Release notes
 
-## 20261228.1
+## 20261228.2
 
-The first release: an alpha, for Linux x86_64.
+The first release: an alpha, for Linux x86_64. (20261228.1 is a tag only: its test run failed, so nothing was published.)
 
 - `uvx soul-desktop run` opens Soul in a window; `soul desktop` with `soul rdp` makes it a desktop over RDP.
 - Floating windows with minimize, maximize and full screen, a dock, and a floating circle with the window menu.

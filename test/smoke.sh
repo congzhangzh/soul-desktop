@@ -1,6 +1,7 @@
 #!/bin/bash
 # The wheel as a user takes it, in a clean container (test/Containerfile): install, doctor, a desktop with an app, stop.
-#   podman run --rm -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] soul-test /soul/test/smoke.sh
+# --init: something must clear away the programs that ended, or they count as still there.
+#   podman run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] soul-test /soul/test/smoke.sh
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
     mkdir -p /run/user/1000 /out; chown tester: /run/user/1000 /out; chmod 700 /run/user/1000
