@@ -27,7 +27,7 @@ jobs:
       - name: The wheel
         run: SOUL_CORE_DIR=$PWD/dist/core uv build --wheel -o dist/wheel
       - name: The clean Debian
-        run: docker build -q -t soul-test test
+        run: docker build -q -t soul-test -f test/Containerfile test
       - name: Install, open a desktop with an app, type, stop
         run: |
           mkdir -p shots
