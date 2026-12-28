@@ -92,10 +92,6 @@ def runs(values):
     return found
 
 
-def dark(color):
-    return color == (0x1F, 0x1F, 0x24)
-
-
 def bar_buttons(soul):
     """The middles of the title bar's buttons, left to right: their light left edges mark them."""
     pixel, width, _ = soul.picture()
@@ -106,29 +102,50 @@ def bar_buttons(soul):
 
 def circle(soul):
     x, y, w, h = soul.ask("usable")
-    return x + w - 14 - 22, y + h - 60 - 22
+    return x + w - 14 - 22, y + 52 + 22
 
 
-def menu(soul):
-    """Open the circle's menu; {section: [(x, y) of each row]}, found by the dark headings."""
-    soul.click(*circle(soul))
-    time.sleep(0.3)
+GREY, DARK = (0xB4, 0xB4, 0xBC), (0x1F, 0x1F, 0x24)      # a menu, and its heading or the row under the pointer
+
+
+def rows(soul, x, number):
+    """(x, y) of each of the menu's rows, found by its colours in the column x, where no words are."""
     pixel, _, height = soul.picture()
-    x = circle(soul)[0] + 22 - 6                     # inside the menu's right edge, where no words are
-    column = [pixel(x, y) for y in range(height)]
-    grey = (0xB4, 0xB4, 0xBC)
-    inside = [y for y in range(height) if column[y] == grey]
+    top = soul.ask("usable")[1]
+    inside = [y for y in range(top, height) if pixel(x, y) == GREY]
     if not inside:
         return []
-    top, bottom = inside[0], inside[-1]
-    heads = [(a, b) for d, a, b in runs([dark(c) for c in column]) if d and b - a > 15 and a > top - 45 and b < bottom]
-    ends = [a for a, _ in heads[1:]] + [bottom + 1]
-    return [(x - 60, b + 1, end) for (_, b), end in zip(heads, ends, strict=True)]
+    first, last = inside[0], inside[-1]
+    while DARK in (pixel(x, first - 1), pixel(x, first - 2)):       # a line may be between them
+        first -= 1
+    return [(x - 20, first + int((last + 1 - first) * (n + 0.5) / number)) for n in range(number)]
 
 
-def row(section, number, of):
-    x, top, end = section
-    return x, top + int((end - top) * (number + 0.5) / of)
+def circle_menu(soul, number, by_key=False):
+    """Open the circle's menu; its rows without the heading, or [] when it is not there."""
+    if by_key:
+        soul.ask("circle")
+        time.sleep(0.4)
+    else:
+        soul.click(*circle(soul))
+    time.sleep(0.3)
+    return rows(soul, circle(soul)[0] + 22 - 6, number + 1)[1:]
+
+
+def bar_menu(soul, which, number):
+    """Open a menu of the bar at the top (0 Soul, 1 the app, 2 the windows); its rows."""
+    pixel, width, _ = soul.picture()
+    bottom = soul.ask("usable")[1]
+    words = [x for x in range(width) if any(max(pixel(x, y)) < 0x60 for y in range(bottom - 24, bottom - 4))]
+    starts = [x for before, x in zip([-99, *words], words, strict=False) if x - before > 14]
+    soul.click(starts[which] + 8, bottom - 14)
+    time.sleep(0.4)
+    return rows(soul, starts[which] + 184, number)
+
+
+def pick(soul, menu, number):
+    if menu:
+        soul.click(*menu[number])
 
 
 outer = Soul("clicks-outer", "headless")
@@ -140,6 +157,7 @@ def host():
 
 
 check("Soul opens as one window", lambda: len(outer.ask("windows")) == 1)
+check("the dock keeps its space at the bottom", lambda: inner.ask("usable")[3] == 600 - inner.ask("usable")[1] - 64)
 check("its title bar has four buttons", lambda: len(bar_buttons(inner)) == 4)
 inner.shot("title-bar")
 buttons = bar_buttons(inner)
@@ -148,7 +166,7 @@ if len(buttons) == 4:
 
     def outside(place):         # a click in the outer Soul, on the inner one's window
         x, y = host()["box"][:2]
-        outer.ask("point", x=x + place[0], y=y + place[1] + 60)      # a hand moves before it clicks
+        outer.ask("point", x=x + place[0] - 40, y=y + place[1])      # a hand moves before it clicks
         time.sleep(0.1)
         outer.ask("point", x=x + place[0], y=y + place[1])
         time.sleep(0.1)
@@ -157,20 +175,18 @@ if len(buttons) == 4:
     normal = host()["box"][2:]
     outside(big)
     check("the bar's maximize button", lambda: host()["mode"] == "maximized")
-    check("Soul's screen grows with its window", lambda: inner.ask("usable")[2] + 64 == host()["box"][2])
+    check("Soul's screen grows with its window", lambda: inner.ask("usable")[2] == host()["box"][2])
     outside(bar_buttons(inner)[1])
     check("and back to the old size", lambda: host()["mode"] == "normal" and host()["box"][2:] == normal)
     time.sleep(0.5)
     outside(bar_buttons(inner)[2])
     check("the bar's full screen button", lambda: host()["mode"] == "fullscreen")
     time.sleep(0.5)
-    check("full screen hides the bar", lambda: inner.ask("usable")[1] == 0)
+    check("full screen hides the title bar", lambda: inner.ask("usable")[1] < 30)
     inner.shot("full-screen")
-    sections = menu(inner)
+    controls = circle_menu(inner, 6)
     inner.shot("menu-full-screen")
-    if len(sections) == 1:
-        # Soul has no window yet: the rows above the heading are the shortcuts
-        inner.click(*row(sections[0], 2, 4))
+    pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
     time.sleep(0.5)
     outside(bar_buttons(inner)[0])
@@ -199,28 +215,57 @@ if app()["mode"] == "maximized":        # too big for this small Soul, so it fil
     inner.ask("maximize", id=app()["id"])
 
 for number, what, now in ((1, "maximize", "maximized"), (1, "back to normal", "normal"),
-                          (2, "full screen", "fullscreen"), (2, "leave full screen", "normal")):
-    sections = menu(inner)
-    if number == 1 and now == "maximized":
+                          (2, "full screen", "fullscreen")):
+    choices = bar_menu(inner, 1, 4)
+    if now == "maximized":
         inner.shot("menu-app")
-    if len(sections) == 2:
-        inner.click(*row(sections[0], number, 5))
-    check(f"the circle, for the app: {what}", lambda now=now: app()["mode"] == now)
-sections = menu(inner)
-if len(sections) == 2:
-    inner.click(*row(sections[0], 4, 5))
-check("the circle's shortcut from the rules opens a terminal", lambda: len(inner.ask("windows")) == 2, 10)
+    pick(inner, choices, number)
+    check(f"the menu bar, for the app: {what}", lambda now=now: app()["mode"] == now)
 time.sleep(0.5)
+pick(inner, circle_menu(inner, 7), 0)
+check("the circle leaves the app's full screen", lambda: app()["mode"] == "normal")
+time.sleep(0.5)
+pick(inner, bar_menu(inner, 0, 2), 0)
+check("Soul's menu opens a terminal, from the rules", lambda: len(inner.ask("windows")) == 2, 10)
+time.sleep(1)
 
+
+def active():
+    return [w["id"] for w in inner.ask("windows") if w["focused"]]
+
+
+before = active()
+pick(inner, bar_menu(inner, 2, 2), 1)
+check("the windows menu brings the other one to the front", lambda: active() and active() != before)
+time.sleep(0.3)
+pick(inner, bar_menu(inner, 1, 4), 3)
+check("the menu bar closes the app", lambda: len(inner.ask("windows")) == 1)
+
+pick(inner, circle_menu(inner, 6), 5)
+time.sleep(0.4)
+inner.shot("circle-hidden")
+check("the circle can be hidden", lambda: not circle_menu(inner, 6))
+hidden = circle_menu(inner, 6, by_key=True)
+check("and its menu still opens by key", lambda: len(hidden) == 6)
+pick(inner, hidden, 5)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 time.sleep(0.5)
 inner.click(300, 300)
 time.sleep(0.3)
-check("after a double click no menu stays", lambda: menu(inner) and True)
-sections = menu(inner) or menu(inner)
-if len(sections) == 2:
-    inner.click(*row(sections[1], 1, 4))
-check("and the menu still works: maximize Soul", lambda: host()["mode"] == "maximized")
+check("after a double click no menu stays", lambda: len(circle_menu(inner, 6)) == 6)
+
+
+def keys(*names):
+    env = os.environ | {"WAYLAND_DISPLAY": inner.display()}
+    for name in names:
+        subprocess.run(["wtype", *name.split()], env=env, check=True)
+        time.sleep(0.3)
+
+
+keys("-k Escape")
+check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 7))
+keys("-M ctrl -M alt -k 0 -m alt -m ctrl", "-k Down", "-k Return")
+check("Ctrl+Alt+0, Down, Enter: maximize Soul", lambda: host()["mode"] == "maximized")
 time.sleep(0.5)
 x, y = bar_buttons(inner)[3]
 outside((x, y))

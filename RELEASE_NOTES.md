@@ -1,5 +1,14 @@
 # Release notes
 
+## Next
+
+- A global menu bar at the top, as on a Mac: Soul's menu, the active app's, the open windows, and the clock. The apps'
+  own menus (File, Edit, …) stay in their windows for now.
+- The dock is at the bottom, in the middle.
+- The circle starts in the upper right corner and controls Soul itself, not the app. Ctrl+Alt+0 opens it, arrows, Enter
+  and Escape work in it, and it can be hidden (until Soul starts again).
+- Soul's window opens in its real size at once; now and then it was 1280x720 at first.
+
 ## 20261228.3
 
 - Soul's own window has a title bar: minimize, maximize, full screen, quit; drag it to move, double-click to maximize.

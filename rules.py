@@ -1,7 +1,7 @@
 """How windows behave. Edit and save: Soul loads it again and the open windows stay."""
 import shutil
 
-SUPER, ALT, LEFT, RIGHT = 64, 8, 0x110, 0x111
+SUPER, ALT, CTRL, LEFT, RIGHT = 64, 8, 4, 0x110, 0x111
 TERMINALS = "gnome-terminal", "ptyxis", "kgx", "ghostty", "konsole", "foot", "kitty", "alacritty"
 TERMINAL = next(filter(shutil.which, TERMINALS), "xterm")      # the first one you have; or name yours
 
@@ -12,9 +12,10 @@ KEYS = {
     (SUPER, "h"): lambda soul: soul.focused and soul.minimize(soul.focused),
     (SUPER, "f"): lambda soul: soul.focused and soul.fullscreen(soul.focused),
     (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
+    (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }
 
-# Your shortcuts in the circle's menu, under the window's own.
+# Your shortcuts, in Soul's menu at the top left.
 MENU = [
     ("New terminal", lambda soul: soul.launch(TERMINAL)),
 ]

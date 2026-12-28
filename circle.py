@@ -11,7 +11,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango  #
 
 from door import ask  # noqa: E402
 
-SIZE, WIDTH, GAP = 44, 230, 14
+SIZE, WIDTH, GAP, TOP = 44, 230, 14, 52      # TOP: under a maximized window's own buttons, not on them
 CSS = f"""
 window {{ background: transparent; }}
 .circle {{
@@ -24,8 +24,8 @@ window {{ background: transparent; }}
 .menu label {{ color: #1f1f24; }}
 .menu .head {{ background: #1f1f24; color: #ffffff; font-weight: 700; padding: 6px 10px; }}
 .menu button {{ background: none; border: none; border-radius: 0; box-shadow: none; padding: 7px 10px; min-height: 0; }}
-.menu button:hover {{ background: #1f1f24; }}
-.menu button:hover label {{ color: #ffffff; }}
+.menu button:hover, .menu button:focus {{ background: #1f1f24; outline: none; }}
+.menu button:hover label, .menu button:focus label {{ color: #ffffff; }}
 .menu separator {{ background: #7c7c86; min-height: 1px; }}
 """
 E = Layer.Edge
@@ -44,8 +44,8 @@ def overlay(app, edges):
 class Circle:
     def __init__(self, app):
         self.app, self.menu = app, None
-        self.right, self.bottom = GAP, 60
-        self.win = overlay(app, (E.RIGHT, E.BOTTOM))
+        self.right, self.top = GAP, TOP
+        self.win = overlay(app, (E.RIGHT, E.TOP))
         dot = Gtk.Box(css_classes=["circle"])
         self.win.set_child(dot)
         drag = Gtk.GestureDrag()
@@ -55,13 +55,27 @@ class Circle:
         dot.add_controller(drag)
         self.place()
         self.win.present()
+        self.asked = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/circle")
+        self.watch = self.asked.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+        self.watch.connect("changed", self.by_key)
+        self.seen = self.count()
+
+    def count(self):
+        return self.asked.load_contents()[1] if self.asked.query_exists() else b""
+
+    def by_key(self, *_):
+        """Ctrl+Alt+0: one change can come as two events, so the number in the file decides."""
+        if self.count() != self.seen:
+            self.seen = self.count()
+            self.room = ask("usable")[2:]
+            self.open()
 
     def place(self):
         Layer.set_margin(self.win, E.RIGHT, self.right)
-        Layer.set_margin(self.win, E.BOTTOM, self.bottom)
+        Layer.set_margin(self.win, E.TOP, self.top)
 
     def pressed(self, *_):
-        self.start, self.moved = (self.right, self.bottom), False
+        self.start, self.moved = (self.right, self.top), False
         self.room = ask("usable")[2:]
 
     def dragged(self, _, dx, dy):
@@ -69,7 +83,7 @@ class Circle:
         if self.moved or abs(dx) + abs(dy) > 8:
             self.moved = True
             self.right = min(max(0, self.start[0] - int(dx)), self.room[0] - SIZE)
-            self.bottom = min(max(0, self.start[1] - int(dy)), self.room[1] - SIZE)
+            self.top = min(max(0, self.start[1] + int(dy)), self.room[1] - SIZE)
             self.place()
 
     def dropped(self, *_):
@@ -90,15 +104,10 @@ class Circle:
             return self.close()
         self.menu = overlay(self.app, (E.TOP, E.BOTTOM, E.LEFT, E.RIGHT))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["menu"])
-        away = SIZE + 6
         if self.right > self.room[0] / 2:       # the circle is on the left: open to the right
             box.props.halign, box.props.margin_start = Gtk.Align.START, self.room[0] - self.right - SIZE
         else:
             box.props.halign, box.props.margin_end = Gtk.Align.END, self.right
-        if self.bottom > self.room[1] / 2:      # it is high: open downwards
-            box.props.valign, box.props.margin_top = Gtk.Align.START, self.room[1] - self.bottom + 6
-        else:
-            box.props.valign, box.props.margin_bottom = Gtk.Align.END, self.bottom + away
         box.set_size_request(WIDTH, -1)
 
         def text(words, **more):
@@ -112,34 +121,39 @@ class Circle:
         def head(words):
             box.append(text(words, css_classes=["head"]))
 
-        windows, host = ask("windows"), ask("host")
-        now = next((w for w in windows if w["focused"]), None)
-        if now:
-            head(now["title"] or now["app"])
-            item("Minimize", "minimize", id=now["id"])
-            item("Back to normal size" if now["mode"] == "maximized" else "Maximize", "maximize", id=now["id"])
-            item("Leave full screen" if now["mode"] == "fullscreen" else "Full screen", "fullscreen", id=now["id"])
-            item("Close", "close", id=now["id"])
+        host = ask("host")
+        head("Soul")
+        app = next((w for w in ask("windows") if w["focused"] and w["mode"] == "fullscreen"), None)
+        if app:                                 # it covers the menu bar, so its way out is here
+            item(f"Leave full screen: {app['title'] or app['app']}", "fullscreen", id=app["id"])
             box.append(Gtk.Separator())
-        elif not host:
-            head("Soul")
-        for win in reversed(windows):
-            if win is not now:
-                item(("▫ " if win["minimized"] else "▪ ") + (win["title"] or win["app"]), "focus", id=win["id"])
-        for i, name in enumerate(ask("menu")):
-            item(name, "menu", id=i)
-        if host:                                # Soul is a window itself: the same for that one
-            head("Soul's own window")
+        if host:                                # Soul is a window on another desktop
             item("Minimize", "host", command="minimize")
             item("Back to normal size" if host == "maximized" else "Maximize", "host", command="maximize")
             item("Leave full screen" if host == "fullscreen" else "Full screen", "host", command="fullscreen")
             item("Quit Soul", "host", command="close")
+            box.append(Gtk.Separator())
+        item("A Soul inside this one", "nest")
+        hide = Gtk.Button(child=text("Hide the circle" if self.win.get_visible() else "Show the circle"),
+                          tooltip_text="Ctrl+Alt+0 opens this menu either way")
+        hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
+        box.append(hide)
+        # Below the circle when that is high on the screen, else above it; always all of it on the screen.
+        wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
+        tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
+        y = self.top + SIZE + 6 if self.top < self.room[1] / 2 else self.top - 6 - tall
+        box.props.valign, box.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
         self.menu.set_child(box)
         outside = Gtk.GestureClick()
         outside.connect("released", lambda _, n, x, y: self.menu and self.menu.pick(x, y, 0) in (None, self.menu)
                         and self.close())
         self.menu.add_controller(outside)
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", lambda _, key, *more: key == Gdk.KEY_Escape and (self.close() or True))
+        self.menu.add_controller(keys)
+        Layer.set_keyboard_mode(self.menu, Layer.KeyboardMode.EXCLUSIVE)     # arrows, Enter, Escape
         self.menu.present()
+        box.get_first_child().get_next_sibling().grab_focus()       # the row under the heading
 
 
 def activate(app):

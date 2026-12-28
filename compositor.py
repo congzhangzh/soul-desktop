@@ -39,6 +39,7 @@ class Soul:
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
         self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
+        self.told, self.asked = None, 0
         self.tasks = set()
         self.done = asyncio.Event()
         self.loop = asyncio.get_running_loop()
@@ -57,6 +58,24 @@ class Soul:
         """After a change made from Python: let wlroots draw and send it now."""
         self.loop.call_soon(core.soul_dispatch)
 
+    def publish(self, name, text):
+        """A small file that the bars and the circle watch."""
+        with open(f"{STATE}/{name}.new", "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(f"{STATE}/{name}.new", f"{STATE}/{name}")
+
+    def tell(self):
+        win = self.focused
+        now = {"app": win.app, "title": win.title} if win else {}
+        if now != self.told:
+            self.told = now
+            self.publish("focus", json.dumps(now, ensure_ascii=False))
+
+    def circle(self):
+        """Open the circle's menu, or close it."""
+        self.asked += 1
+        self.publish("circle", str(self.asked))
+
     def task(self, coro):
         task = self.loop.create_task(coro)
         self.tasks.add(task)
@@ -67,7 +86,9 @@ class Soul:
     def event(self, name, wid, a, b, c, d, text):
         try:
             handler = getattr(self, "on_" + name.decode())
-            return int(bool(handler(wid, a, b, c, d, (text or b"").decode("utf-8", "replace"))))
+            answer = handler(wid, a, b, c, d, (text or b"").decode("utf-8", "replace"))
+            self.tell()
+            return int(bool(answer))
         except Exception:       # a broken rule must never take the desktop down
             traceback.print_exc()
             return 0
@@ -90,9 +111,7 @@ class Soul:
 
     def on_host(self, wid, maximized, fullscreen, *_):
         self.host = "fullscreen" if fullscreen else "maximized" if maximized else "normal"
-        with open(f"{STATE}/host.new", "w", encoding="utf-8") as f:      # the title bar watches this file
-            f.write(self.host)
-        os.replace(f"{STATE}/host.new", f"{STATE}/host")
+        self.publish("host", self.host)
 
     def on_title(self, wid, a, b, c, d, text):
         self.windows.setdefault(wid, Window(wid)).title = text
@@ -246,7 +265,11 @@ class Soul:
                 self.launch(command)
             case "terminal":
                 self.launch(rules.TERMINAL)
-            case "menu":            # the circle's own shortcuts, from the rules
+            case "circle":
+                self.circle()
+            case "nest":
+                self.launch('unset SOUL_SIZE; exec bash "$SOUL_HOME/soul" nest')
+            case "menu":            # the shortcuts in Soul's menu, from the rules
                 if id is None:
                     return [name for name, _ in getattr(rules, "MENU", [])]
                 rules.MENU[id][1](self)
@@ -276,6 +299,7 @@ class Soul:
             except Exception as e:
                 answer = {"error": f"{type(e).__name__}: {e}"}
             print("agent:", line.decode("utf-8", "replace").strip(), flush=True)     # the log of what was asked
+            self.tell()
             self.kick()
             writer.write(json.dumps(answer, ensure_ascii=False).encode() + b"\n")
             await writer.drain()

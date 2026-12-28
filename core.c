@@ -91,6 +91,22 @@ static struct {
 	struct wl_listener motion, motion_abs, button, axis, frame, set_cursor, set_selection, set_primary;
 } S;
 
+/* Soul's own window on another desktop, see host_start */
+static struct {
+	struct wl_display *display;
+	struct wl_compositor *compositor;
+	struct xdg_wm_base *shell;
+	struct wl_seat *seat;
+	struct wl_pointer *pointer;
+	struct wl_surface *surface;
+	struct xdg_surface *xdg;
+	struct xdg_toplevel *top;
+	struct wlr_output *out;
+	uint32_t serial;                    /* of the last press: the desktop outside wants it for a move */
+	int width, height, normal_w, normal_h;
+	bool maximized, fullscreen, configured;
+} H;
+
 static uint32_t now_ms(void) {
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
@@ -192,6 +208,8 @@ static void new_output(struct wl_listener *li, void *data) {
 	wlr_output_state_set_enabled(&st, true);
 	struct wlr_output_mode *mode = wlr_output_preferred_mode(out);
 	if (mode) wlr_output_state_set_mode(&st, mode);
+	if (H.surface && wlr_output_is_wl(out))     /* right from its first picture, or it opens at 1280x720 */
+		wlr_output_state_set_custom_mode(&st, H.width, H.height, 0);
 	wlr_output_commit_state(out, &st);
 	wlr_output_state_finish(&st);
 	fix_refresh(out);
@@ -236,7 +254,19 @@ static void layer_commit(struct wl_listener *li, void *data) {
 	struct layer *l = wl_container_of(li, l, commit);
 	if (l->surface->initial_commit || l->surface->current.committed) arrange();
 }
-static void layer_mapped(struct wl_listener *li, void *data) { arrange(); }
+/* The one place that says who has the keyboard: a layer that wants it (the circle's menu), else the active window. */
+static void give_keyboard(void) {
+	struct wlr_surface *to = S.focused ? S.focused->top->base->surface : NULL;
+	struct layer *l;
+	wl_list_for_each(l, &S.layers, link)
+		if (l->surface->surface->mapped && l->surface->current.keyboard_interactive ==
+				ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE) { to = l->surface->surface; break; }
+	struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
+	if (!to) wlr_seat_keyboard_notify_clear_focus(S.seat);
+	else if (kb) wlr_seat_keyboard_notify_enter(S.seat, to, kb->keycodes, kb->num_keycodes, &kb->modifiers);
+	else wlr_seat_keyboard_notify_enter(S.seat, to, NULL, 0, NULL);
+}
+static void layer_mapped(struct wl_listener *li, void *data) { arrange(); give_keyboard(); }
 static void layer_popup(struct wl_listener *li, void *data) {
 	struct layer *l = wl_container_of(li, l, popup);
 	add_popup(data, l->scene->tree);
@@ -492,20 +522,6 @@ static void new_vptr(struct wl_listener *li, void *data) {
 /* ---- Soul's own window, when it runs inside another desktop ----
  * wlroots could make this window, but would not let us minimize, maximize or move it, and GNOME
  * gives a window no title bar. So it is ours: Soul draws the bar, and asks the desktop outside. */
-static struct {
-	struct wl_display *display;
-	struct wl_compositor *compositor;
-	struct xdg_wm_base *shell;
-	struct wl_seat *seat;
-	struct wl_pointer *pointer;
-	struct wl_surface *surface;
-	struct xdg_surface *xdg;
-	struct xdg_toplevel *top;
-	struct wlr_output *out;
-	uint32_t serial;                    /* of the last press: the desktop outside wants it for a move */
-	int width, height, normal_w, normal_h;
-	bool maximized, fullscreen, configured;
-} H;
 
 static void host_ping(void *data, struct xdg_wm_base *shell, uint32_t serial) { xdg_wm_base_pong(shell, serial); }
 static const struct xdg_wm_base_listener host_shell = { .ping = host_ping };
@@ -720,7 +736,7 @@ void soul_show(int id, int on) {
 void soul_unfocus(void) {
 	if (S.focused) wlr_xdg_toplevel_set_activated(S.focused->top, false);
 	S.focused = NULL;
-	wlr_seat_keyboard_notify_clear_focus(S.seat);
+	give_keyboard();
 }
 void soul_geometry(int id, int *box) {
 	struct window *w = find(id);
@@ -737,10 +753,7 @@ void soul_focus(int id) {
 	S.focused = w;
 	wlr_scene_node_raise_to_top(&w->tree->node);
 	wlr_xdg_toplevel_set_activated(w->top, true);
-	struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
-	if (kb) wlr_seat_keyboard_notify_enter(S.seat, w->top->base->surface, kb->keycodes,
-		kb->num_keycodes, &kb->modifiers);
-	else wlr_seat_keyboard_notify_enter(S.seat, w->top->base->surface, NULL, 0, NULL);
+	give_keyboard();
 }
 void soul_close(int id) {
 	struct window *w = find(id);

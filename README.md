@@ -29,9 +29,11 @@ wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul ne
 ## What is there
 
 - Floating windows: minimize, maximize, full screen, move by the title bar, resize by the edge.
-- A dock on the right, with your GNOME favourites, or without GNOME one app of each kind you have.
-- A floating circle above everything, full screen windows too: click it for minimize, maximize, full screen and your own
-  shortcuts (`MENU` in the rules), drag it to a side.
+- A dock at the bottom, with your GNOME favourites, or without GNOME one app of each kind you have.
+- A global menu bar at the top, as on a Mac: Soul's menu, the active app's (minimize, maximize, full screen, close),
+  the open windows, and the clock.
+- A floating circle in the upper right corner, for Soul itself, as in a virtual machine's viewer: minimize, maximize,
+  full screen, quit, a Soul inside this one. Ctrl+Alt+0 opens it from the keyboard, also while it is hidden.
 - In a window on another desktop, Soul has a title bar of its own with the same buttons, and the circle controls that
   window too. `SOUL_SIZE=1600x900 soul run` sets its first size.
 - `Super+Return` opens a terminal.

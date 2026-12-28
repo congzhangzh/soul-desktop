@@ -1,6 +1,5 @@
 """Soul's dock: a column of square tiles on the right edge, after Window Maker."""
 import os
-import time
 
 import cairo
 import gi
@@ -10,6 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
 
+import menubar  # noqa: E402
 from door import ask  # noqa: E402
 
 TILE = 64
@@ -23,8 +23,6 @@ window.dock {{ background: transparent; }}
 }}
 button.tile:hover {{ background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }}
 button.tile:active {{ border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }}
-.time {{ font-weight: 700; font-size: 17px; }}
-.date {{ font-size: 11px; }}
 .bar {{ background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }}
 .bar .name {{ font-weight: 700; }}
 .bar button {{
@@ -44,23 +42,6 @@ def layer_window(app, name, layer, edges):
     for edge in edges:
         Layer.set_anchor(win, edge, True)
     return win
-
-
-def clock_tile():
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["tile"], valign=Gtk.Align.START)
-    now, day = Gtk.Label(css_classes=["time"], vexpand=True, valign=Gtk.Align.END), Gtk.Label(
-        css_classes=["date"], vexpand=True, valign=Gtk.Align.START)
-    box.append(now)
-    box.append(day)
-
-    def tick():
-        now.set_text(time.strftime("%H:%M"))
-        day.set_text(time.strftime("%a %d"))
-        return True
-
-    tick()
-    GLib.timeout_add_seconds(5, tick)
-    return box
 
 
 def corners():
@@ -145,7 +126,7 @@ def favourites():
 
 def activate(app):
     css = Gtk.CssProvider()
-    css.load_from_string(CSS)
+    css.load_from_string(CSS + menubar.CSS)
     Gtk.StyleContext.add_provider_for_display(
         Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     E = Layer.Edge
@@ -156,22 +137,30 @@ def activate(app):
     desk.connect("map", lambda w: w.get_surface().set_input_region(cairo.Region()))
     desk.present()
 
-    dock = layer_window(app, "dock", Layer.Layer.TOP, (E.TOP, E.BOTTOM, E.RIGHT))    # a whole edge, or no space is kept
+    dock = layer_window(app, "dock", Layer.Layer.TOP, (E.LEFT, E.RIGHT, E.BOTTOM))   # a whole edge, or no space is kept
     Layer.auto_exclusive_zone_enable(dock)
-    column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.START)
-    column.append(clock_tile())
+    row = Gtk.Box(halign=Gtk.Align.CENTER)
     # The same favourites as in GNOME, so there is nothing to set up.
     for name in favourites():
         try:
-            column.append(app_tile(GioUnix.DesktopAppInfo.new(name)))
+            row.append(app_tile(GioUnix.DesktopAppInfo.new(name)))
         except TypeError:
             print("no such app:", name, flush=True)
-    dock.set_child(column)
+    dock.set_child(row)
     dock.present()
-    title_bar(app)      # after the dock: the newest takes its edge first, so the bar is as wide as the window
 
-    started = os.stat(__file__).st_mtime_ns
-    GLib.timeout_add(500, lambda: os.stat(__file__).st_mtime_ns == started or app.quit() or False)
+    # The newest takes its edge first: the title bar is made last, so it is above the menu bar.
+    top = layer_window(app, "menubar", Layer.Layer.TOP, (E.TOP, E.LEFT, E.RIGHT))
+    Layer.auto_exclusive_zone_enable(top)
+    top.set_child(menubar.menubar())
+    top.present()
+    title_bar(app)
+
+    def saved():
+        return [os.stat(module).st_mtime_ns for module in (__file__, menubar.__file__)]
+
+    started = saved()
+    GLib.timeout_add(500, lambda: saved() == started or app.quit() or False)
 
 
 app = Gtk.Application(application_id="org.soul.Dock", flags=Gio.ApplicationFlags.NON_UNIQUE)
