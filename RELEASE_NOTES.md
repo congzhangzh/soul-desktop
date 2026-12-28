@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261228.8
 
 - The package runs on the computer's own screen too: log in on a text terminal (Ctrl+Alt+F3) and type `soul session`, or
   put Soul on the login screen with `soul entry`. It draws on the graphics card and uses every monitor.
