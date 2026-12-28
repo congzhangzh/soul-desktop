@@ -1,11 +1,9 @@
-"""TCP in front of a unix socket: python3 bridge.py HOST:PORT[,HOST:PORT...] SOCKET [PID].
+"""TCP in front of the agent's unix socket, for debugging: only with SOUL_DOOR_TCP=HOST:PORT[,HOST:PORT...].
 
-The unix socket stays the safe door, open to this user only; TCP is added where it is wanted. With a
-token (the agent's door), the first line of each connection must be that token."""
+The unix socket stays the safe door, open to this user only. Over TCP, the first line of each connection must be the
+token."""
 import asyncio
 import hmac
-import os
-import sys
 
 
 async def pump(reader, writer):
@@ -19,13 +17,12 @@ async def pump(reader, writer):
         writer.close()
 
 
-async def bridge(addresses, path, token=None):
+async def bridge(addresses, path, token):
     async def serve(reader, writer):
         try:
-            if token is not None:
-                line = await asyncio.wait_for(reader.readline(), 5)
-                if not hmac.compare_digest(line.strip(), token.encode()):
-                    return writer.close()
+            line = await asyncio.wait_for(reader.readline(), 5)
+            if not hmac.compare_digest(line.strip(), token.encode()):
+                return writer.close()
             inner = await asyncio.open_unix_connection(path)
         except (OSError, ValueError, asyncio.TimeoutError):
             return writer.close()
@@ -49,16 +46,3 @@ async def bridge(addresses, path, token=None):
     async with asyncio.TaskGroup() as all_:
         for address in addresses.split(","):
             all_.create_task(listen(address))
-
-
-async def main():
-    addresses, path, *parent = sys.argv[1:]
-    task = asyncio.create_task(bridge(addresses, path))
-    while not parent or os.getppid() == int(parent[0]):      # ends with the server it serves
-        await asyncio.wait([task], timeout=1)
-        if task.done():
-            return task.result()
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

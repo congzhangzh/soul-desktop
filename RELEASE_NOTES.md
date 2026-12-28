@@ -1,5 +1,12 @@
 # Release notes
 
+## Next
+
+- The package runs on the computer's own screen too: log in on a text terminal (Ctrl+Alt+F3) and type `soul session`, or
+  put Soul on the login screen with `soul entry`. It draws on the graphics card and uses every monitor.
+- `soul rdp`, its port 3399 and the two systemd units are gone: rdp-kit's login server (20261228.2 or newer) starts Soul
+  itself, on its own port 3388. `rdp-kit-server desktop soul` chooses it.
+
 ## 20261228.7
 
 - From the repository: Soul runs on the computer's own screen. `soul entry` prints the file that puts it on the login

@@ -6,3 +6,5 @@ ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95  libdrm-2.4.134
 a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239  pixman-0.46.4.tar.xz  https://cairographics.org/releases/pixman-0.46.4.tar.xz  https://www.x.org/releases/individual/lib/pixman-0.46.4.tar.xz
 aeb951964c2f7ecc08174cb5517962d157595e9e3f38fc4a130b91dc2f9fec18  libxkbcommon-1.13.1.tar.gz  https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.1.tar.gz
 80c567d2ed4efb2cfa6b077f22c7a710d9c78ba4e185a75e8694001114af0733  wlroots-0.20.2.tar.gz  https://gitlab.freedesktop.org/wlroots/wlroots/-/releases/0.20.2/downloads/wlroots-0.20.2.tar.gz
+6ae77cd937f9cf7d1321d35c116062c4911e8447010a6a713ac4286f7a9d5987  libdisplay-info-0.3.0.tar.xz  https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/0.3.0/downloads/libdisplay-info-0.3.0.tar.xz
+302564d54d8e28191fadfd734f2675ecb0c9e0615a58011b89ef15dfa4dbaa96  seatd-0.9.3.tar.gz  https://git.sr.ht/~kennylevinsen/seatd/archive/0.9.3.tar.gz

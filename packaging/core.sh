@@ -1,8 +1,9 @@
 #!/bin/bash
-# Build libsoul.so with wlroots and its libraries inside, so it needs nothing but glibc.
+# Build libsoul.so with wlroots and its libraries inside, so it needs nothing but glibc, and libsoul-session.so, the one
+# for a real screen: it draws on the graphics card, and takes libinput, systemd and Mesa's libraries from the system.
 # Runs in the manylinux_2_34 container:
 #   podman run --rm -v .:/soul:ro -v OUT:/out [-v SOURCES:/sources] quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
-# OUT gets libsoul.so and licenses/. Soul's own windows and the headless desktop are in; drawing is in software.
+# OUT gets both and licenses/. libsoul.so has Soul's own windows and the headless desktop, and draws in software.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); src=/tmp/build
 # xkbcommon keeps this path and looks there for keymaps, so never one that any user can create, as in /tmp
@@ -45,17 +46,38 @@ wayland-scanner client-header "$P/share/wayland-protocols/stable/xdg-shell/xdg-s
 wayland-scanner client-header "$P/share/wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml" \
     keyboard-shortcuts-inhibit-client-protocol.h
 wayland-scanner server-header /soul/protocol/wlr-layer-shell-unstable-v1.xml wlr-layer-shell-unstable-v1-protocol.h
-# shellcheck disable=SC2046
-gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o /out/libsoul.so /soul/core.c -I. \
-    $(pkg-config --static --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1) \
-    -Wl,--exclude-libs,ALL -Wl,--no-undefined
-strip --strip-debug /out/libsoul.so
-for d in libffi-3.5.2 wayland-1.26.0 libdrm-2.4.134 pixman-0.46.4 libxkbcommon-xkbcommon-1.13.1 wlroots-0.20.2; do
+core() {   # core NAME LIBRARIES…: Soul's core with the wlroots that pkg-config finds
+    local out=/out/$1; shift
+    # shellcheck disable=SC2046
+    gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o "$out" /soul/core.c -I. \
+        $(pkg-config --cflags wlroots-0.20) $(pkg-config --variable=libdir wlroots-0.20)/libwlroots-0.20.a \
+        $(pkg-config --static --cflags --libs wayland-server wayland-client xkbcommon pixman-1 libdrm) "$@" \
+        -Wl,--as-needed -Wl,--exclude-libs,ALL -Wl,--no-undefined
+    strip --strip-debug "$out"
+}
+core libsoul.so -lm
+
+dnf -q -y --enablerepo=crb install libinput-devel systemd-devel mesa-libgbm-devel mesa-libEGL-devel libglvnd-devel hwdata \
+    > dnf.log 2>&1 || { tail -30 dnf.log; exit 1; }
+export PKG_CONFIG_PATH=$PKG_CONFIG_PATH:/usr/lib64/pkgconfig:/usr/share/pkgconfig
+printf '%s\n' pkgdatadir=/usr/share/hwdata Name:hwdata Description:names Version:1 > "$P/share/pkgconfig/hwdata.pc"
+m libdisplay-info-0.3.0
+m seatd-0.9.3 -Dlibseat-logind=systemd -Dlibseat-seatd=enabled -Dserver=disabled -Dexamples=disabled -Dman-pages=disabled
+S=$P/session; rm -r wlroots-0.20.2/_b
+m wlroots-0.20.2 --prefix="$S" -Dexamples=false -Drenderers=gles2 -Dbackends=drm,libinput -Dallocators=gbm -Dsession=enabled \
+    -Dicon_directory=/usr/share/icons
+PKG_CONFIG_PATH=$S/lib/pkgconfig:$PKG_CONFIG_PATH core libsoul-session.so \
+    "$P/lib/libdisplay-info.a" "$P/lib/libseat.a" -linput -ludev -lsystemd -lgbm -lEGL -lGLESv2 -lm
+
+for d in libffi-3.5.2 wayland-1.26.0 libdrm-2.4.134 pixman-0.46.4 libxkbcommon-xkbcommon-1.13.1 wlroots-0.20.2 \
+    libdisplay-info-0.3.0 seatd-0.9.3; do
     for f in LICENSE COPYING; do [ ! -f "$d/$f" ] || cp "$d/$f" "/out/licenses/${d%-*}.txt"; done
 done
 sed -n '/Copyright 1999/,/\*\//p' libdrm-2.4.134/xf86drm.h > /out/licenses/libdrm.txt     # it has no license file
 sed -n '/<copyright>/,/<\/copyright>/p' /soul/protocol/wlr-layer-shell-unstable-v1.xml > /out/licenses/wlr-layer-shell-protocol.txt
-echo "needs:"; readelf -d /out/libsoul.so | sed -n 's/.*NEEDED.*\[\(.*\)\]/  \1/p'
-echo "newest glibc:"; objdump -T /out/libsoul.so | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1
-if strings /out/libsoul.so | grep -E '^/(tmp|root|home|soul)'; then echo "a path of the build is inside"; exit 1; fi
+for f in /out/libsoul.so /out/libsoul-session.so; do
+    echo "$f needs:"; readelf -d "$f" | sed -n 's/.*NEEDED.*\[\(.*\)\]/  \1/p'
+    echo "newest glibc:"; objdump -T "$f" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1
+    if strings "$f" | grep -E '^/(tmp|root|home|soul)'; then echo "a path of the build is inside"; exit 1; fi
+done
 ls -l /out /out/licenses

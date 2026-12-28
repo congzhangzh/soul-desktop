@@ -1,6 +1,0 @@
-[Unit]
-Description=Soul desktop (no screen of its own; see soul-rdp.service)
-Wants=soul-rdp.service
-
-[Service]
-ExecStart=%h/projects/soul-desktop/soul desktop

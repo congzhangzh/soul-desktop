@@ -52,10 +52,8 @@ file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` print
 
 ## On a real screen, from the login screen
 
-From the repository only; the package draws without a screen of its own for now.
-
 ```bash
-./soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
+soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
 ```
 
 Then choose Soul on the login screen (in GDM: the gear, after you pick your name). Ctrl+Alt+F1 to F12 change terminals as
@@ -66,12 +64,11 @@ first.
 
 ```
 uvx rdp-kit-server install    # the RDP server
-soul desktop &                # a desktop with no screen of its own
-soul rdp                      # opens it on 127.0.0.1:3399; your account's password lets you in
+rdp-kit-server desktop soul   # from now on, a login gets Soul
 ```
 
-The server itself listens on a Unix socket that only you can open; `SOUL_RDP` lists the TCP addresses
-(`SOUL_RDP=` for none).
+Then connect an RDP app to port 3388 with your account's password. The server starts Soul by itself, and it keeps running
+when you disconnect. It finds the command `soul` in `~/.local/bin`: `uv tool install soul-desktop` puts it there.
 
 ## For agents and tests
 

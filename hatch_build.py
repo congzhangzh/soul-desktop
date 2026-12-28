@@ -16,7 +16,8 @@ class Core(BuildHookInterface):
         core = os.environ.get("SOUL_CORE_DIR")
         if not core:
             return
-        build_data["force_include"][f"{core}/libsoul.so"] = "soul_desktop/libsoul.so"
+        for name in ("libsoul.so", "libsoul-session.so"):
+            build_data["force_include"][f"{core}/{name}"] = f"soul_desktop/{name}"
         build_data["force_include"][f"{core}/licenses"] = "soul_desktop/licenses"
         build_data["pure_python"] = False
         build_data["tag"] = "py3-none-manylinux_2_34_x86_64"

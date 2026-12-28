@@ -1,12 +1,10 @@
 #!/bin/bash
 # Soul: a small Wayland desktop, in a window or as a desktop over RDP.
 #   soul run          open Soul in a window; SOUL_SIZE=1600x900 for its first size
-#   soul desktop      run as a desktop with no screen of its own, for remote desktop
+#   soul desktop      run as a desktop with no screen of its own; rdp-kit's login server starts it, for remote desktop
 #   soul session      run on this computer's own screen; the login screen starts it, see 'soul entry'
 #   soul entry        print the file that puts Soul on the login screen (GDM and others):
 #                     soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
-#   soul rdp          show 'soul desktop' over RDP: on the unix socket rdp.sock, and on the TCP
-#                     addresses in SOUL_RDP (127.0.0.1:3399; empty: none); your password opens it
 #   soul nest         a second Soul in a window of the first, to debug; 'soul in nest shot x.png' reaches it
 #                     (more of them, side by side or inside each other: nest-2, nest-3, ...)
 #   soul in NAME ...  any command here, for the Soul of that name: nest, desktop, or your own
@@ -26,8 +24,9 @@ deps=${SOUL_DEPS:-$HOME/scratch/soul-desktop/deps.v2/root}
 if [ "${1:-}" = in ]; then
     export SOUL_STATE=$XDG_RUNTIME_DIR/soul-$2; shift 2
 fi
-case ${1:-} in
-    desktop|rdp) state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop} ;;
+mode=${1:-}
+case $mode in
+    desktop)     state=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop} ;;
     session)     state=$XDG_RUNTIME_DIR/soul-session ;;
     nest)        # in the Soul we stand in, else in the desktop
                  outer=${SOUL_STATE:-$XDG_RUNTIME_DIR/soul-desktop}
@@ -66,7 +65,9 @@ start() {
     # A bus of its own: otherwise apps that are already open would answer from GNOME.
     [ "${SOUL_COMPOSITOR:-}" = labwc ] && exec dbus-run-session -- labwc -C "$here/labwc"
     export PYTHONUTF8=1
-    if [ -f "$here/libsoul.so" ]; then         # an installed package: the core is inside, and draws in software
+    if [ "$mode" = session ] && [ -f "$here/libsoul-session.so" ]; then    # a package: this core draws on the graphics card
+        export SOUL_CORE=$here/libsoul-session.so
+    elif [ -f "$here/libsoul.so" ]; then       # this one draws in software
         export SOUL_CORE=$here/libsoul.so WLR_RENDERER=pixman GSK_RENDERER=${GSK_RENDERER:-cairo}
     else
         build=${SOUL_BUILD:-$HOME/scratch/soul-desktop/build}
@@ -88,28 +89,17 @@ case ${1:-} in
                   echo "soul session needs a real screen: choose Soul on the login screen, or start it on a text" \
                        "terminal (Ctrl+Alt+F3). In a window: 'soul run'; without a screen: 'soul desktop'" >&2; exit 1
               fi
-              if [ -f "$here/libsoul.so" ]; then
-                  echo "this package cannot use a real screen yet; Soul from its repository can" >&2; exit 1
-              fi
               unset WAYLAND_DISPLAY WAYLAND_SOCKET
               export SOUL_NAME=soul-session XDG_SESSION_TYPE=wayland WLR_BACKENDS=drm,libinput
               # A login on a seat gets a privilege (CAP_WAKE_ALARM) that sandboxes refuse: GTK then has no icons and aborts.
               drop=(setpriv --ambient-caps=-all --inh-caps=-all); start ;;
-    entry)    printf '%s\n' '[Desktop Entry]' Name=Soul 'Comment=A small Wayland desktop' \
-                  "Exec=$here/soul session" Type=Application DesktopNames=Soul ;;
-    rdp)      shadow=${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}
-              [ -x "$shadow" ] || { echo "no RDP server: 'uvx rdp-kit-server install' brings one" >&2; exit 1; }
-              for _ in $(seq 100); do [ -S "$state/control.sock" ] && break; sleep 0.1; done
-              export WAYLAND_DISPLAY; WAYLAND_DISPLAY=$(cat "$state/display")
-              unset DISPLAY LD_LIBRARY_PATH; export XDG_CURRENT_DESKTOP=Soul:wlroots
-              export FREERDP_SHADOW_HEADLESS=1            # the desktop takes the client's size
-              export FREERDP_SHADOW_CAMERA_SINK=none      # the camera stays with the other desktop
-              umask 077; rm -f "$state/rdp.sock"
-              # The server listens on the unix socket only; the bridge adds the TCP addresses, if any.
-              tcp=${SOUL_RDP-127.0.0.1:3399}
-              if [ -n "$tcp" ]; then "$python" "$here/bridge.py" "$tcp" "$state/rdp.sock" $$ & fi
-              exec "$shadow" "/ipc-socket:$state/rdp.sock" \
-                  /sec:tls /gfx-avc420 "${@:2}" ;;
+    entry)    command=$here/soul
+              if [ -f "$here/libsoul.so" ]; then      # a package: its folder changes with each version, this name stays
+                  command=$HOME/.local/bin/soul
+                  [ -x "$command" ] || { echo "first: uv tool install soul-desktop" >&2; exit 1; }
+              fi
+              printf '%s\n' '[Desktop Entry]' Name=Soul 'Comment=A small Wayland desktop' \
+                  "Exec=$command session" Type=Application DesktopNames=Soul ;;
     headless) # tests never write into your own apps' data
               export XDG_DATA_DIRS=$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
               export XDG_DATA_HOME=$HOME/tmp/soul/data XDG_STATE_HOME=$HOME/tmp/soul/state
