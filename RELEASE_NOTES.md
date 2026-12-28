@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261228.7
 
 - From the repository: Soul runs on the computer's own screen. `soul entry` prints the file that puts it on the login
   screen, and Ctrl+Alt+F1 to F12 change terminals. The package cannot do this yet.
