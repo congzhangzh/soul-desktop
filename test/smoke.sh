@@ -1,0 +1,36 @@
+#!/bin/bash
+# The wheel as a user takes it, in a clean container (test/Containerfile): install, doctor, a desktop with an app, stop.
+#   podman run --rm -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] soul-test /soul/test/smoke.sh
+set -uo pipefail
+if [ "$(id -u)" = 0 ]; then
+    mkdir -p /run/user/1000 /out; chown tester: /run/user/1000 /out; chmod 700 /run/user/1000
+    exec su tester -s /bin/bash -c "XDG_RUNTIME_DIR=/run/user/1000 LANG=C.UTF-8 bash $0"
+fi
+fails=0; cd ~ || exit 1
+check() { local what=$1; shift; if "$@"; then echo "PASS $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi; }
+within() { for _ in $(seq 100); do eval "$1" >/dev/null 2>&1 && return 0; sleep 0.1; done; return 1; }
+windows() { soul ask '{"do":"windows"}'; }
+
+python3 -m venv --without-pip ~/env
+python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" /dist/*manylinux*.whl "$(echo ~/env/lib/python3*/site-packages)"
+mkdir -p ~/bin; printf '#!%s/env/bin/python\nfrom soul_desktop.cli import main\nmain()\n' "$HOME" > ~/bin/soul; chmod +x ~/bin/soul
+if command -v uv >/dev/null; then rm -r ~/bin; uv tool install -q --no-index /dist/*manylinux*.whl; export PATH=~/.local/bin:$PATH; fi
+export PATH=~/bin:$PATH
+
+check "doctor finds everything" soul doctor
+soul headless > ~/soul.log 2>&1 &
+check "Soul is up" within "windows | grep -q '^\['"
+WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") foot -e sh -c 'read line; echo "$line" > ~/typed; sleep 60' > ~/foot.log 2>&1 &
+check "an app opens" within "windows | grep -q foot"
+sleep 0.5; soul key 'hello soul'; soul key -k Return
+check "typing reaches the app" within "grep -qx 'hello soul' ~/typed"
+check "dock and circle run" within "[ \$(pgrep -fc '(dock|circle)\.py') = 2 ]"
+soul ask '{"do":"terminal"}' > /dev/null
+check "Soul opens the terminal that is there" within "[ \$(windows | grep -o foot | wc -l) -ge 2 ]"
+sleep 1; soul shot /out/desktop.png
+check "a picture of the desktop" [ "$(stat -c %s /out/desktop.png 2>/dev/null || echo 0)" -gt 20000 ]
+check "no error in the logs" sh -c '! grep -A5 -E "Traceback|ERROR" ~/soul.log "$XDG_RUNTIME_DIR"/soul/*.log'
+soul stop
+check "it stops, and nothing stays" within "! pgrep -f 'compositor\.py|dock\.py|circle\.py|foot'"
+[ $fails = 0 ] || { echo "--- soul.log"; tail -30 ~/soul.log; tail -n 5 "$XDG_RUNTIME_DIR"/soul/*.log; }
+echo "$fails failed"; exit $((fails > 0))

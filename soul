@@ -1,5 +1,5 @@
 #!/bin/bash
-# Soul, step 1: a small desktop session you can run inside GNOME.
+# Soul: a small Wayland desktop, in a window or as a desktop over RDP.
 #   soul run          open Soul in a window
 #   soul desktop      run as a desktop with no screen of its own, for remote desktop
 #   soul rdp          show 'soul desktop' over RDP: on the unix socket rdp.sock, and on the TCP
@@ -11,9 +11,12 @@
 #   soul key ARGS     type into the running Soul (wtype arguments)
 #   soul ask JSON     ask the compositor, e.g. '{"do":"windows"}'
 #   soul stop         end the running Soul
+#   soul rules        print rules.py, how windows behave; your own goes in ~/.config/soul/rules.py
+#   soul doctor       is everything here that Soul needs?
 # SOUL_COMPOSITOR=labwc uses labwc in place of Soul's own compositor.
 set -eu
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+python=${SOUL_PYTHON:-python3}             # the system's, for GTK
 deps=${SOUL_DEPS:-$HOME/scratch/soul-desktop/deps.v2/root}
 if [ "${1:-}" = in ]; then
     export SOUL_STATE=$XDG_RUNTIME_DIR/soul-$2; shift 2
@@ -54,10 +57,15 @@ start() {
     fi
     # A bus of its own: otherwise apps that are already open would answer from GNOME.
     [ "${SOUL_COMPOSITOR:-}" = labwc ] && exec dbus-run-session -- labwc -C "$here/labwc"
-    build=${SOUL_BUILD:-$HOME/scratch/soul-desktop/build}
-    export SOUL_CORE=$build/libsoul.so PYTHONUTF8=1
-    [ "$SOUL_CORE" -nt "$here/core.c" ] || SOUL_ROOT=$deps "$here/build.sh" "$build"
-    exec dbus-run-session -- python3 "$here/compositor.py"
+    export PYTHONUTF8=1
+    if [ -f "$here/libsoul.so" ]; then         # an installed package: the core is inside, and draws in software
+        export SOUL_CORE=$here/libsoul.so WLR_RENDERER=pixman GSK_RENDERER=${GSK_RENDERER:-cairo}
+    else
+        build=${SOUL_BUILD:-$HOME/scratch/soul-desktop/build}
+        export SOUL_CORE=$build/libsoul.so
+        [ "$SOUL_CORE" -nt "$here/core.c" ] || SOUL_ROOT=$deps "$here/build.sh" "$build"
+    fi
+    exec dbus-run-session -- "$python" "$here/compositor.py"
 }
 
 case ${1:-} in
@@ -67,7 +75,9 @@ case ${1:-} in
     desktop)  # the login server knows it by this name and this socket
               export SOUL_NAME=soul-desktop SOUL_SOCKET=wayland-soul
               export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
-    rdp)      for _ in $(seq 100); do [ -S "$state/control.sock" ] && break; sleep 0.1; done
+    rdp)      shadow=${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}
+              [ -x "$shadow" ] || { echo "no RDP server: 'uvx rdp-kit-server install' brings one" >&2; exit 1; }
+              for _ in $(seq 100); do [ -S "$state/control.sock" ] && break; sleep 0.1; done
               export WAYLAND_DISPLAY; WAYLAND_DISPLAY=$(cat "$state/display")
               unset DISPLAY LD_LIBRARY_PATH; export XDG_CURRENT_DESKTOP=Soul:wlroots
               export FREERDP_SHADOW_HEADLESS=1            # the desktop takes the client's size
@@ -75,8 +85,8 @@ case ${1:-} in
               umask 077; rm -f "$state/rdp.sock"
               # The server listens on the unix socket only; the bridge adds the TCP addresses, if any.
               tcp=${SOUL_RDP-127.0.0.1:3399}
-              if [ -n "$tcp" ]; then python3 "$here/bridge.py" "$tcp" "$state/rdp.sock" $$ & fi
-              exec "${SOUL_SHADOW:-/opt/freerdp-host/bin/freerdp-shadow-cli}" "/ipc-socket:$state/rdp.sock" \
+              if [ -n "$tcp" ]; then "$python" "$here/bridge.py" "$tcp" "$state/rdp.sock" $$ & fi
+              exec "$shadow" "/ipc-socket:$state/rdp.sock" \
                   /sec:tls /gfx-avc420 "${@:2}" ;;
     headless) # tests never write into your own apps' data
               export XDG_DATA_DIRS=$HOME/.local/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
@@ -85,7 +95,9 @@ case ${1:-} in
               export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1; start ;;
     shot)     inside grim "$2" ;;
     key)      shift; inside wtype "$@" ;;
-    ask)      SOUL_STATE=$state exec python3 "$here/door.py" "$2" ;;
+    ask)      SOUL_STATE=$state exec "$python" "$here/door.py" "$2" ;;
+    rules)    cat "$here/rules.py" ;;
+    doctor)   exec "$python" "$here/doctor.py" ;;
     stop)     kill "$(cat "$state/pid")" ;;
-    *)        sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *)        sed -n '2,/^set -eu/s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

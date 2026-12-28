@@ -1,0 +1,5 @@
+# A clean Debian with exactly the packages the README names, and foot as the app to open
+FROM docker.io/library/debian:13
+RUN apt-get update -q && apt-get install -y -q --no-install-recommends ca-certificates curl python3 foot \
+    python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype xkb-data adwaita-icon-theme fonts-dejavu-core procps \
+ && useradd -m tester

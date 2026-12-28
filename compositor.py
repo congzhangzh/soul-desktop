@@ -10,8 +10,9 @@ import sys
 import traceback
 from dataclasses import dataclass
 
-import rules
-from bridge import bridge
+sys.path.insert(0, os.path.expanduser("~/.config/soul"))      # your own rules.py wins
+import rules  # noqa: E402
+from bridge import bridge  # noqa: E402
 
 STATE = os.environ["SOUL_STATE"]
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)

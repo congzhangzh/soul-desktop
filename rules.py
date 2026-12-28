@@ -1,6 +1,9 @@
 """How windows behave. Edit and save: Soul loads it again and the open windows stay."""
+import shutil
+
 SUPER, ALT, LEFT, RIGHT = 64, 8, 0x110, 0x111
-TERMINAL = "gnome-terminal"
+TERMINALS = "gnome-terminal", "ptyxis", "kgx", "ghostty", "konsole", "foot", "kitty", "alacritty"
+TERMINAL = next(filter(shutil.which, TERMINALS), "xterm")      # the first one you have; or name yours
 
 KEYS = {
     (SUPER, "Return"): lambda soul: soul.launch(TERMINAL),

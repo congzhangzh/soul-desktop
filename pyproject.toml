@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "soul-desktop"
+dynamic = ["version"]
+description = "A small Wayland desktop in Python, with asyncio as its main loop: in a window, or over RDP"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Cong Zhang", email = "13283869+congzhangzh@users.noreply.github.com" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["wayland", "compositor", "desktop", "wlroots", "asyncio", "rdp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C",
+    "Programming Language :: Python :: 3",
+    "Topic :: Desktop Environment",
+]
+
+[project.urls]
+Homepage = "https://github.com/congzhangzh/soul-desktop"
+Issues = "https://github.com/congzhangzh/soul-desktop/issues"
+
+[project.scripts]
+soul = "soul_desktop.cli:main"
+soul-desktop = "soul_desktop.cli:main"
+
+# The version is the git tag, yyyymmdd.N, without a prefix.
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "0.0.0"
+
+[tool.hatch.build.targets.sdist]
+exclude = [".github"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+# The repo is flat, so it runs as it is; in the wheel the same files are the package soul_desktop.
+[tool.hatch.build.targets.wheel.force-include]
+"soul" = "soul_desktop/soul"
+"cli.py" = "soul_desktop/cli.py"
+"doctor.py" = "soul_desktop/doctor.py"
+"compositor.py" = "soul_desktop/compositor.py"
+"rules.py" = "soul_desktop/rules.py"
+"dock.py" = "soul_desktop/dock.py"
+"circle.py" = "soul_desktop/circle.py"
+"door.py" = "soul_desktop/door.py"
+"bridge.py" = "soul_desktop/bridge.py"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

@@ -33,3 +33,6 @@ credentials*
 *.swp
 .vscode/
 .idea/
+
+# packages
+dist/

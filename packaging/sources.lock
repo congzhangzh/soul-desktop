@@ -1,0 +1,8 @@
+# sha256  file  url : what packaging/core.sh builds into libsoul.so
+f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc  libffi-3.5.2.tar.gz  https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz
+64176eaa46e4969903e286f8e5ef8331affc17fdf03ac9b58381d2b23162b7a3  wayland-1.26.0.tar.xz  https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.26.0/downloads/wayland-1.26.0.tar.xz
+4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5  wayland-protocols-1.50.tar.xz  https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.50/downloads/wayland-protocols-1.50.tar.xz
+ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95  libdrm-2.4.134.tar.xz  https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz
+a098c33924754ad43f981b740f6d576c70f9ed1006e12221b1845431ebce1239  pixman-0.46.4.tar.xz  https://cairographics.org/releases/pixman-0.46.4.tar.xz
+aeb951964c2f7ecc08174cb5517962d157595e9e3f38fc4a130b91dc2f9fec18  libxkbcommon-1.13.1.tar.gz  https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.1.tar.gz
+80c567d2ed4efb2cfa6b077f22c7a710d9c78ba4e185a75e8694001114af0733  wlroots-0.20.2.tar.gz  https://gitlab.freedesktop.org/wlroots/wlroots/-/releases/0.20.2/downloads/wlroots-0.20.2.tar.gz

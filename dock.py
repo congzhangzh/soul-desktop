@@ -70,6 +70,20 @@ def app_tile(info):
     return button
 
 
+def favourites():
+    """GNOME's favourites; without GNOME, one app of each kind that is installed."""
+    schemas = Gio.SettingsSchemaSource.get_default()
+    if schemas and schemas.lookup("org.gnome.shell", True):
+        return Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
+    found = {}
+    for info in Gio.AppInfo.get_all():
+        if info.should_show():
+            for kind in (info.get_categories() or "").split(";"):
+                found.setdefault(kind, info.get_id())
+    kinds = ("WebBrowser", "FileManager", "TerminalEmulator", "TextEditor")
+    return list(dict.fromkeys(found[kind] for kind in kinds if kind in found))
+
+
 def activate(app):
     css = Gtk.CssProvider()
     css.load_from_string(CSS)
@@ -88,7 +102,7 @@ def activate(app):
     column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.START)
     column.append(clock_tile())
     # The same favourites as in GNOME, so there is nothing to set up.
-    for name in Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps"):
+    for name in favourites():
         try:
             column.append(app_tile(GioUnix.DesktopAppInfo.new(name)))
         except TypeError:

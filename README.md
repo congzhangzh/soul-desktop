@@ -1,0 +1,84 @@
+# Soul
+
+A small Wayland desktop for Linux, written in Python with asyncio as its only main loop. wlroots does the drawing and
+the protocols in C; Python decides everything else. It runs in a window on your desktop, or as a desktop of its own that
+you reach over RDP.
+
+**Alpha.** It is made for one daily user and for agents that work beside them, one small step at a time.
+
+## Try it
+
+```
+uvx soul-desktop doctor     # names the system packages that are missing
+uvx soul-desktop run        # Soul in a window of your Wayland desktop; close the window to leave
+```
+
+To keep it: `uv tool install soul-desktop`, then the command is `soul`.
+
+**It needs** Linux x86_64 with glibc 2.34 or newer and, from your distribution, GTK 4 with its Python bindings
+(GLib 2.80 or newer) and a few small tools:
+
+```
+# Debian 13
+sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
+    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
+```
+
+wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul never needs root.
+
+## What is there
+
+- Floating windows: minimize, maximize, full screen, move by the title bar, resize by the edge.
+- A dock on the right, with your GNOME favourites, or without GNOME one app of each kind you have.
+- A floating circle above everything, full screen windows too: click it for the window menu, drag it to a side.
+- `Super+Return` opens a terminal.
+
+## Change how it behaves
+
+The rules are Python, and they reload when you save them; your windows stay open:
+
+```
+mkdir -p ~/.config/soul && soul rules > ~/.config/soul/rules.py      # then restart Soul once
+```
+
+## As a desktop over RDP
+
+```
+uvx rdp-kit-server install    # the RDP server
+soul desktop &                # a desktop with no screen of its own
+soul rdp                      # opens it on 127.0.0.1:3399; your account's password lets you in
+```
+
+The server itself listens on a Unix socket that only you can open; `SOUL_RDP` lists the TCP addresses
+(`SOUL_RDP=` for none).
+
+## For agents and tests
+
+```
+soul headless &
+soul ask '{"do": "windows"}'
+soul shot now.png
+soul key 'hello'
+soul nest                     # a second Soul in a window of the first, for debugging
+soul in nest shot inner.png   # any command, for that one
+```
+
+The control socket is open to your own user only. **An agent that can reach it can act without asking you:** give it to
+programs you trust.
+
+## Not there yet
+
+X11 apps, an input method (Chinese, Japanese), a screen lock, sound of its own, drawing on the GPU in the packaged
+version, other systems than Linux x86_64.
+
+## Build it
+
+The repo runs as it is with `./soul run` once wlroots 0.20's headers are there (`build.sh`). The package:
+
+```
+podman run --rm -v .:/soul:ro -v ./dist/core:/out quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
+SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
+```
+
+Apache-2.0. The package also carries wlroots, wayland, libxkbcommon, pixman, libdrm and libffi, under their own (MIT
+style) licenses, in `soul_desktop/licenses`.

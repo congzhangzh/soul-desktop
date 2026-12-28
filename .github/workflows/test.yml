@@ -1,0 +1,45 @@
+# Builds the wheel (wlroots inside) and uses it the way a user does, in a clean Debian. release.yml runs this
+# same file on a tag, so what is published is exactly what was tested.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0      # the version is the git tag
+      - uses: astral-sh/setup-uv@v7
+      - name: The core, with wlroots inside
+        run: |
+          mkdir -p dist/core
+          docker run --rm -v "$PWD:/soul:ro" -v "$PWD/dist/core:/out" quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
+      - name: The wheel
+        run: SOUL_CORE_DIR=$PWD/dist/core uv build --wheel -o dist/wheel
+      - name: The clean Debian
+        run: docker build -q -t soul-test test
+      - name: Install, open a desktop with an app, type, stop
+        run: |
+          mkdir -p shots
+          docker run --rm --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh
+      - name: uvx runs it
+        run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheel
+          path: dist/wheel/
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots
+          path: shots/
