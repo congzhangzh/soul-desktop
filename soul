@@ -16,6 +16,7 @@
 # SOUL_COMPOSITOR=labwc uses labwc in place of Soul's own compositor.
 set -eu
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}      # a shell without a login session lacks it
 python=${SOUL_PYTHON:-python3}             # the system's, for GTK
 deps=${SOUL_DEPS:-$HOME/scratch/soul-desktop/deps.v2/root}
 if [ "${1:-}" = in ]; then
