@@ -133,13 +133,22 @@ static struct window *find(int id) {
 }
 
 /* ---- outputs and layers (dock, backdrop) ---- */
-/* The bar, the dock and the rest of Soul are on the first monitor; the backdrop is behind all of them. */
+static char main_name[64];
+/* the one chosen, else the first */
+static struct wlr_output *main_output(void) {
+	struct wlr_output_layout_output *lo, *first = NULL;
+	wl_list_for_each(lo, &S.layout->outputs, link) {
+		if (!strcmp(lo->output->name, main_name)) return lo->output;
+		if (!first) first = lo;
+	}
+	return first ? first->output : NULL;
+}
+/* The bar, the dock and the rest of Soul are on the main monitor; the backdrop is behind all of them. */
 static void arrange(void) {
 	struct wlr_box all, full, use;
 	wlr_output_layout_get_box(S.layout, NULL, &all);
 	if (wlr_box_empty(&all)) return;
-	struct wlr_output_layout_output *first = wl_container_of(S.layout->outputs.next, first, link);
-	wlr_output_layout_get_box(S.layout, first->output, &full);
+	wlr_output_layout_get_box(S.layout, main_output(), &full);
 	use = full;
 	struct layer *l;
 	for (int exclusive = 1; exclusive >= 0; exclusive--)
@@ -208,6 +217,7 @@ static void output_state(struct wl_listener *li, void *data) {
 	wlr_output_commit_state(o->out, e->state);
 	fix_refresh(o->out);
 	arrange();
+	S.cb("monitors", 0, 0, 0, 0, 0, NULL);
 	tell_outputs();
 }
 static void output_destroy(struct wl_listener *li, void *data) {
@@ -242,6 +252,7 @@ static void new_output(struct wl_listener *li, void *data) {
 	wlr_scene_output_layout_add_output(S.scene_layout, wlr_output_layout_add_auto(S.layout, out),
 		wlr_scene_output_create(S.scene, out));
 	arrange();
+	S.cb("monitors", 0, 0, 0, 0, 0, NULL);
 	tell_outputs();
 }
 
@@ -306,7 +317,7 @@ static void layer_destroy(struct wl_listener *li, void *data) {
 static void new_layer(struct wl_listener *li, void *data) {
 	static const int tree_of[] = { BACKGROUND, BOTTOM, TOP, OVERLAY };
 	struct wlr_layer_surface_v1 *surface = data;
-	if (!surface->output) surface->output = wlr_output_layout_get_center_output(S.layout);
+	if (!surface->output) surface->output = main_output();
 	if (!surface->output) { wlr_layer_surface_v1_destroy(surface); return; }
 	struct layer *l = calloc(1, sizeof(*l));
 	l->surface = surface;
@@ -897,6 +908,32 @@ void soul_close(int id) {
 	if (w) wlr_xdg_toplevel_send_close(w->top);
 }
 void soul_grab(int id) { S.grab = id; }   /* until the button is let go */
+/* The monitors, one by one: the name, the model and the box; 0: no more. */
+int soul_monitor_info(int i, char *name, char *model, int size, int *box) {
+	struct wlr_output_layout_output *lo;
+	wl_list_for_each(lo, &S.layout->outputs, link) {
+		if (i--) continue;
+		struct wlr_box b;
+		wlr_output_layout_get_box(S.layout, lo->output, &b);
+		snprintf(name, size, "%s", lo->output->name);
+		snprintf(model, size, "%s", lo->output->model ? lo->output->model : "");
+		box[0] = b.x; box[1] = b.y; box[2] = b.width; box[3] = b.height;
+		return 1;
+	}
+	return 0;
+}
+void soul_monitor_place(const char *name, int x, int y) {
+	struct wlr_output_layout_output *lo;
+	wl_list_for_each(lo, &S.layout->outputs, link) if (!strcmp(lo->output->name, name)) {
+		wlr_output_layout_add(S.layout, lo->output, x, y);
+		return;
+	}
+}
+void soul_monitor_main(const char *name) {       /* after the places */
+	snprintf(main_name, sizeof(main_name), "%s", name);
+	arrange();
+	tell_outputs();
+}
 /* the monitor at this place, or the nearest one */
 void soul_monitor(int x, int y, int *box) {
 	double nx, ny;

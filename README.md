@@ -43,6 +43,7 @@ wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul ne
   full screen, quit, a Soul inside this one. Ctrl+Alt+0 opens it from the keyboard, also while it is hidden.
 - In a window on another desktop, Soul has a title bar of its own with the same buttons, and the circle controls that
   window too. `SOUL_SIZE=1600x900 soul run` sets its first size.
+- Several monitors: Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
 - `Super+Return` opens a terminal.
 
 ## Change how it behaves

@@ -1,5 +1,10 @@
 # Release notes
 
+## Next
+
+- Monitors… in Soul's menu, when there are several: choose the main one (it has the bar, the dock and new windows) and on
+  which side of it the others are. Soul remembers it in `~/.config/soul/monitors.json`.
+
 ## 20261228.8
 
 - The package runs on the computer's own screen too: log in on a text terminal (Ctrl+Alt+F3) and type `soul session`, or

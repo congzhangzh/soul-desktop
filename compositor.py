@@ -11,6 +11,7 @@ import sys
 import traceback
 from dataclasses import dataclass
 
+import monitors
 from bridge import bridge
 
 HOME = os.environ["SOUL_HOME"]
@@ -210,6 +211,22 @@ class Soul:
             if x >= mx + mw or y >= my + mh or x + w <= mx or y + h <= my:
                 self.move(win, *self.usable[:2])
 
+    def monitors(self):
+        """[(name, model, box)] of the monitors that are there."""
+        found, name, model, box = [], *(ctypes.create_string_buffer(64) for _ in range(2)), (ctypes.c_int * 4)()
+        while core.soul_monitor_info(len(found), name, model, 64, box):
+            found.append((name.value.decode("utf-8", "replace"), model.value.decode("utf-8", "replace"), tuple(box)))
+        return found
+
+    def on_monitors(self, *_):
+        """One came, or has a new size: put them all where you want them."""
+        sizes = {name: box[2:] for name, _, box in self.monitors()}
+        if len(sizes) > 1:
+            main, at = monitors.places(monitors.load(), sizes)
+            for name, (x, y) in at.items():
+                core.soul_monitor_place(name.encode(), x, y)
+            core.soul_monitor_main(main.encode())
+
     def on_output_gone(self, *_):
         self.done.set()         # the window on GNOME was closed
 
@@ -380,7 +397,7 @@ class Soul:
         self.task(run())
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
-    def ask(self, do, id=None, x=0, y=0, command=""):
+    def ask(self, do, id=None, x=0, y=0, command="", name="", place=""):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -389,6 +406,16 @@ class Soul:
                          "focused": w is self.focused} for w in self.stack]
             case "usable":
                 return self.usable
+            case "monitors":
+                found = self.monitors()
+                if place:           # "main", or the side of the main one
+                    monitors.save(monitors.choose(monitors.load(), name, place, [n for n, *_ in found]))
+                    self.on_monitors()
+                    found = self.monitors()
+                wish = monitors.load()
+                main = monitors.places(wish, {n: box[2:] for n, _, box in found})[0]
+                return [{"name": n, "model": model, "box": box, "main": n == main,
+                         "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":

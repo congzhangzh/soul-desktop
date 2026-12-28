@@ -70,11 +70,31 @@ def menubar():
 
     def soul_rows():
         new = [("A new version waits: log out, start again", log_out, {})] if new_version_waits() else []
-        return [*new, *((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))),
+        several = [("Monitors…", monitors, {})] if len(ask("monitors")) > 1 else []
+        return [*new, *((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))), *several,
                 ("Preferences…", "preferences", {}),
                 ("Soul's own controls    Ctrl+Alt+0", "circle", {}),
                 ("Lock    Super+L", "lock", {}),
                 ("Log out…", log_out, {})]
+
+    def monitors():
+        """Which one is the main one, and on which side of it the others are."""
+        rows, found = [], ask("monitors")
+        for m in found:
+            inside = m["name"].startswith(("eDP", "LVDS", "DSI"))
+            words = f"{'Built-in' if inside else m['model'] or 'Monitor'} ({m['name']})"
+            rows.append((("✓  " if m["main"] else "     ") + f"{words}: main", "monitors",
+                         {"name": m["name"], "place": "main"}))
+            for side in ("left", "right", "above", "below") if not m["main"] else ():
+                where = side if side in ("above", "below") else f"{side} of"
+                rows.append((("     ✓  " if m["side"] == side else "          ") + f"{where} the main one", "monitors",
+                             {"name": m["name"], "place": side}))
+        show(popover(rows))
+
+    def show(pop):
+        pop.set_parent(soul)
+        pop.connect("closed", lambda pop: GLib.idle_add(pop.unparent))
+        pop.popup()
 
     def log_out():
         """Its windows would close with it, so ask first."""
@@ -82,10 +102,7 @@ def menubar():
         if not count:
             return ask("quit")
         words = "1 window" if count == 1 else f"{count} windows"
-        sure = popover([("No, stay", lambda: None, {}), (f"Yes, close {words} and log out", "quit", {})])
-        sure.set_parent(soul)
-        sure.connect("closed", lambda pop: GLib.idle_add(pop.unparent))
-        sure.popup()
+        show(popover([("No, stay", lambda: None, {}), (f"Yes, close {words} and log out", "quit", {})]))
 
     soul = menu("Soul", soul_rows)
     left.append(soul)
