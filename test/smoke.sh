@@ -37,6 +37,15 @@ check "typing reaches the app" within "grep -qx 'hello soul' ~/typed"
 check "dock, circle and messages run" within "[ \$(pgrep -fc '(dock|circle|messages)\.py') = 3 ]"
 soul ask '{"do":"terminal"}' > /dev/null
 check "Soul opens the terminal that is there" within "[ \$(windows | grep -o foot | wc -l) -ge 2 ]"
+souls() { windows | grep -o '"app": "soul"' | wc -l; }
+for how in nest run; do         # as in a terminal that the session bus started: it has the outer Soul's names
+    before=$(souls)
+    SOUL_STATE=$XDG_RUNTIME_DIR/soul SOUL_SOCKET=$(cat "$XDG_RUNTIME_DIR/soul/display") SOUL_NAME=soul \
+        WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") WLR_BACKENDS=headless soul $how > ~/$how.log 2>&1 &
+    check "soul $how opens a Soul in this one" within "[ \$(souls) = $((before + 1)) ]"
+done
+sleep 1; for name in nest nest-2; do soul in $name stop; done
+check "and they are gone again" within "[ \$(souls) = 0 ]"
 sleep 1; soul shot /out/desktop.png
 check "a picture of the desktop" [ "$(stat -c %s /out/desktop.png 2>/dev/null || echo 0)" -gt 20000 ]
 check "no error in the logs" sh -c '! grep -A5 -E "Traceback|ERROR" ~/soul.log "$XDG_RUNTIME_DIR"/soul/*.log'

@@ -4,6 +4,8 @@
 
 - The overview closes windows: each picture has an X in its corner, and Delete closes the one with the frame. The overview
   stays open. An app that does not close at once, because it asks to save something, is shown instead.
+- `soul nest` works in every terminal of a Soul that the login server started; in some it could not start its display.
+  `soul run` in a Soul opens the new one in a window there; it said "Soul already runs".
 - A window that is too big for the screen has its title bar below the menu bar when it goes back to its normal size.
 
 ## 20261229.1
