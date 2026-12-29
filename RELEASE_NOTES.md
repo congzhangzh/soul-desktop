@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261229.5
 
 - Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris after its CDE desktop. A
   list in the menu shows them; it changes at once and is kept. Only colours, edges and fonts, nothing copied. Apps that draw
@@ -9,7 +9,8 @@
   answers, and its unlock window comes up in Soul. Before, programs waited two minutes and got nothing. A Soul in a window,
   or beside another desktop, keeps a bus of its own.
 - `soul gpu` lists the graphics cards, and `soul gpu nvidia` chooses the one that draws on the computer's own screen, from
-  the next login; `soul gpu auto` goes back. When the chosen card is gone or can't start, Soul takes another.
+  the next login; `soul gpu auto` goes back. When the chosen card is gone or can't start, Soul takes another. Tested on AMD
+  and NVIDIA without a screen only: if yours stays dark, Ctrl+Alt+F3, log in, `soul gpu auto`.
 
 ## 20261229.4
 
