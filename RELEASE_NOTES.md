@@ -4,6 +4,8 @@
 
 - Several monitors over RDP: each monitor of the viewer is a screen of its own in Soul, where the viewer has it. Before, all
   of them together were one wide screen. With rdp-kit-server; the extra screens go when the viewer leaves.
+- Known: once, right after a login with two monitors, both stayed black; connecting again showed the desktop. The cause is not
+  found yet. A program that asks for full screen on one certain monitor gets the first one.
 
 ## 20261229.5
 
