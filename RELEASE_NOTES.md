@@ -1,5 +1,10 @@
 # Release notes
 
+## 20261229.1
+
+- The README starts with a short film of Soul in use. CI makes it by itself, from the real Soul, after each green build.
+- Soul itself is the same as in 20261228.10.
+
 ## 20261228.10
 
 - X11 programs work: they open as windows of Soul, with a title bar that Soul draws (move, minimize, maximize, close; no
