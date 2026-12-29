@@ -35,14 +35,13 @@ from soul_rules import *  # all of Soul's own rules; below, only what you want d
 def place(soul, win):
     """A new window: centred, each next one a step down and right, kept on the screen."""
     x, y, w, h = soul.usable
-    if win.w > w or win.h > h:      # too big for the screen: it fills it
-        soul.focus(win)
-        return soul.maximize(win)
     step = 28 * ((len(soul.stack) - 1) % 8)
     win.x = max(x, min(x + (w - win.w) // 2 + step, x + w - win.w))
     win.y = max(y, min(y + (h - win.h) // 2 + step, y + h - win.h))
     soul.move(win, win.x, win.y)
     soul.focus(win)
+    if win.w > w or win.h > h:      # too big for the screen: it fills it, and has a place to come back to
+        soul.maximize(win)
 
 
 def button(soul, win, code, mods):

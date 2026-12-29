@@ -33,6 +33,7 @@ def load_rules():
 
 rules = load_rules()
 STATE = os.environ["SOUL_STATE"]
+CROSS = 26          # the close button on each picture of the overview
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)
 core = ctypes.PyDLL(os.environ["SOUL_CORE"])     # PyDLL: calls are short, so keep the GIL
 
@@ -119,6 +120,7 @@ class Soul:
     def draw_overview(self):
         """As many columns as make the pictures largest; none is larger than its window."""
         x, y, w, h = self.usable
+        x, w = x + 44, w - 88       # the circle at the right covers no close button
         sizes = [self.box(win)[2:] for win in self.shown]
         gap, best = 36, (0, 1)
         for columns in range(1, len(sizes) + 1):
@@ -128,22 +130,41 @@ class Soul:
         scale, columns = best
         rows = -(-len(sizes) // columns)
         core.soul_overview(1)
+        self.crosses = {}
         for i, (win, (ww, wh)) in enumerate(zip(self.shown, sizes, strict=True)):
             row, column = divmod(i, columns)
             in_row = min(columns, len(sizes) - row * columns)
             middle = x + (w - in_row * w // columns) // 2 + (2 * column + 1) * w // (2 * columns)
             tw, th = int(ww * scale), int(wh * scale)
-            core.soul_thumb(win.id, middle - tw // 2, y + (2 * row + 1) * h // (2 * rows) - th // 2, tw, th,
-                            i == self.chosen)
+            left, up = middle - tw // 2, y + (2 * row + 1) * h // (2 * rows) - th // 2
+            core.soul_thumb(win.id, left, up, tw, th, i == self.chosen, CROSS)
+            self.crosses[win.id] = left + tw - CROSS, up
         self.columns = columns
+
+    def on_cross(self, win, x, y):
+        left, up = self.crosses[win.id]
+        return left <= x < left + CROSS and up <= y < up + CROSS
+
+    def close_shown(self, win):
+        """Close it from the overview, which stays. An app that is still there may be asking something: show it."""
+        def look():
+            if win in self.shown:
+                self.focus(win)
+                self.tell()
+                self.kick()
+
+        self.close(win)
+        self.loop.call_later(1, look)
 
     def overview_key(self, sym):
         steps = {"Left": -1, "Right": 1, "Tab": 1, "Up": -self.columns, "Down": self.columns}
-        name = next((n for n in (*steps, "Return", "Escape") if core.soul_keysym(n.encode()) == sym), None)
+        name = next((n for n in (*steps, "Return", "Escape", "Delete") if core.soul_keysym(n.encode()) == sym), None)
         if name == "Escape":
             self.overview()
         elif name == "Return":
             self.focus(self.shown[self.chosen])
+        elif name == "Delete":
+            self.close_shown(self.shown[self.chosen])
         elif name:
             to = self.chosen + steps[name]
             if name not in ("Up", "Down"):
@@ -251,11 +272,18 @@ class Soul:
 
     def on_unmap(self, wid, *_):
         win = self.windows.pop(wid, None)
-        if self.shown:
-            self.overview()
         if win in self.stack:
             self.stack.remove(win)
-        self.focus_next()
+        if win not in self.shown:
+            return self.focus_next()
+        chosen = self.shown[self.chosen]
+        self.shown.remove(win)          # the overview stays while it has a picture
+        if not self.shown:
+            return core.soul_overview(0)
+        self.chosen = self.shown.index(chosen) if chosen in self.shown else min(self.chosen, len(self.shown) - 1)
+        self.draw_overview()
+        if self.focused:
+            core.soul_focus(self.focused.id)
 
     def on_key(self, wid, mods, sym, *_):
         if self.locked:
@@ -275,7 +303,10 @@ class Soul:
             return False
         if self.shown and not text:         # a picture, or beside them; the dock and the bars work as ever
             win = self.windows.get(wid)
-            self.focus(win) if win else self.overview()
+            if win and code == rules.LEFT and self.on_cross(win, x, y):
+                self.close_shown(win)
+            else:
+                self.focus(win) if win else self.overview()
             return True
         return rules.button(self, self.windows.get(wid), code, mods)
 

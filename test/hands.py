@@ -147,6 +147,21 @@ def dots(soul):
     return [t for t in tiles(soul) if t[2]]
 
 
+def crosses(soul):
+    """The middles of the close buttons in the overview, found by the upper left corner of their faces."""
+    pixel, width, height = soul.picture()
+    face = (0xCC, 0xCC, 0xD4)
+    found = []
+    for y in range(1, height - 26):
+        for x in range(1, width - 26, 13):          # a face is 26 wide: every 13th place meets each one
+            if pixel(x, y) == face != pixel(x, y - 1):
+                while pixel(x - 1, y) == face:
+                    x -= 1
+                if pixel(x + 25, y) == pixel(x, y + 25) == face and (x + 13, y + 13) not in found:
+                    found.append((x + 13, y + 13))
+    return found
+
+
 def pick(soul, menu, number):
     if menu:
         soul.click(*menu[number])

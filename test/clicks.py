@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from hands import GREY, RUN, Soul, bar_buttons, bar_menu, circle, circle_menu, dots, pick, rows, tiles, wait
+from hands import GREY, RUN, Soul, bar_buttons, bar_menu, circle, circle_menu, crosses, dots, pick, rows, tiles, wait
 
 failed = []
 
@@ -90,8 +90,8 @@ if len(inner.ask("windows")) == 2:
 time.sleep(1)
 
 
-def app():
-    return inner.ask("windows")[0]
+def app(which=0):
+    return inner.ask("windows")[which]
 
 
 if app()["mode"] == "maximized":        # too big for this small Soul, so it filled it
@@ -164,6 +164,53 @@ if state()["overview"]:
     inner.ask("overview")
 inner.ask("grab")
 check("and it gives them back", lambda: not state()["grab"])
+
+# the overview's close buttons, on windows of their own; the last one says no, as an app that asks to save first
+there = len(inner.ask("windows"))
+
+
+def newest():
+    """The close button of the last picture: the right one in the lowest row."""
+    _, y, _, h = inner.ask("usable")
+    return max(crosses(inner), key=lambda at: (at[1] > y + h // 2, at[0]))
+
+
+NO = ("import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk, GLib; w = Gtk.Window(title='no');"
+      " w.connect('close-request', lambda _: True); w.present(); GLib.MainLoop().run()")
+inner.ask("launch", command="foot")
+wait(lambda: len(inner.ask("windows")) == there + 1, 10)
+inner.ask("launch", command="foot --window-size-pixels=800x900")
+check("a window too high for the screen fills it",
+      lambda: len(inner.ask("windows")) == there + 2 and app(-1)["mode"] == "maximized", 10)
+time.sleep(0.5)
+inner.ask("maximize", id=app(-1)["id"])
+check("back to normal, its title bar is below the menu bar",
+      lambda: app(-1)["mode"] == "normal" and app(-1)["box"][1] == inner.ask("usable")[1])
+time.sleep(0.5)
+inner.ask("overview")
+time.sleep(0.5)
+check("each picture has a close button", lambda: len(crosses(inner)) == there + 2)
+inner.shot("overview-close")
+inner.click(*newest())
+check("it closes the window, and the overview stays",
+      lambda: len(inner.ask("windows")) == there + 1 and state()["overview"] and len(crosses(inner)) == there + 1)
+time.sleep(1.2)
+check("also later", lambda: state()["overview"])
+keys("-k Delete")
+check("the Delete key closes the one with the frame",
+      lambda: len(inner.ask("windows")) == there and state()["overview"])
+time.sleep(1.2)
+inner.ask("overview")
+inner.ask("launch", command=f'/usr/bin/python3 -c "{NO}"')
+wait(lambda: any(w["title"] == "no" for w in inner.ask("windows")), 10)
+time.sleep(0.5)
+inner.ask("overview")
+time.sleep(0.5)
+inner.click(*newest())
+check("an app that does not close is shown instead",
+      lambda: not state()["overview"] and next(w for w in inner.ask("windows") if w["focused"])["title"] == "no")
+subprocess.run(["pkill", "-f", "title='no'"], check=False)
+check("and goes", lambda: len(inner.ask("windows")) == there)
 
 password = os.environ.get("SOUL_TEST_PASSWORD")
 if password:            # only where the user is made for this test: never try passwords on a real account

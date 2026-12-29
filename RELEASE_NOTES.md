@@ -1,5 +1,11 @@
 # Release notes
 
+## Next
+
+- The overview closes windows: each picture has an X in its corner, and Delete closes the one with the frame. The overview
+  stays open. An app that does not close at once, because it asks to save something, is shown instead.
+- A window that is too big for the screen has its title bar below the menu bar when it goes back to its normal size.
+
 ## 20261229.1
 
 - The README starts with a short film of Soul in use. CI makes it by itself, from the real Soul, after each green build.

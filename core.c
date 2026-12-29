@@ -943,8 +943,12 @@ static void thumb_part(struct wlr_scene_buffer *b, int x, int y, void *data) {
 	wlr_scene_buffer_set_dest_size(small, width > 0 ? width : 1, height > 0 ? height : 1);
 	wlr_scene_node_set_position(&small->node, (x - t->w->tree->node.x) * t->scale, (y - t->w->tree->node.y) * t->scale);
 }
-/* a window's picture as it is now, in this box; the chosen one has a frame */
-void soul_thumb(int id, int x, int y, int width, int height, int chosen) {
+static void thumb_rect(struct thumb *t, int x, int y, int width, int height, const float *color) {
+	wlr_scene_node_set_position(&wlr_scene_rect_create(t->to, width, height, color)->node, x, y);
+}
+/* a window's picture as it is now, in this box; the chosen one has a frame; in its upper right corner a close button,
+ * a square of this size */
+void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cross) {
 	struct window *w = find(id);
 	if (!w || !win_width(w)) return;
 	struct thumb t = { wlr_scene_tree_create(S.trees[OVERVIEW]), w, (double)width / win_width(w) };
@@ -959,6 +963,14 @@ void soul_thumb(int id, int x, int y, int width, int height, int chosen) {
 	wlr_scene_node_set_enabled(&w->tree->node, true);       /* a minimized one too; its layer is hidden now */
 	wlr_scene_node_for_each_buffer(&w->tree->node, thumb_part, &t);
 	wlr_scene_node_set_enabled(&w->tree->node, shown);
+	static const float face[] = { 0.80, 0.80, 0.83, 1 }, line[] = { 0.40, 0.40, 0.45, 1 }, ink[] = { 0.13, 0.13, 0.15, 1 };
+	int left = width - cross, middle = cross / 2;
+	thumb_rect(&t, left - 1, 0, cross + 1, cross + 1, line);
+	thumb_rect(&t, left, 0, cross, cross, face);
+	for (int i = 0; i < 10; i++) {
+		thumb_rect(&t, left + middle - 5 + i, middle - 5 + i, 2, 1, ink);
+		thumb_rect(&t, left + middle + 4 - i, middle - 5 + i, 2, 1, ink);
+	}
 }
 static void end_popups(struct wl_list *popups) {
 	struct wlr_xdg_popup *p, *next;
