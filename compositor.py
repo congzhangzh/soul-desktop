@@ -70,7 +70,8 @@ class Soul:
         self.loop = asyncio.get_running_loop()
         # Kept, or C would call freed memory. Looked up at each call, so that reload() can change what it does.
         self.callback = EVENT(lambda *what: self.event(*what))
-        self.rules_watch = None
+        self.following = []
+        self.watched = None     # the programs that take pictures of the screen all the time
 
     # -- the loop: wlroots hands over one fd, asyncio waits on it --
     def start(self):
@@ -555,7 +556,7 @@ class Soul:
                 core.soul_host(ord("k"))
             case "state":
                 return {"overview": bool(self.shown), "locked": self.locked, "grab": self.grabbed,
-                        "inspect": bool(self.inspector)}
+                        "inspect": bool(self.inspector), "watched": json.loads(self.watched or "{}").get("who", [])}
             case "inspect":
                 self.inspect()
             case "reload":
@@ -606,10 +607,31 @@ class Soul:
         writer.close()
 
     def watch(self):
-        """Follow the rules, with the code of now."""
-        if self.rules_watch:
-            self.rules_watch.cancel()
-        self.rules_watch = self.task(self.watch_rules())
+        """Follow the rules and who looks at the screen, with the code of now."""
+        for task in self.following:
+            task.cancel()
+        self.following = [self.task(self.watch_rules()), self.task(self.watch_viewers())]
+
+    async def watch_viewers(self):
+        """Who records or shares the screen: menubar.py shows a red dot and their names."""
+        pids = (ctypes.c_int * 16)()
+        while True:
+            found = []
+            for pid in pids[:core.soul_watchers(pids, 16)]:
+                try:
+                    with open(f"/proc/{pid or 'self'}/cmdline", encoding="utf-8", errors="replace") as f:
+                        name = os.path.basename(f.read().split("\0")[0]) if pid else "a program"
+                except OSError:         # it ended
+                    continue
+                # Without a monitor, the program that carries the screen to you is the screen.
+                if os.environ.get("WLR_BACKENDS") != "headless" or name not in rules.CARRIERS:
+                    found.append(name)
+            full = bool(self.focused and self.focused.mode == "fullscreen")
+            text = json.dumps({"who": sorted(set(found)), "full": full, "top": self.usable[1]}, ensure_ascii=False)
+            if text != self.watched:
+                self.watched = text
+                self.publish("watched", text)
+            await asyncio.sleep(1)
 
     async def watch_rules(self):
         global rules

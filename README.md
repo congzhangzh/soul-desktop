@@ -65,6 +65,7 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - Several monitors: Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
 - An inspector (`Super+I`, or in the circle's menu): how many pictures Soul draws, how long each takes, which window asks
   for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
+- A red sign in the bar while a program records or shares the screen, with its name; over a full screen app only a red dot.
 - `Super+Return` opens a terminal.
 
 ## Change how it behaves

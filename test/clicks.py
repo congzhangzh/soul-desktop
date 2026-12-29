@@ -207,6 +207,35 @@ keys("-M logo -k i -m logo")
 check("Super+I closes it", lambda: not state()["inspect"] and not panel()
       and subprocess.run(["pgrep", "-f", "/inspector[.]py"], capture_output=True).returncode == 1)
 
+# the red sign while something records the screen
+def sign():
+    """Is there red in the middle of the bar?"""
+    pixel, width, _ = inner.picture()
+    y = inner.ask("usable")[1] - 14
+    return any(pixel(x, y) == (0xC8, 0x1E, 0x1E) for x in range(width // 2 - 60, width // 2 + 60))
+
+
+check("many single pictures are no recording", lambda: not state()["watched"] and not sign())
+watcher = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watcher.py")
+for kind in ("old", "new"):
+    recorder = subprocess.Popen([sys.executable, watcher, kind], env=os.environ | {"WAYLAND_DISPLAY": inner.display()})
+    check(f"a recorder lights the red sign ({kind} protocol)", lambda: len(state()["watched"]) == 1 and sign())
+    inner.shot(f"watched-{kind}")
+    recorder.kill()
+    recorder.wait()
+    check("and it goes out after it", lambda: not state()["watched"] and not sign())
+
+# beside the dock's tiles a click goes through
+def part(x):
+    inner.ask("point", x=x, y=590)
+    return inner.ask("under")["part"]
+
+
+first_tile, last_tile = tiles(inner)[0][0], tiles(inner)[-1][0]
+check("the dock takes clicks on its tiles", lambda: part(first_tile) == part(last_tile) == "soul-dock")
+check("and none beside them", lambda: "soul-dock" not in [
+    part(x) for x in (20, first_tile - 40, last_tile + 40, 980)])
+
 # the overview's close buttons, on windows of their own; the last one says no, as an app that asks to save first
 there = len(inner.ask("windows"))
 

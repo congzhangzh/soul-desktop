@@ -203,6 +203,20 @@ class Dock(Gtk.Box):
         pop.popup()
 
 
+def only_tiles(win):
+    """The window is as long as the edge of the screen; a click beside the tiles goes to what is behind it."""
+    was = []
+
+    def look(_):
+        _, box = win.get_child().compute_bounds(win)
+        now = [int(box.get_x()), int(box.get_y()), int(box.get_width()), int(box.get_height())]
+        if now != was:
+            was[:] = now
+            win.get_surface().set_input_region(cairo.Region(cairo.RectangleInt(*now)))
+
+    win.connect("realize", lambda _: win.get_frame_clock().connect_after("layout", look))
+
+
 def favourites():
     """GNOME's favourites; without GNOME, one app of each kind that is installed."""
     schemas = Gio.SettingsSchemaSource.get_default()
@@ -233,6 +247,7 @@ def activate(app):
     dock = layer_window(app, "dock", Layer.Layer.TOP, (E.LEFT, E.RIGHT, E.BOTTOM))   # a whole edge, or no space is kept
     Layer.auto_exclusive_zone_enable(dock)
     dock.set_child(Dock())
+    only_tiles(dock)
     dock.present()
 
     # The newest takes its edge first: the title bar is made last, so it is above the menu bar.
@@ -241,6 +256,10 @@ def activate(app):
     top.set_child(menubar.menubar())
     top.present()
     title_bar(app)
+
+    sign = layer_window(app, "watched", Layer.Layer.OVERLAY, (E.TOP,))
+    Layer.set_exclusive_zone(sign, -1)
+    menubar.watched(sign)
 
     apps.follow_code(app, __file__, menubar.__file__, apps.__file__)
 

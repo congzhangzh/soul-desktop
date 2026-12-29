@@ -5,7 +5,8 @@ import json
 import os
 import time
 
-from gi.repository import Gio, GLib, Gtk, Pango
+import cairo
+from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
 
 from apps import app_name, new_version_waits
 from door import ask
@@ -18,6 +19,9 @@ CSS = """
 .menubar .app button { font-weight: 700; }
 .menubar button:hover, .menubar button:checked { background: #1f1f24; color: #ffffff; }
 .menubar .clock { padding: 0 12px; }
+window.watched { background: none; }
+.watched label { background: #c81e1e; color: #ffffff; font-weight: 700; font-size: 12px; padding: 2px 9px; }
+.watched label.dot { background: none; color: #ff2d2d; font-size: 18px; padding: 0 4px; }
 popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
@@ -52,6 +56,27 @@ def menu(name, rows, css=None):
 
     button.set_create_popup_func(lambda button: button.set_popover(popover(rows())))
     return button
+
+
+def watched(win):
+    """The red sign while a program records or shares the screen: in the bar with its name, over a full screen app only
+    the dot. Clicks go through."""
+    label = Gtk.Label()
+    win.set_child(label)
+    win.connect("map", lambda w: w.get_surface().set_input_region(cairo.Region()))
+    state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/watched")
+
+    def follow(*_):
+        now = json.loads(state.load_contents()[1]) if state.query_exists() else {"who": []}
+        if now["who"]:
+            label.set_label("●" if now["full"] else f"●  Your screen is seen by {', '.join(now['who'])}")
+            label.set_css_classes(["dot"] if now["full"] else [])
+            Layer.set_margin(win, Layer.Edge.TOP, 2 if now["full"] else max(0, now["top"] - 25))
+        win.set_visible(bool(now["who"]))
+
+    win.watch = state.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+    win.watch.connect("changed", follow)
+    follow()
 
 
 def menubar():

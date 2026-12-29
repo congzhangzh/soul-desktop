@@ -1,7 +1,10 @@
 # Release notes
 
-## Next
+## 20261229.3
 
+- A red sign in the menu bar while a program records or shares the screen, with the program's name; over a full screen app
+  it is only a red dot. A single screenshot does not light it. FreeRDP's shadow server does not either on a screen without
+  a monitor, because there it is the screen itself (`CARRIERS` in the rules).
 - New code while Soul runs: `Super+R`, or Reload in the circle's menu, loads `compositor.py` as it is saved now. The windows
   stay open. Code that does not load changes nothing, and a message says where the mistake is. Only a change of the core
   still needs a new login; Soul's menu says which of the two is waiting.
@@ -9,6 +12,7 @@
   of the screen changed, which windows ask for them, the processor time and memory of Soul and its parts, and the window
   under the pointer, with a frame around it. Its first line says in plain words if something is wrong. Clicks go through
   it. An agent gets the same numbers: `soul ask '{"do": "stats"}'` and `'{"do": "under"}'`.
+- A click beside the dock's icons goes to the window behind it; the dock took it before.
 
 ## 20261229.2
 

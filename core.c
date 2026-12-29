@@ -110,6 +110,9 @@ static struct {
 	double from_x, from_y;   /* where the surface under the pointer began when it was entered */
 	struct wl_listener new_output, new_input, new_top, new_popup, new_layer, new_vkbd, new_vptr, new_inhibitor;
 	struct wlr_output_manager_v1 *outputs;
+	struct wlr_screencopy_manager_v1 *screencopy;
+	struct wl_list captures;         /* struct capture: the open sessions of the newer protocol */
+	struct wl_listener new_capture;
 	struct wl_listener outputs_apply, outputs_test;
 	struct wl_listener motion, motion_abs, button, axis, frame, set_cursor, set_selection, set_primary;
 } S;
@@ -213,6 +216,58 @@ static void arrange(void) {
 	S.cb("screen", 0, full.x, full.y, full.width, full.height, NULL);
 	S.cb("usable", 0, use.x, use.y, use.width, use.height, NULL);
 }
+/* ---- who takes pictures of the screen ----
+ * A recorder of the older protocol asks for each picture anew, one of the newer keeps a session open. */
+struct capture { struct wl_list link; struct wl_client *client; struct wl_listener destroy; };
+static struct { pid_t pid; int64_t since, last; } watchers[16];
+static int64_t monotonic(void) {
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
+}
+static void takes_pictures(struct wl_client *client) {
+	pid_t pid = 0;
+	int64_t now = monotonic();
+	int free = -1;
+	wl_client_get_credentials(client, &pid, NULL, NULL);
+	for (int i = 0; i < 16; i++) {
+		bool gone = now - watchers[i].last > 3000;
+		if (watchers[i].pid == pid && !gone) { watchers[i].last = now; return; }
+		if (gone) free = i;
+	}
+	if (free < 0) return;
+	watchers[free].pid = pid;
+	watchers[free].since = watchers[free].last = now;
+}
+static void look_who(void) {
+	struct wlr_screencopy_frame_v1 *f;
+	wl_list_for_each(f, &S.screencopy->frames, link) if (f->resource) takes_pictures(wl_resource_get_client(f->resource));
+	struct capture *c;
+	wl_list_for_each(c, &S.captures, link) takes_pictures(c->client);
+}
+static void capture_destroy(struct wl_listener *li, void *data) {
+	struct capture *c = wl_container_of(li, c, destroy);
+	wl_list_remove(&c->link);
+	wl_list_remove(&c->destroy.link);
+	free(c);
+}
+static void new_capture(struct wl_listener *li, void *data) {
+	struct wlr_ext_image_copy_capture_session_v1 *session = data;
+	struct capture *c = calloc(1, sizeof(*c));
+	c->client = wl_resource_get_client(session->resource);
+	LISTEN(&session->events.destroy, c->destroy, capture_destroy);
+	wl_list_insert(&S.captures, &c->link);
+}
+/* the processes that go on taking pictures; one picture is no watching */
+int soul_watchers(int *pids, int max) {
+	int count = 0;
+	int64_t now = monotonic();
+	look_who();
+	for (int i = 0; i < 16 && count < max; i++)
+		if (now - watchers[i].last <= 3000 && watchers[i].last - watchers[i].since >= 1000) pids[count++] = watchers[i].pid;
+	return count;
+}
+
 /* What the inspector shows; counted always, it costs nothing next to a drawn picture. */
 static struct {
 	long long frames, slow, pixels, ns;     /* since the start; slow: longer than the screen shows one picture */
@@ -228,6 +283,7 @@ static void next_second(time_t now) {
 static void output_commit(struct wl_listener *li, void *data) {
 	struct wlr_output_event_commit *e = data;
 	if (!(e->state->committed & WLR_OUTPUT_STATE_BUFFER)) return;
+	look_who();
 	N.frames++;
 	if (!(e->state->committed & WLR_OUTPUT_STATE_DAMAGE)) { N.pixels += (long long)e->output->width * e->output->height; return; }
 	int count;
@@ -1052,8 +1108,9 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	wlr_data_control_manager_v1_create(S.display);
 	wlr_ext_data_control_manager_v1_create(S.display, 1);
 	wlr_viewporter_create(S.display);
-	wlr_screencopy_manager_v1_create(S.display);
-	wlr_ext_image_copy_capture_manager_v1_create(S.display, 1);
+	S.screencopy = wlr_screencopy_manager_v1_create(S.display);
+	wl_list_init(&S.captures);
+	LISTEN(&wlr_ext_image_copy_capture_manager_v1_create(S.display, 1)->events.new_session, S.new_capture, new_capture);
 	wlr_ext_output_image_capture_source_manager_v1_create(S.display, 1);
 	S.inhibit = wlr_keyboard_shortcuts_inhibit_v1_create(S.display);
 	LISTEN(&S.inhibit->events.new_inhibitor, S.new_inhibitor, new_inhibitor);
