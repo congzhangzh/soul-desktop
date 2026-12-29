@@ -1,7 +1,7 @@
 #!/bin/bash
 # The wheel as a user takes it, in a clean container (test/Containerfile): install, doctor, a desktop with an app, stop.
 # --init: something must clear away the programs that ended, or they count as still there.
-# With the word clicks it runs test/clicks.py instead.
+# With the word clicks it runs test/clicks.py instead; with demo, test/demo.py (in the image soul-demo).
 #   podman run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] soul-test /soul/test/smoke.sh
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
@@ -20,6 +20,13 @@ if command -v uv >/dev/null; then rm -r ~/bin; uv tool install -q --no-index /di
 export PATH=~/bin:$PATH
 
 if [ "${1:-}" = clicks ]; then SOUL_TEST_PASSWORD=soul-test exec python3 /soul/test/clicks.py "$(command -v soul)" /out; fi
+if [ "${1:-}" = demo ]; then
+    echo "PS1='\$ '" > ~/.bashrc
+    mkdir -p ~/.config/foot ~/Documents ~/Music ~/Pictures ~/Projects
+    printf 'bin\nenv\ntmp\n' > ~/.hidden
+    printf '[main]\nfont=monospace:pixelsize=15\ninitial-window-size-chars=84x24\npad=10x8\n' > ~/.config/foot/foot.ini
+    exec python3 /soul/test/demo.py "$(command -v soul)" /out
+fi
 check "doctor finds everything" soul doctor
 soul headless > ~/soul.log 2>&1 &
 check "Soul is up" within "windows | grep -q '^\['"

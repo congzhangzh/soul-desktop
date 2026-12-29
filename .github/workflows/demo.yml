@@ -1,0 +1,60 @@
+# After a green test run on main: films the README's demo from the wheel that run built, in the clean Debian.
+# A workflow of its own, so it never holds a test or a release. The film is an artifact of this run, and the only file
+# of the branch "demo", always one commit: the README shows it from there, and main stays small.
+name: demo
+
+on:
+  workflow_run:
+    workflows: [test]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+permissions:
+  actions: read           # the wheel of the test run
+  contents: write         # the branch "demo"
+
+jobs:
+  demo:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: wheel
+          path: dist/wheel/
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: The clean Debian, with two more apps
+        run: |
+          docker build -q -t soul-test -f test/Containerfile test
+          docker build -q -t soul-demo -f test/demo.Containerfile test
+      - name: Film Soul
+        run: |
+          mkdir -p film
+          docker run --rm --init --network none --hostname soul -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" \
+            -v "$PWD/film:/out" soul-demo /soul/test/smoke.sh demo
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: demo
+          path: film/
+      - name: Show it in the README
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          mkdir branch && cp film/demo.webp branch/ && cd branch
+          git init -q -b demo
+          git add demo.webp
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "The demo of $COMMIT"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" demo

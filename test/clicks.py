@@ -1,79 +1,15 @@
 """Every button of Soul, clicked as a person does: Soul in a window of an invisible outer Soul.
   python3 test/clicks.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
-import atexit
 import glob
-import json
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import time
 
-SOUL, SHOTS = sys.argv[1], (sys.argv + [None])[2]
-RUN = os.environ["XDG_RUNTIME_DIR"]
+from hands import GREY, RUN, Soul, bar_buttons, bar_menu, circle, circle_menu, dots, pick, rows, tiles, wait
+
 failed = []
-
-
-class Soul:
-    def __init__(self, name, mode, outer=None):
-        self.state = f"{RUN}/soul-{name}"
-        env = os.environ | {"SOUL_STATE": self.state}
-        if outer:
-            env |= {"WAYLAND_DISPLAY": outer.display(), "SOUL_SIZE": "1000x600"}
-        self.log = f"{RUN}/clicks-{name}.log"
-        with open(self.log, "wb") as log:
-            self.process = subprocess.Popen([SOUL, mode], env=env, stdout=log, stderr=log)
-        atexit.register(self.end)
-        wait(lambda: self.ask("windows") is not None, 15)
-
-    def end(self):
-        if self.process.poll() is None:
-            self.ask("quit")
-            self.process.wait(5)
-
-    def display(self):
-        with open(f"{self.state}/display", encoding="utf-8") as f:
-            return f.read()
-
-    def ask(self, do, **what):
-        with socket.socket(socket.AF_UNIX) as door:
-            door.connect(f"{self.state}/control.sock")
-            door.sendall(json.dumps({"do": do, **what}).encode() + b"\n")
-            answer = json.loads(door.makefile(encoding="utf-8").readline())
-        if "error" in answer:
-            raise RuntimeError(answer["error"])
-        return answer["ok"]
-
-    def click(self, x, y, times=1):
-        for _ in range(times):
-            self.ask("click", x=x, y=y)
-        time.sleep(0.4)
-
-    def picture(self):
-        """pixel(x, y) -> (r, g, b), width, height"""
-        env = os.environ | {"WAYLAND_DISPLAY": self.display()}
-        ppm = subprocess.run(["grim", "-t", "ppm", "-"], env=env, capture_output=True, check=True).stdout
-        width, height = (int(n) for n in ppm[:40].split()[1:3])
-        data = ppm[len(ppm) - 3 * width * height:]
-        return (lambda x, y: tuple(data[3 * (y * width + x):][:3])), width, height
-
-    def shot(self, name):
-        if SHOTS:
-            env = os.environ | {"WAYLAND_DISPLAY": self.display()}
-            subprocess.run(["grim", f"{SHOTS}/{name}.png"], env=env, check=True)
-
-
-def wait(ready, seconds=5):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        try:
-            if ready():
-                return True
-        except (OSError, RuntimeError, ValueError, IndexError):
-            pass
-        time.sleep(0.05)
-    return False
 
 
 def check(what, ready, seconds=5):
@@ -81,85 +17,6 @@ def check(what, ready, seconds=5):
     print("PASS" if good else "FAIL", what, flush=True)
     if not good:
         failed.append(what)
-
-
-def runs(values):
-    """[(value, first, last)] of equal neighbours"""
-    found = []
-    for i, value in enumerate(values):
-        if found and found[-1][0] == value:
-            found[-1][2] = i
-        else:
-            found.append([value, i, i])
-    return found
-
-
-def bar_buttons(soul):
-    """The middles of the title bar's buttons, left to right: their light left edges mark them."""
-    pixel, width, _ = soul.picture()
-    row = [min(pixel(x, 14)) > 0xD0 for x in range(width)]
-    edges = [first for light, first, last in runs(row) if light and last - first < 4 and first > width - 200]
-    return [(x + 14, 14) for x in edges]
-
-
-def circle(soul):
-    x, y, w, h = soul.ask("usable")
-    return x + w - 14 - 22, y + 52 + 22
-
-
-GREY, DARK = (0xB4, 0xB4, 0xBC), (0x1F, 0x1F, 0x24)      # a menu, and its heading or the row under the pointer
-
-
-def rows(soul, x, number):
-    """(x, y) of each of the menu's rows, found by its colours in the column x, where no words are."""
-    pixel, _, height = soul.picture()
-    top = soul.ask("usable")[1]
-    inside = [y for y in range(top, height) if pixel(x, y) == GREY]
-    if not inside:
-        return []
-    first, last = inside[0], inside[-1]
-    while DARK in (pixel(x, first - 1), pixel(x, first - 2)):       # a line may be between them
-        first -= 1
-    return [(x - 20, first + int((last + 1 - first) * (n + 0.5) / number)) for n in range(number)]
-
-
-def circle_menu(soul, number, by_key=False):
-    """Open the circle's menu; its rows without the heading, or [] when it is not there."""
-    if by_key:
-        soul.ask("circle")
-        time.sleep(0.4)
-    else:
-        soul.click(*circle(soul))
-    time.sleep(0.3)
-    return rows(soul, circle(soul)[0] + 22 - 6, number + 1)[1:]
-
-
-def bar_menu(soul, which, number):
-    """Open a menu of the bar at the top (0 Soul, 1 the app); its rows."""
-    pixel, width, _ = soul.picture()
-    bottom = soul.ask("usable")[1]
-    words = [x for x in range(width) if any(max(pixel(x, y)) < 0x60 for y in range(bottom - 24, bottom - 4))]
-    starts = [x for before, x in zip([-99, *words], words, strict=False) if x - before > 14]
-    soul.click(starts[which] + 8, bottom - 14)
-    time.sleep(0.4)
-    return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number)]      # the left margin has no words
-
-
-def tiles(soul):
-    """[(x, y, has a dot)] of the dock's tiles: a light left border from top to bottom."""
-    pixel, width, height = soul.picture()
-    light = [pixel(x, height - 60) == pixel(x, height - 5) == (0xDC, 0xDC, 0xE2) for x in range(width)]
-    edges = [first for on, first, last in runs(light) if on and last - first < 4]
-    return [(x + 32, height - 32, pixel(x + 32, height - 6) == DARK) for x in edges]
-
-
-def dots(soul):
-    return [t for t in tiles(soul) if t[2]]
-
-
-def pick(soul, menu, number):
-    if menu:
-        soul.click(*menu[number])
 
 
 outer = Soul("clicks-outer", "headless")
