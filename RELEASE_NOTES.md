@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261229.6
 
 - Several monitors over RDP: each monitor of the viewer is a screen of its own in Soul, where the viewer has it. Before, all
   of them together were one wide screen. With rdp-kit-server; the extra screens go when the viewer leaves.
