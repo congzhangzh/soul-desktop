@@ -27,6 +27,11 @@ window {{ background: transparent; }}
 .menu button {{ background: none; border: none; border-radius: 0; box-shadow: none; padding: 7px 10px; min-height: 0; }}
 .menu button:hover, .menu button:focus {{ background: #1f1f24; outline: none; }}
 .menu button:hover label, .menu button:focus label {{ color: #ffffff; }}
+.menu .choice {{ padding-left: 10px; padding-right: 22px; }}
+.menu .choice button {{ padding: 7px 0; min-width: 34px; }}
+.menu .choice button.now {{ background: #7c7c86; }}
+.menu .choice button.now label {{ color: #ffffff; }}
+.menu.tight button, .menu.tight .choice button, .menu.tight .head {{ padding-top: 2px; padding-bottom: 2px; }}
 .menu separator {{ background: #7c7c86; min-height: 1px; }}
 """
 E = Layer.Edge
@@ -104,7 +109,8 @@ class Circle:
         if self.menu:       # a double click: one menu is enough, a second would stay for good
             return self.close()
         self.menu = overlay(self.app, (E.TOP, E.BOTTOM, E.LEFT, E.RIGHT))
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["menu"])
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                      css_classes=["menu", "tight"] if self.room[1] < 420 else ["menu"])     # a low window
         if self.right > self.room[0] / 2:       # the circle is on the left: open to the right
             box.props.halign, box.props.margin_start = Gtk.Align.START, self.room[0] - self.right - SIZE
         else:
@@ -121,6 +127,22 @@ class Circle:
 
         def head(words):
             box.append(text(words, css_classes=["head"]))
+
+        def choice(words, key, options):
+            """A row of small buttons; the menu stays open, to try them."""
+            row, buttons = Gtk.Box(css_classes=["choice"]), {}
+            row.append(Gtk.Label(label=words, xalign=0, hexpand=True))
+
+            def show(now):
+                for value, button in buttons.items():
+                    button.set_css_classes(["now"] if value == now[key] else [])
+
+            for value, sign in options:
+                buttons[value] = button = Gtk.Button(label=sign, tooltip_text=value.capitalize())
+                button.connect("clicked", lambda _, value=value: show(ask("dock", **{key: value})))
+                row.append(button)
+            show(ask("dock"))
+            box.append(row)
 
         host = ask("host")
         head("Soul")
@@ -142,6 +164,8 @@ class Circle:
         box.append(hide)
         item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
         item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
+        choice("Dock icons", "size", (("small", "S"), ("medium", "M"), ("large", "L")))
+        choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
         # Below the circle when that is high on the screen, else above it; always all of it on the screen.
         wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
         tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural

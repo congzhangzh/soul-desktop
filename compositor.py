@@ -16,6 +16,7 @@ import monitors
 from bridge import bridge
 
 HOME = os.environ["SOUL_HOME"]
+DOCK = os.path.expanduser("~/.config/soul/dock.json")       # {"size": "small", "side": "left"}, from the circle's menu
 MINE = os.path.expanduser("~/.config/soul/rules.py")        # your own rules win; they start from Soul's, as soul_rules
 
 
@@ -258,6 +259,30 @@ class Soul:
             core.soul_outline(*(self.box(win) if seen else (0, 0, 0, 0)))
         return {"x": at[0], "y": at[1], "window": win.id if win else 0, "part": part.value.decode(),
                 "box": self.box(win) if win else None}
+
+    # -- the dock: its size and its side; dock.py follows the file --
+    def dock(self, size="", side=""):
+        """What is chosen, after a new choice if there is one."""
+        wish = {"size": "medium", "side": "bottom"}
+        may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right")}
+        try:
+            with open(DOCK, encoding="utf-8") as f:
+                wish |= {k: v for k, v in json.load(f).items() if v in may.get(k, ())}
+        except FileNotFoundError:
+            pass
+        except (ValueError, AttributeError, TypeError) as e:       # a broken file must not take the desktop down
+            print(f"{DOCK}: {e}", flush=True)
+        for key, new in (("size", size), ("side", side)):
+            if new and new not in may[key]:
+                raise ValueError(f"the dock's {key} is one of {', '.join(may[key])}")
+            wish[key] = new or wish[key]
+        if size or side:
+            os.makedirs(os.path.dirname(DOCK), exist_ok=True)
+            with open(f"{DOCK}.new", "w", encoding="utf-8") as f:
+                json.dump(wish, f)
+            os.replace(f"{DOCK}.new", DOCK)
+        self.publish("dock", json.dumps(wish))
+        return wish
 
     # -- what Soul's menu does --
     def lock(self):
@@ -518,7 +543,7 @@ class Soul:
         self.task(run())
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
-    def ask(self, do, id=None, x=0, y=0, command="", name="", place=""):
+    def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side=""):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -537,6 +562,8 @@ class Soul:
                 main = monitors.places(wish, {n: box[2:] for n, _, box in found})[0]
                 return [{"name": n, "model": model, "box": box, "main": n == main,
                          "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
+            case "dock":
+                return self.dock(size, side)
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":
@@ -694,6 +721,7 @@ async def main():
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
     soul.publish("code", saved)
+    soul.dock()
     soul.watch()
     soul.task(soul.keep("dock"))
     soul.task(soul.keep("circle"))

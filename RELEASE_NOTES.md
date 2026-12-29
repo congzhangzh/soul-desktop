@@ -1,5 +1,10 @@
 # Release notes
 
+## Next
+
+- The circle's menu sets the dock: small, medium or large icons, and at the left, the bottom or the right. One click, and
+  it is kept. Tiles that would not fit on that side get smaller.
+
 ## 20261229.3
 
 - A red sign in the menu bar while a program records or shares the screen, with the program's name; over a full screen app

@@ -1,4 +1,4 @@
-"""Soul's dock at the bottom: square tiles after Window Maker, dots after macOS."""
+"""Soul's dock, at the bottom or at a side: square tiles after Window Maker, dots after macOS."""
 import json
 import os
 
@@ -15,27 +15,28 @@ import menubar  # noqa: E402
 from apps import app_icon, app_id, app_name  # noqa: E402
 from door import ask  # noqa: E402
 
-TILE = 64
-CSS = f"""
-window.desk {{ background: linear-gradient(160deg, #4b5678, #23273a); }}
-window.dock {{ background: transparent; }}
-.tile {{
-  min-width: {TILE - 4}px; min-height: {TILE - 4}px; padding: 0; margin: 0;
+SIZES = {"small": 48, "medium": 64, "large": 84}
+CSS = """
+window.desk { background: linear-gradient(160deg, #4b5678, #23273a); }
+window.dock { background: transparent; }
+.tile {
+  padding: 0; margin: 0;
   border-radius: 0; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   background: linear-gradient(135deg, #b9b9c2, #85858f); color: #1f1f24; box-shadow: none;
-}}
-button.tile:hover {{ background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }}
-button.tile:active {{ border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }}
-.dot {{ background: #1f1f24; min-width: 6px; min-height: 6px; border-radius: 3px; margin-bottom: 1px; }}
-.line {{ background: #dcdce2; min-width: 2px; margin: 8px 9px; }}
-.bar {{ background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }}
-.bar .name {{ font-weight: 700; }}
-.bar button {{
+}
+button.tile:hover { background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }
+button.tile:active { border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }
+.dot { background: #1f1f24; min-width: 6px; min-height: 6px; border-radius: 3px; margin-bottom: 1px; }
+.line { background: #dcdce2; min-width: 2px; min-height: 2px; margin: 8px 9px; }
+.line.across { margin: 9px 8px; }
+.bar { background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }
+.bar .name { font-weight: 700; }
+.bar button {
   min-width: 26px; min-height: 22px; padding: 0; margin: 0; border-radius: 0; box-shadow: none;
   border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   background: linear-gradient(135deg, #b9b9c2, #85858f); color: #1f1f24;
-}}
-.bar button:hover {{ background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }}
+}
+.bar button:hover { background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }
 """
 
 
@@ -103,7 +104,7 @@ def title_bar(app):
 def tile(icon, tip):
     """A square with an icon, and room for the dot that says "it runs"."""
     dot = Gtk.Box(css_classes=["dot"], halign=Gtk.Align.CENTER, valign=Gtk.Align.END, visible=False, can_target=False)
-    face = Gtk.Overlay(child=Gtk.Image(gicon=icon, pixel_size=44))
+    face = Gtk.Overlay(child=Gtk.Image(gicon=icon))
     face.add_overlay(dot)
     button = Gtk.Button(child=face, css_classes=["tile"], tooltip_text=tip)
     button.dot = dot
@@ -113,6 +114,7 @@ def tile(icon, tip):
 def windows_sign():
     """Two windows, one before the other: the overview."""
     def draw(_, c, w, h):
+        c.scale(w / 40, h / 36)
         for x, y, shade in ((2, 2, 0.45), (12, 14, 0.12)):
             c.set_source_rgb(shade, shade, shade + 0.03)
             c.rectangle(x, y, 26, 20)
@@ -121,7 +123,7 @@ def windows_sign():
             c.rectangle(x + 2, y + 6, 22, 12)
             c.fill()
 
-    area = Gtk.DrawingArea(content_width=40, content_height=36, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    area = Gtk.DrawingArea(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
     area.set_draw_func(draw)
     return area
 
@@ -135,10 +137,13 @@ def on_button(widget, number, what):
 class Dock(Gtk.Box):
     """Your apps, each with a dot while it runs; after a line, the windows of the apps that have no place here."""
 
-    def __init__(self):
-        super().__init__(halign=Gtk.Align.CENTER)
+    def __init__(self, win):
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        self.win, self.css, self.now = win, Gtk.CssProvider(), None
+        Gtk.StyleContext.add_provider_for_display(win.get_display(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         self.apps, self.others = {}, {}
-        all_windows = Gtk.Button(child=windows_sign(), css_classes=["tile"], tooltip_text="All windows (Super)")
+        self.sign = windows_sign()
+        all_windows = Gtk.Button(child=self.sign, css_classes=["tile"], tooltip_text="All windows (Super)")
         all_windows.connect("clicked", lambda _: ask("overview"))
         self.append(all_windows)
         # The same favourites as in GNOME, so there is nothing to set up.
@@ -158,7 +163,30 @@ class Dock(Gtk.Box):
         self.state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/windows")
         self.watch = self.state.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
         self.watch.connect("changed", self.follow)
+        self.wish = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/dock")
+        self.wish_watch = self.wish.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+        self.wish_watch.connect("changed", self.arrange)
         self.follow()
+
+    def arrange(self, *_):
+        """The side and the size you chose; smaller when the tiles would not fit on that side."""
+        wish = json.loads(self.wish.load_contents()[1])
+        side, (_, _, *room) = wish["side"], ask("usable")
+        upright = side != "bottom"
+        tile = max(32, min(SIZES[wish["size"]], (room[upright] - 30) // (1 + len(self.apps) + len(self.others))))
+        if (side, tile) == self.now:
+            return
+        self.now = side, tile
+        E = Layer.Edge
+        for edge, on in ((E.LEFT, side != "right"), (E.RIGHT, side != "left"), (E.BOTTOM, True), (E.TOP, upright)):
+            Layer.set_anchor(self.win, edge, on)        # a whole edge, or no space is kept
+        self.set_orientation(Gtk.Orientation.VERTICAL if upright else Gtk.Orientation.HORIZONTAL)
+        self.line.set_css_classes(["line", "across"] if upright else ["line"])
+        self.sign.set_content_width(tile * 40 // 64)
+        self.sign.set_content_height(tile * 36 // 64)
+        self.css.load_from_string(f".tile {{ min-width: {tile - 4}px; min-height: {tile - 4}px; }}"
+                                  f".tile image {{ -gtk-icon-size: {tile * 44 // 64}px; }}")
+        self.win.set_default_size(1, 1)         # or it stays as thick as it was
 
     def follow(self, *_):
         windows = json.loads(self.state.load_contents()[1]) if self.state.query_exists() else []
@@ -179,6 +207,7 @@ class Dock(Gtk.Box):
                 self.append(button)
             self.others[number][0].set_tooltip_text(w["title"] or app_name(w["app"]))
         self.line.set_visible(bool(others))
+        self.arrange()
 
     def launch(self, info):
         info.launch([], self.get_display().get_app_launch_context())
@@ -197,7 +226,8 @@ class Dock(Gtk.Box):
     def choices(self, button, info):
         rows = [(w["title"] or w["app"], "focus", {"id": w["id"]}) for w in reversed(self.windows(info))]
         pop = menubar.popover([*rows, ("New window", self.launch, {"info": info})])
-        pop.set_position(Gtk.PositionType.TOP)
+        pop.set_position({"left": Gtk.PositionType.RIGHT, "right": Gtk.PositionType.LEFT}.get(
+            self.now[0], Gtk.PositionType.TOP))
         pop.set_parent(button)
         pop.connect("closed", lambda pop: GLib.idle_add(pop.unparent))
         pop.popup()
@@ -244,9 +274,9 @@ def activate(app):
     desk.connect("map", lambda w: w.get_surface().set_input_region(cairo.Region()))
     desk.present()
 
-    dock = layer_window(app, "dock", Layer.Layer.TOP, (E.LEFT, E.RIGHT, E.BOTTOM))   # a whole edge, or no space is kept
+    dock = layer_window(app, "dock", Layer.Layer.TOP, ())
     Layer.auto_exclusive_zone_enable(dock)
-    dock.set_child(Dock())
+    dock.set_child(Dock(dock))
     only_tiles(dock)
     dock.present()
 
