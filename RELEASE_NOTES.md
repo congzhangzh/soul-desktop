@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261229.7
 
 - A program that asks for full screen on one certain monitor gets that one, also when it asks before its window is open.
 
