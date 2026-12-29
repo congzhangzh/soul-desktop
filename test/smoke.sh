@@ -71,6 +71,13 @@ screens() { soul in desktop ask '{"do":"monitors"}' | grep -o HEADLESS | wc -l; 
 check "Soul is up as a remote desktop" within "[ \$(screens) = 1 ]"
 check "one more screen for the viewer" sh -c 'python3 /soul/test/viewer.py create_output'
 check "there are two" within "[ \$(screens) = 2 ]"
+box() { soul in desktop ask '{"do":"windows"}' | grep -o '"box": [^]]*]'; }
+for how in start later; do      # a program that wants full screen on the second one
+  soul in desktop ask "{\"do\":\"launch\",\"command\":\"python3 /soul/test/fullscreen.py HEADLESS-2 $how\"}" > /dev/null
+  check "full screen on the second one ($how)" within "[ '$(printf '"box": [1280, 0, 1280, 720]')' = \"\$(box)\" ]"
+  pkill -f test/fullscreen.py
+  check "that window is gone ($how)" within "[ -z \"\$(box)\" ]"
+done
 check "the second one goes" sh -c 'python3 /soul/test/viewer.py output HEADLESS-2 unplug'
 check "Soul goes on with one" within "[ \$(screens) = 1 ]"
 check "the last one stays" sh -c '! python3 /soul/test/viewer.py output HEADLESS-1 unplug'

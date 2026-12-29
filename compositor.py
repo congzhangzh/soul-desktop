@@ -443,8 +443,8 @@ class Soul:
     def on_maximize(self, wid, on, *_):
         self.set_mode(self.windows[wid], "maximized" if on else "normal")
 
-    def on_fullscreen(self, wid, on, *_):
-        self.set_mode(self.windows[wid], "fullscreen" if on else "normal")
+    def on_fullscreen(self, wid, on, named, x, y, *_):
+        self.set_mode(self.windows[wid], "fullscreen" if on else "normal", (x, y) if on and named else None)
 
     def on_minimize(self, wid, *_):
         self.minimize(self.windows[wid])
@@ -511,8 +511,9 @@ class Soul:
     def fullscreen(self, win):
         self.set_mode(win, "normal" if win.mode == "fullscreen" else "fullscreen")
 
-    def set_mode(self, win, mode):
-        if mode == win.mode:
+    def set_mode(self, win, mode, middle=None):
+        """middle: of the monitor to fill, when the program named one; else it is the one the window is on."""
+        if mode == win.mode and not middle:
             return
         if win.mode == "normal":
             win.before = self.box(win)
@@ -522,6 +523,9 @@ class Soul:
         if mode == "normal":
             self.move(win, *win.before[:2])
             core.soul_size(win.id, *win.before[2:])
+        if middle:
+            _, _, w, h = self.box(win)
+            self.move(win, middle[0] - w // 2, middle[1] - h // 2)
         self.fill(win)
 
     def monitor(self, win):

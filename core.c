@@ -480,10 +480,19 @@ static void new_layer(struct wl_listener *li, void *data) {
 }
 
 /* ---- windows ---- */
+/* The program may name a monitor: its middle goes along. */
+static void wants_fullscreen(struct window *w) {
+	struct wlr_box box = {0};
+	if (w->top->requested.fullscreen_output)
+		wlr_output_layout_get_box(S.layout, w->top->requested.fullscreen_output, &box);
+	S.cb("fullscreen", w->id, w->top->requested.fullscreen, !wlr_box_empty(&box),
+		box.x + box.width / 2, box.y + box.height / 2, NULL);
+}
 static void win_map(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, map);
 	S.cb("title", w->id, 0, 0, 0, 0, w->top->title);
 	S.cb("map", w->id, w->top->base->geometry.width, w->top->base->geometry.height, 0, 0, w->top->app_id);
+	if (w->top->requested.fullscreen) wants_fullscreen(w);          /* asked before it was open */
 }
 static void win_unmap(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, unmap);
@@ -518,7 +527,7 @@ static void win_minimize(struct wl_listener *li, void *data) {
 static void win_fullscreen(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, fullscreened);
 	if (!w->top->base->initialized) return;
-	S.cb("fullscreen", w->id, w->top->requested.fullscreen, 0, 0, 0, NULL);
+	if (w->top->base->surface->mapped) wants_fullscreen(w);
 	wlr_xdg_surface_schedule_configure(w->top->base);
 }
 static void win_title(struct wl_listener *li, void *data) {

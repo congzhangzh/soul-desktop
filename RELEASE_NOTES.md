@@ -1,5 +1,9 @@
 # Release notes
 
+## Next
+
+- A program that asks for full screen on one certain monitor gets that one, also when it asks before its window is open.
+
 ## 20261229.6
 
 - Several monitors over RDP: each monitor of the viewer is a screen of its own in Soul, where the viewer has it. Before, all
