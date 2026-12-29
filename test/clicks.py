@@ -55,7 +55,7 @@ if len(buttons) == 4:
     time.sleep(0.5)
     check("full screen hides the title bar", lambda: inner.ask("usable")[1] < 30)
     inner.shot("full-screen")
-    controls = circle_menu(inner, 11)
+    controls = circle_menu(inner, 12)
     inner.shot("menu-full-screen")
     pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
@@ -105,7 +105,7 @@ for number, what, now in ((1, "maximize", "maximized"), (1, "back to normal", "n
     pick(inner, choices, number)
     check(f"the menu bar, for the app: {what}", lambda now=now: app()["mode"] == now)
 time.sleep(0.5)
-pick(inner, circle_menu(inner, 12), 0)
+pick(inner, circle_menu(inner, 13), 0)
 check("the circle leaves the app's full screen", lambda: app()["mode"] == "normal")
 time.sleep(0.5)
 inner.ask("terminal")
@@ -161,7 +161,7 @@ check("a click beside the pictures closes it", lambda: not state()["overview"] a
 outer.ask("key", x=125)
 check("without the grab, the desktop outside takes Super", lambda: state(outer)["overview"] and not state()["overview"])
 outer.ask("key", x=1)
-pick(inner, circle_menu(inner, 11), 3)
+pick(inner, circle_menu(inner, 12), 3)
 check("the circle takes all keys", lambda: state()["grab"])
 outer.ask("key", x=125)
 check("then Super comes to Soul", lambda: state()["overview"] and not state(outer)["overview"])
@@ -171,7 +171,7 @@ inner.ask("grab")
 check("and it gives them back", lambda: not state()["grab"])
 
 # the inspector
-pick(inner, circle_menu(inner, 11), 7)
+pick(inner, circle_menu(inner, 12), 7)
 check("the circle opens the inspector", lambda: state()["inspect"])
 top = inner.ask("usable")[1]
 
@@ -237,7 +237,7 @@ check("and none beside them", lambda: "soul-dock" not in [
     part(x) for x in (20, first_tile - 40, last_tile + 40, 980)])
 
 # the dock's size and side, from the circle: three small buttons in a row, and the menu stays open
-menu = circle_menu(inner, 11)
+menu = circle_menu(inner, 12)
 right = circle(inner)[0]
 
 
@@ -265,7 +265,30 @@ inner.click(300, 500)
 inner.ask("dock", side="right")
 check("at the right too", lambda: inner.ask("usable") == [0, whole[1], whole[2] - 64, whole[3] + 64])
 inner.ask("dock", side="bottom")
-check("and back", lambda: inner.ask("usable") == whole and inner.ask("dock") == {"size": "medium", "side": "bottom"})
+check("and back", lambda: inner.ask("usable") == whole and inner.ask("dock")["side"] == "bottom")
+
+
+def colours():
+    """Of the menu bar, and of the backdrop beside the dock."""
+    pixel, _, height = inner.picture()
+    return pixel(500, inner.ask("usable")[1] - 14), pixel(20, height - 20)
+
+
+before = colours()
+menu = circle_menu(inner, 12)
+choose(11, 2)
+check("the arrow in the circle brings the next theme: DOS",
+      lambda: inner.ask("dock")["theme"] == "dos" and colours() == ((0xAA, 0xAA, 0xAA), (0, 0, 0xAA)))
+inner.shot("theme-dos")
+inner.click(300, 500)
+for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
+                        ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),
+                        ("solaris", (0xAE, 0xB2, 0xC3), (0x4D, 0x70, 0x88))):
+    inner.ask("dock", theme=name)
+    check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back) if bar else colours()[0][2] > 0xA0)
+inner.shot("theme-solaris")
+inner.ask("dock", theme="soul")
+check("and Soul's own theme is back as it was", lambda: colours() == before and inner.ask("usable") == whole)
 
 # the overview's close buttons, on windows of their own; the last one says no, as an app that asks to save first
 there = len(inner.ask("windows"))
@@ -388,7 +411,7 @@ if password:            # only where the user is made for this test: never try p
         pid = f.read()
     save(code.replace("cannot do", "never heard of"))
     check("saved code waits", lambda: "cannot do" in door("nothing"))
-    pick(inner, circle_menu(inner, 11), 8)
+    pick(inner, circle_menu(inner, 12), 8)
     check("the circle loads it", lambda: "never heard of" in door("nothing"))
     check("the windows are the same, in the same process", lambda: windows and inner.ask("state") == own
           and [(w["id"], w["box"]) for w in inner.ask("windows")] == windows and os.path.exists(f"/proc/{pid}"))
@@ -459,7 +482,7 @@ def nested():
 
 def nest(soul):
     before = nested()
-    pick(soul, circle_menu(soul, 11), 5)
+    pick(soul, circle_menu(soul, 12), 5)
     if not wait(lambda: nested() - before, 10):
         return None
     time.sleep(1.5)
@@ -478,18 +501,18 @@ for soul in filter(None, (deepest, deeper, first)):
     time.sleep(0.5)
 check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
 
-pick(inner, circle_menu(inner, 11), 6)
+pick(inner, circle_menu(inner, 12), 6)
 time.sleep(0.4)
 inner.shot("circle-hidden")
-check("the circle can be hidden", lambda: not circle_menu(inner, 11))
-hidden = circle_menu(inner, 11, by_key=True)
-check("and its menu still opens by key", lambda: len(hidden) == 11)
+check("the circle can be hidden", lambda: not circle_menu(inner, 12))
+hidden = circle_menu(inner, 12, by_key=True)
+check("and its menu still opens by key", lambda: len(hidden) == 12)
 pick(inner, hidden, 6)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 time.sleep(0.5)
 inner.click(300, 300)
 time.sleep(0.3)
-check("after a double click no menu stays", lambda: len(circle_menu(inner, 11)) == 11)
+check("after a double click no menu stays", lambda: len(circle_menu(inner, 12)) == 12)
 
 keys("-k Escape")
 check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 8))

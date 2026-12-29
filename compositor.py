@@ -13,6 +13,7 @@ import traceback
 from dataclasses import dataclass
 
 import monitors
+import theme
 from bridge import bridge
 
 HOME = os.environ["SOUL_HOME"]
@@ -135,7 +136,7 @@ class Soul:
     def reload(self):
         """Go on with the code that is saved now. The core stays, and with it every window. Code that does not load
         changes nothing. The dock and the other parts follow by themselves, see follow_code in apps.py."""
-        kept = {name: sys.modules.pop(name, None) for name in ("compositor", "monitors", "bridge")}
+        kept = {name: sys.modules.pop(name, None) for name in ("compositor", "monitors", "bridge", "theme")}
         try:
             built = f"{HOME}/core.c"
             if os.stat(built if os.path.exists(built) else os.environ["SOUL_CORE"]).st_mtime > os.stat(
@@ -260,11 +261,12 @@ class Soul:
         return {"x": at[0], "y": at[1], "window": win.id if win else 0, "part": part.value.decode(),
                 "box": self.box(win) if win else None}
 
-    # -- the dock: its size and its side; dock.py follows the file --
-    def dock(self, size="", side=""):
+    # -- the dock's size and side, and the theme; the parts follow the file --
+    def dock(self, size="", side="", look=""):
         """What is chosen, after a new choice if there is one."""
-        wish = {"size": "medium", "side": "bottom"}
-        may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right")}
+        wish = {"size": "medium", "side": "bottom", "theme": "soul"}
+        may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right"),
+               "theme": tuple(theme.THEMES)}
         try:
             with open(DOCK, encoding="utf-8") as f:
                 wish |= {k: v for k, v in json.load(f).items() if v in may.get(k, ())}
@@ -272,16 +274,18 @@ class Soul:
             pass
         except (ValueError, AttributeError, TypeError) as e:       # a broken file must not take the desktop down
             print(f"{DOCK}: {e}", flush=True)
-        for key, new in (("size", size), ("side", side)):
+        for key, new in (("size", size), ("side", side), ("theme", look)):
             if new and new not in may[key]:
-                raise ValueError(f"the dock's {key} is one of {', '.join(may[key])}")
+                raise ValueError(f"the {key} is one of {', '.join(may[key])}")
             wish[key] = new or wish[key]
-        if size or side:
+        if size or side or look:
             os.makedirs(os.path.dirname(DOCK), exist_ok=True)
             with open(f"{DOCK}.new", "w", encoding="utf-8") as f:
                 json.dump(wish, f)
             os.replace(f"{DOCK}.new", DOCK)
         self.publish("dock", json.dumps(wish))
+        core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"])))
+        self.kick()
         return wish
 
     # -- what Soul's menu does --
@@ -543,7 +547,7 @@ class Soul:
         self.task(run())
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
-    def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side=""):
+    def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme=""):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -563,7 +567,7 @@ class Soul:
                 return [{"name": n, "model": model, "box": box, "main": n == main,
                          "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
             case "dock":
-                return self.dock(size, side)
+                return self.dock(size, side, theme)
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":

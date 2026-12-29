@@ -153,16 +153,20 @@ static struct wlr_surface *win_surface(struct window *w) { return w->x ? w->x->s
 static void bar_rect(struct window *w, int x, int y, int width, int height, const float *color) {
 	wlr_scene_node_set_position(&wlr_scene_rect_create(w->bar, width, height, color)->node, x, y);
 }
+/* the active title bar, the others, the line below, the signs on the active one and on the others, the light edge */
+static float C[6][4] = { { 0.80, 0.80, 0.83, 1 }, { 0.62, 0.62, 0.66, 1 }, { 0.40, 0.40, 0.45, 1 },
+	{ 0.13, 0.13, 0.15, 1 }, { 0.13, 0.13, 0.15, 1 }, { 0.80, 0.80, 0.83, 1 } };
 /* plain, no words in it: Soul's menu bar says which window is the active one */
 static void bar_draw(struct window *w) {
 	if (!w->bar) return;
-	static const float active[] = { 0.80, 0.80, 0.83, 1 }, other[] = { 0.62, 0.62, 0.66, 1 };
-	static const float line[] = { 0.40, 0.40, 0.45, 1 }, ink[] = { 0.13, 0.13, 0.15, 1 };
+	bool active = S.focused == w;
+	const float *ink = C[active ? 3 : 4];
 	struct wlr_scene_node *n, *next;
 	wl_list_for_each_safe(n, next, &w->bar->children, link) wlr_scene_node_destroy(n);
 	int right = w->x->width, middle = BAR / 2;
-	bar_rect(w, 0, 0, right, BAR, S.focused == w ? active : other);
-	bar_rect(w, 0, BAR - 1, right, 1, line);
+	bar_rect(w, 0, 0, right, BAR, C[active ? 0 : 1]);
+	if (active) bar_rect(w, 0, 0, right, 1, C[5]);
+	bar_rect(w, 0, BAR - 1, right, 1, C[2]);
 	for (int i = 0; i < 10; i++) {          /* close */
 		bar_rect(w, right - 22 + i, middle - 5 + i, 2, 1, ink);
 		bar_rect(w, right - 13 - i, middle - 5 + i, 2, 1, ink);
@@ -1060,7 +1064,7 @@ void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cro
 	wlr_scene_node_set_enabled(&w->tree->node, true);       /* a minimized one too; its layer is hidden now */
 	wlr_scene_node_for_each_buffer(&w->tree->node, thumb_part, &t);
 	wlr_scene_node_set_enabled(&w->tree->node, shown);
-	static const float face[] = { 0.80, 0.80, 0.83, 1 }, line[] = { 0.40, 0.40, 0.45, 1 }, ink[] = { 0.13, 0.13, 0.15, 1 };
+	const float *face = C[0], *line = C[2], *ink = C[3];
 	int left = width - cross, middle = cross / 2;
 	thumb_rect(&t, left - 1, 0, cross + 1, cross + 1, line);
 	thumb_rect(&t, left, 0, cross, cross, face);
@@ -1329,6 +1333,11 @@ void soul_outline(int x, int y, int width, int height) {
 	int sides[4][4] = { { 0, 0, width, 2 }, { 0, height - 2, width, 2 }, { 0, 0, 2, height }, { width - 2, 0, 2, height } };
 	for (int i = 0; i < 4; i++) wlr_scene_node_set_position(
 		&wlr_scene_rect_create(tree, sides[i][2], sides[i][3], color)->node, x + sides[i][0], y + sides[i][1]);
+}
+void soul_colours(const int *rgb) {
+	for (int i = 0; i < 6; i++) for (int k = 0; k < 3; k++) C[i][k] = (rgb[i] >> (16 - 8 * k) & 255) / 255.0f;
+	struct window *w;
+	wl_list_for_each(w, &S.windows, link) bar_draw(w);
 }
 int soul_keysym(const char *name) { return xkb_keysym_from_name(name, XKB_KEYSYM_NO_FLAGS); }
 void soul_stop(void) {

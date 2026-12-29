@@ -8,12 +8,13 @@ import gi
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
+from gi.repository import Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
 
 import apps  # noqa: E402
 import menubar  # noqa: E402
 from apps import app_icon, app_id, app_name  # noqa: E402
 from door import ask  # noqa: E402
+from theme import wear  # noqa: E402
 
 SIZES = {"small": 48, "medium": 64, "large": 84}
 CSS = """
@@ -138,7 +139,7 @@ class Dock(Gtk.Box):
     """Your apps, each with a dot while it runs; after a line, the windows of the apps that have no place here."""
 
     def __init__(self, win):
-        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, css_classes=["front"])
         self.win, self.css, self.now = win, Gtk.CssProvider(), None
         Gtk.StyleContext.add_provider_for_display(win.get_display(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         self.apps, self.others = {}, {}
@@ -262,10 +263,7 @@ def favourites():
 
 
 def activate(app):
-    css = Gtk.CssProvider()
-    css.load_from_string(CSS + menubar.CSS)
-    Gtk.StyleContext.add_provider_for_display(
-        Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    wear(CSS + menubar.CSS)
     E = Layer.Edge
 
     desk = layer_window(app, "desk", Layer.Layer.BACKGROUND, (E.TOP, E.BOTTOM, E.LEFT, E.RIGHT))

@@ -11,6 +11,7 @@ from gi.repository import Gdk, Gio, Gtk, Gtk4LayerShell as Layer, Pango  # noqa:
 
 from apps import follow_code, new_version_waits  # noqa: E402
 from door import ask  # noqa: E402
+from theme import THEMES, wear  # noqa: E402
 
 SIZE, WIDTH, GAP, TOP = 44, 230, 14, 52      # TOP: under a maximized window's own buttons, not on them
 CSS = f"""
@@ -110,7 +111,7 @@ class Circle:
             return self.close()
         self.menu = overlay(self.app, (E.TOP, E.BOTTOM, E.LEFT, E.RIGHT))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
-                      css_classes=["menu", "tight"] if self.room[1] < 420 else ["menu"])     # a low window
+                      css_classes=["menu", "tight"] if self.room[1] < 450 else ["menu"])     # a low window
         if self.right > self.room[0] / 2:       # the circle is on the left: open to the right
             box.props.halign, box.props.margin_start = Gtk.Align.START, self.room[0] - self.right - SIZE
         else:
@@ -118,7 +119,7 @@ class Circle:
         box.set_size_request(WIDTH, -1)
 
         def text(words, **more):
-            return Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, **more)
+            return Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=30, **more)
 
         def item(words, do, **what):
             button = Gtk.Button(child=text(words))
@@ -144,6 +145,25 @@ class Circle:
             show(ask("dock"))
             box.append(row)
 
+        def themes():
+            """One after the other, with an arrow to each side; the menu stays open, to look at them."""
+            row, every = Gtk.Box(css_classes=["choice"]), list(THEMES)
+            name = Gtk.Label(hexpand=True)
+
+            def go(step):
+                now = ask("dock")["theme"]
+                now = every[(every.index(now) + step) % len(every)]
+                name.set_label(THEMES[ask("dock", theme=now)["theme"]]["name"])
+
+            back = Gtk.Button(label="◂", tooltip_text="Theme before")
+            on = Gtk.Button(label="▸", tooltip_text="Next theme")
+            back.connect("clicked", lambda _: go(-1))
+            on.connect("clicked", lambda _: go(1))
+            go(0)
+            for part in (Gtk.Label(label="Theme"), back, name, on):
+                row.append(part)
+            box.append(row)
+
         host = ask("host")
         head("Soul")
         app = next((w for w in ask("windows") if w["focused"] and w["mode"] == "fullscreen"), None)
@@ -166,6 +186,7 @@ class Circle:
         item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
         choice("Dock icons", "size", (("small", "S"), ("medium", "M"), ("large", "L")))
         choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
+        themes()
         # Below the circle when that is high on the screen, else above it; always all of it on the screen.
         wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
         tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
@@ -185,9 +206,7 @@ class Circle:
 
 
 def activate(app):
-    css = Gtk.CssProvider()
-    css.load_from_string(CSS)
-    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    wear(CSS)
     app.circle = Circle(app)
     follow_code(app, __file__)
 

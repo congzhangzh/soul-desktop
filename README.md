@@ -66,6 +66,7 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - An inspector (`Super+I`, or in the circle's menu): how many pictures Soul draws, how long each takes, which window asks
   for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
 - The dock's icons are small, medium or large, and it is at the left, the bottom or the right: in the circle's menu.
+- Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
 - A red sign in the bar while a program records or shares the screen, with its name; over a full screen app only a red dot.
   An RDP server counts too.
 - `Super+Return` opens a terminal.

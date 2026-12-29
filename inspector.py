@@ -11,10 +11,11 @@ import gi
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
+from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
 
 from apps import app_name, follow_code  # noqa: E402
 from door import ask  # noqa: E402
+from theme import wear  # noqa: E402
 
 CSS = """
 window { background: #1f1f24; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }
@@ -90,7 +91,7 @@ def verdict(now, percent):
 
 class Inspector:
     def __init__(self, app):
-        self.win = Gtk.Window(application=app)
+        self.win = Gtk.Window(application=app, css_classes=["inspector"])
         Layer.init_for_window(self.win)
         Layer.set_namespace(self.win, "soul-inspector")
         Layer.set_layer(self.win, Layer.Layer.OVERLAY)
@@ -188,9 +189,7 @@ class Inspector:
 
 
 def activate(app):
-    css = Gtk.CssProvider()
-    css.load_from_string(CSS)
-    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    wear(CSS)
     app.inspector = Inspector(app)
     follow_code(app, __file__)
 

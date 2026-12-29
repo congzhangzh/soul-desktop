@@ -13,6 +13,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango  #
 
 from apps import app_icon, app_id, app_name, follow_code  # noqa: E402
 from door import ask  # noqa: E402
+from theme import wear  # noqa: E402
 
 WIDTH, SECONDS, KEPT, BANNERS = 340, 5, 50, 3
 BESIDE = 72             # the banners stand left of the circle, not on it
@@ -261,9 +262,7 @@ class Messages:
 
 
 def activate(app):
-    css = Gtk.CssProvider()
-    css.load_from_string(CSS)
-    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    wear(CSS)
     app.hold()
     app.messages = Messages(app)
     follow_code(app, __file__)

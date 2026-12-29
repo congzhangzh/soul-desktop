@@ -1,5 +1,11 @@
 # Release notes
 
+## Next
+
+- Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris after its CDE desktop. Two
+  arrows go through them; it changes at once and is kept. Only colours, edges and fonts, nothing copied. Apps that draw
+  their own windows keep their look. A theme is a few lines in `theme.py`.
+
 ## 20261229.4
 
 - The circle's menu sets the dock: small, medium or large icons, and at the left, the bottom or the right. One click, and

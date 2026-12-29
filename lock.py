@@ -59,7 +59,9 @@ def right(password):
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
+from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
+
+from theme import wear  # noqa: E402
 
 CSS = """
 window { background: linear-gradient(160deg, #2b3145, #14161f); }
@@ -74,9 +76,7 @@ entry { border-radius: 0; min-width: 240px; min-height: 34px; background: #b4b4b
 
 
 def activate(app):
-    css = Gtk.CssProvider()
-    css.load_from_string(CSS)
-    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    wear(CSS)
     win = Gtk.Window(application=app)
     Layer.init_for_window(win)
     Layer.set_namespace(win, "soul-lock")
