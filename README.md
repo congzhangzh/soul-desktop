@@ -96,7 +96,8 @@ soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
 ```
 
 Then choose Soul on the login screen (in GDM: the gear, after you pick your name). Ctrl+Alt+F1 to F12 change terminals as
-usual, and your windows wait while Soul is away. If you are already logged in to another desktop, GDM asks to end that one
+usual, and your windows wait while Soul is away. With two graphics cards, `soul gpu` lists them, and `soul gpu nvidia`
+chooses the one that draws, from the next login. If you are already logged in to another desktop, GDM asks to end that one
 first.
 
 ## As a desktop over RDP

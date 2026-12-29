@@ -8,6 +8,8 @@
 - Programs can save passwords in the keyring: Soul as your desktop uses the login's own message bus, where the keyring
   answers, and its unlock window comes up in Soul. Before, programs waited two minutes and got nothing. A Soul in a window,
   or beside another desktop, keeps a bus of its own.
+- `soul gpu` lists the graphics cards, and `soul gpu nvidia` chooses the one that draws on the computer's own screen, from
+  the next login; `soul gpu auto` goes back. When the chosen card is gone or can't start, Soul takes another.
 
 ## 20261229.4
 

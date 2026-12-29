@@ -28,6 +28,20 @@ if [ "${1:-}" = demo ]; then
     exec python3 /soul/test/demo.py "$(command -v soul)" /out
 fi
 check "doctor finds everything" soul doctor
+# a made-up computer with two graphics cards: the second one is chosen, then it is gone
+for card in 0:amdgpu:1:06 1:nvidia:0:01; do
+    IFS=: read -r n driver first place <<< "$card"; at=~/sys/devices/0000:$place:00.0
+    mkdir -p "$at" ~/sys/drivers/$driver ~/sys/class/drm/card$n; echo "$first" > "$at/boot_vga"
+    ln -s ~/sys/drivers/$driver "$at/driver"; ln -s "$at" ~/sys/class/drm/card$n/device
+done
+export SOUL_SYS=~/sys
+check "soul gpu lists the cards" sh -c 'soul gpu | grep -q "^  nvidia "'
+check "and keeps a choice" sh -c 'soul gpu nvidia && soul gpu | grep -q "^\* nvidia "'
+check "a card that is not there is refused" sh -c '! soul gpu voodoo'
+rm -r ~/sys/class/drm/card1
+check "the chosen card is gone: automatic" sh -c 'soul gpu | grep -q "^\* auto "'
+check "and back to automatic" sh -c 'soul gpu auto && [ ! -e ~/.config/soul/gpu ]'
+unset SOUL_SYS
 soul headless > ~/soul.log 2>&1 &
 check "Soul is up" within "windows | grep -q '^\['"
 WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") foot -e sh -c 'read line; echo "$line" > ~/typed; sleep 60' > ~/foot.log 2>&1 &

@@ -80,6 +80,10 @@ class Soul:
     def start(self):
         name = os.environ.pop("SOUL_SOCKET", "")
         fd = core.soul_start(self.callback, os.environ["SOUL_NAME"].encode(), name.encode() or None)
+        if fd < 0 and os.environ.pop("SOUL_GPU", ""):      # the card chosen with 'soul gpu': rather another than none
+            print(f"no display with the chosen graphics card ({os.environ.pop('WLR_DRM_DEVICES', '')}): automatic now",
+                  flush=True)
+            os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
         if fd < 0:
             sys.exit("Soul could not start its display")
         self.loop.add_reader(fd, lambda: self.dispatch())

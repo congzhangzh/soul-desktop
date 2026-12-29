@@ -5,6 +5,7 @@
 #   soul session      run on this computer's own screen; the login screen starts it, see 'soul entry'
 #   soul entry        print the file that puts Soul on the login screen (GDM and others):
 #                     soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
+#   soul gpu [NAME]   the graphics cards, and which one draws in 'soul session'; a NAME of the list, or auto, chooses
 #   soul nest         a second Soul in a window of the first, to debug; 'soul in nest shot x.png' reaches it
 #                     (more of them, side by side or inside each other: nest-2, nest-3, ...)
 #   soul in NAME ...  any command here, for the Soul of that name: nest, desktop, or your own
@@ -115,6 +116,9 @@ case $mode in
               fi
               unset WAYLAND_DISPLAY WAYLAND_SOCKET
               export SOUL_NAME=soul-session XDG_SESSION_TYPE=wayland WLR_BACKENDS=drm,libinput
+              if [ -z "${WLR_DRM_DEVICES:-}" ] && cards=$("$python" "$here/gpu.py" --order) && [ -n "$cards" ]; then
+                  export WLR_DRM_DEVICES=$cards SOUL_GPU=chosen
+              fi
               # A login on a seat gets a privilege (CAP_WAKE_ALARM) that sandboxes refuse: GTK then has no icons and aborts.
               drop=(setpriv --ambient-caps=-all --inh-caps=-all); start ;;
     entry)    command=$here/soul
@@ -133,6 +137,7 @@ case $mode in
     key)      shift; inside wtype "$@" ;;
     ask)      SOUL_STATE=$state exec "$python" "$here/door.py" "$2" ;;
     rules)    cat "$here/rules.py" ;;
+    gpu)      exec "$python" "$here/gpu.py" "${2:-}" ;;
     doctor)   exec "$python" "$here/doctor.py" ;;
     stop)     kill "$(cat "$state/pid")" ;;
     *)        sed -n '2,/^set -eu/s/^# \{0,1\}//p' "$0"; exit 2 ;;
