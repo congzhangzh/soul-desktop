@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261229.4
 
 - The circle's menu sets the dock: small, medium or large icons, and at the left, the bottom or the right. One click, and
   it is kept. Tiles that would not fit on that side get smaller.
