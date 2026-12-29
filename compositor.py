@@ -634,7 +634,8 @@ class Soul:
         writer.close()
 
     def watch(self):
-        """Follow the rules and who looks at the screen, with the code of now."""
+        """At the start and after a reload: follow the rules and who looks at the screen, with the code of now."""
+        self.dock()
         for task in self.following:
             task.cancel()
         self.following = [self.task(self.watch_rules()), self.task(self.watch_viewers())]
@@ -720,7 +721,6 @@ async def main():
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
     soul.publish("code", saved)
-    soul.dock()
     soul.watch()
     soul.task(soul.keep("dock"))
     soul.task(soul.keep("circle"))
