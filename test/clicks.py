@@ -276,10 +276,19 @@ def colours():
 
 before = colours()
 menu = circle_menu(inner, 12)
-choose(11, 2)
-check("the arrow in the circle brings the next theme: DOS",
+if menu:
+    inner.click(*menu[11])          # the row "Theme": the list of them comes in the menu's place
+    time.sleep(0.7)
+    menu = rows(inner, right + 22 - 6, 8)[1:]
+check("the row Theme brings a list of seven", lambda: len(menu) == 7)
+if menu:
+    inner.click(*menu[1])
+check("a click in the circle's list of themes brings DOS",
       lambda: inner.ask("dock")["theme"] == "dos" and colours() == ((0xAA, 0xAA, 0xAA), (0, 0, 0xAA)))
 inner.shot("theme-dos")
+if menu:
+    inner.click(*menu[2])
+check("the list stays open for the next one", lambda: inner.ask("dock")["theme"] == "win31")
 inner.click(300, 500)
 for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
                         ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),

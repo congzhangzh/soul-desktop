@@ -2,8 +2,8 @@
 
 ## Next
 
-- Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris after its CDE desktop. Two
-  arrows go through them; it changes at once and is kept. Only colours, edges and fonts, nothing copied. Apps that draw
+- Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris after its CDE desktop. A
+  list in the menu shows them; it changes at once and is kept. Only colours, edges and fonts, nothing copied. Apps that draw
   their own windows keep their look. A theme is a few lines in `theme.py`.
 
 ## 20261229.4

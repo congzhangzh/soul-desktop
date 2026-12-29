@@ -145,24 +145,33 @@ class Circle:
             show(ask("dock"))
             box.append(row)
 
-        def themes():
-            """One after the other, with an arrow to each side; the menu stays open, to look at them."""
-            row, every = Gtk.Box(css_classes=["choice"]), list(THEMES)
-            name = Gtk.Label(hexpand=True)
+        def themes(_):
+            """The list of them in the menu's place; it stays open, to look at one after the other."""
+            while row := box.get_first_child():
+                box.remove(row)
+            head("Theme")
+            names = {}
 
-            def go(step):
-                now = ask("dock")["theme"]
-                now = every[(every.index(now) + step) % len(every)]
-                name.set_label(THEMES[ask("dock", theme=now)["theme"]]["name"])
+            def show(now):
+                for key, name in names.items():
+                    name.set_label(f"{'●' if key == now['theme'] else '○'}  {THEMES[key]['name']}")
 
-            back = Gtk.Button(label="◂", tooltip_text="Theme before")
-            on = Gtk.Button(label="▸", tooltip_text="Next theme")
-            back.connect("clicked", lambda _: go(-1))
-            on.connect("clicked", lambda _: go(1))
-            go(0)
-            for part in (Gtk.Label(label="Theme"), back, name, on):
-                row.append(part)
-            box.append(row)
+            for key in THEMES:
+                names[key] = text("")
+                button = Gtk.Button(child=names[key])
+                button.connect("clicked", lambda _, key=key: show(ask("dock", theme=key)))
+                box.append(button)
+            now = ask("dock")
+            show(now)
+            place()
+            names[now["theme"]].get_parent().grab_focus()
+
+        def place():
+            """Below the circle when that is high on the screen, else above it; always all of it on the screen."""
+            wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
+            tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
+            y = self.top + SIZE + 6 if self.top < self.room[1] / 2 else self.top - 6 - tall
+            box.props.valign, box.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
 
         host = ask("host")
         head("Soul")
@@ -186,12 +195,10 @@ class Circle:
         item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
         choice("Dock icons", "size", (("small", "S"), ("medium", "M"), ("large", "L")))
         choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
-        themes()
-        # Below the circle when that is high on the screen, else above it; always all of it on the screen.
-        wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
-        tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
-        y = self.top + SIZE + 6 if self.top < self.room[1] / 2 else self.top - 6 - tall
-        box.props.valign, box.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
+        look = Gtk.Button(child=text(f"Theme: {THEMES[ask('dock')['theme']]['name']}  ▸"))
+        look.connect("clicked", themes)
+        box.append(look)
+        place()
         self.menu.set_child(box)
         outside = Gtk.GestureClick()
         outside.connect("released", lambda _, n, x, y: self.menu and self.menu.pick(x, y, 0) in (None, self.menu)
