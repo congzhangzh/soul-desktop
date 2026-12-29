@@ -6,6 +6,7 @@ import json
 import os
 import secrets
 import shlex
+import shutil
 import signal
 import sys
 import time
@@ -704,6 +705,42 @@ def code_saved():
     return str(os.stat(f"{HOME}/compositor.py").st_mtime_ns)
 
 
+# What a program that the message bus starts needs to know. Soul's own bus has the rest from Soul, the login's has not.
+FOR_BUS = ("WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP")
+FOR_LOGIN_BUS = ("XDG_SESSION_TYPE", "SOUL_STATE", "SOUL_HOME", "SOUL_NAME", "DCONF_PROFILE", "GSK_RENDERER",
+                 "GVFS_DISABLE_FUSE")
+
+
+async def run(*command):
+    try:
+        process = await asyncio.create_subprocess_exec(*command)
+        await asyncio.wait_for(process.wait(), 5)
+    except (OSError, TimeoutError) as e:
+        print(f"{command[0]}: {e!r}", flush=True)
+
+
+async def tell_bus(login):
+    names = [n for n in FOR_BUS + (FOR_LOGIN_BUS if login else ()) if n in os.environ]
+    await run("dbus-update-activation-environment", *(["--systemd"] if login else []), *names)
+
+
+async def leave_bus():
+    """The login's bus stays after Soul: the next desktop there must not find Soul's names. A bus can't forget one, only
+    have it empty; the settings file stays in its place, without Soul's own title bar buttons."""
+    default = "/etc/dconf/profile/user"
+    text = "user-db:user\n"
+    if os.path.exists(default):
+        with open(default, encoding="utf-8") as f:
+            text = f.read()
+    if profile := os.environ.get("DCONF_PROFILE"):
+        with open(profile, "w", encoding="utf-8") as f:
+            f.write(text)
+    names = [n for n in FOR_BUS + FOR_LOGIN_BUS if n != "DCONF_PROFILE"]
+    await run("dbus-update-activation-environment", *(f"{n}=" for n in names))
+    if shutil.which("systemctl"):
+        await run("systemctl", "--user", "unset-environment", *names, "DCONF_PROFILE")
+
+
 async def main():
     saved = code_saved()
     soul = Soul()
@@ -718,10 +755,8 @@ async def main():
         with open(f"{STATE}/token", "w", encoding="utf-8") as f:
             f.write(token)
         soul.task(bridge(tcp, f"{STATE}/control.sock", token))
-    bus = await asyncio.create_subprocess_exec(
-        "dbus-update-activation-environment", "WAYLAND_DISPLAY", "XDG_CURRENT_DESKTOP",
-        *(["DISPLAY"] if "DISPLAY" in os.environ else []))
-    await bus.wait()
+    login_bus = os.environ.pop("SOUL_LOGIN_BUS", "")        # not for a Soul inside this one
+    await tell_bus(login_bus)
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
     soul.publish("code", saved)
@@ -734,6 +769,8 @@ async def main():
     server.close()
     for task in list(soul.tasks):
         task.cancel()
+    if login_bus:
+        await leave_bus()
     core.soul_stop()
 
 

@@ -5,6 +5,9 @@
 - Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris after its CDE desktop. A
   list in the menu shows them; it changes at once and is kept. Only colours, edges and fonts, nothing copied. Apps that draw
   their own windows keep their look. A theme is a few lines in `theme.py`.
+- Programs can save passwords in the keyring: Soul as your desktop uses the login's own message bus, where the keyring
+  answers, and its unlock window comes up in Soul. Before, programs waited two minutes and got nothing. A Soul in a window,
+  or beside another desktop, keeps a bus of its own.
 
 ## 20261229.4
 
