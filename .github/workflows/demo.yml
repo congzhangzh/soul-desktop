@@ -1,6 +1,6 @@
-# After a green test run on main: films the README's demo from the wheel that run built, in the clean Debian.
-# A workflow of its own, so it never holds a test or a release. The film is an artifact of this run, and the only file
-# of the branch "demo", always one commit: the README shows it from there, and main stays small.
+# After a green test run on main: films the README's moving pictures from the wheel that run built, in the clean Debian.
+# A workflow of its own, so it never holds a test or a release. The films are an artifact of this run, and the only
+# files of the branch "demo", always one commit: the README shows them from there, and main stays small.
 name: demo
 
 on:
@@ -52,9 +52,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
-          mkdir branch && cp film/demo.webp branch/ && cd branch
+          mkdir branch && cp film/*.webp branch/ && cd branch
           git init -q -b demo
-          git add demo.webp
+          git add .
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -q -m "The demo of $COMMIT"
+            commit -q -m "The films of $COMMIT"
           git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" demo

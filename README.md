@@ -4,7 +4,7 @@
 
 ![Soul in use: apps start from the dock, the menu bar maximizes a window, windows move, and the overview shows them all](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
 
-*Not a mock-up: CI films this from the real Soul after each green build of main.*
+*Not a mock-up: CI makes every film on this page from the real Soul, after each green build of main.*
 
 ```
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
@@ -18,7 +18,7 @@ protocols in C; Python, with asyncio as its only main loop, decides everything e
 
 ## Why you may like it
 
-- **It is small.** Under 2000 lines of Python and one C file.
+- **It is small.** Under 3000 lines of Python and one C file.
 - **It runs where you are:** in a window, on a real screen from the login page, or far away over RDP.
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
   the same desktop as you.
@@ -65,16 +65,24 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - Several monitors: Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
 - An inspector (`Super+I`, or in the circle's menu): how many pictures Soul draws, how long each takes, which window asks
   for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
-- The dock's icons are small, medium or large, and it is at the left, the bottom or the right: in the circle's menu.
-- Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
 - A red sign in the bar while a program records or shares the screen, with its name; over a full screen app only a red dot.
   An RDP server counts too.
 - `Super+Return` opens a terminal.
+
+**Themes,** in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
+
+![The list of themes in the circle's menu; the whole desktop changes its look with each one](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
+
+**The dock** is small, medium or large, and at the left, the bottom or the right. The same menu, one click each.
+
+![The dock gets smaller, larger, and moves to the left, the right and back to the bottom](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
 
 ## Change how it behaves
 
 The rules are Python, and they reload when you save them; your windows stay open. Preferences in Soul's menu opens your own
 file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` prints them) and holds only what you change.
+
+![A line is added to rules.py in a terminal, and Soul's menu has a new row at once](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
 
 To work on Soul itself, no second Soul is needed: save the code and press `Super+R`, or choose Reload in the circle's menu.
 
@@ -114,6 +122,13 @@ side.
 Then connect an RDP app to port 3388 with your account's password. The server starts Soul by itself, and it keeps running
 when you disconnect. It finds the command `soul` in `~/.local/bin`: `uv tool install soul-desktop` puts it there.
 
+## Look inside
+
+`Super+I` shows what Soul is doing, in plain words, and draws a line around the window under the pointer. "A Soul inside this
+one" in the circle's menu opens a second desktop in a window, to try things without a risk to yours.
+
+![The inspector counts while a window moves; then a second Soul opens inside the first](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
+
 ## For agents and tests
 
 ```
@@ -127,11 +142,12 @@ soul in nest shot inner.png   # any command, for that one
 ```
 
 The control socket is open to your own user only. **An agent that can reach it can act without asking you:** give it to
-programs you trust.
+programs you trust. A sandboxed app (Flatpak) does not see that socket.
 
 ## Not there yet
 
-An input method (Chinese, Japanese), sound of its own, drawing on the GPU in a window or over RDP (on a real screen it
+A fence for sandboxed apps: like any Wayland program here, they can still take pictures of the screen, read the clipboard
+and type. An input method (Chinese, Japanese), sound of its own, drawing on the GPU in a window or over RDP (on a real screen it
 does), other systems than Linux x86_64.
 
 ## Build it

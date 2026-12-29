@@ -6,7 +6,7 @@
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
     mkdir -p /run/user/1000 /out; chown tester: /run/user/1000 /out; chmod 700 /run/user/1000
-    exec su tester -s /bin/bash -c "XDG_RUNTIME_DIR=/run/user/1000 LANG=C.UTF-8 bash $0 ${1:-}"
+    exec su tester -s /bin/bash -c "XDG_RUNTIME_DIR=/run/user/1000 LANG=C.UTF-8 bash $0 $*"
 fi
 fails=0; cd ~ || exit 1
 check() { local what=$1; shift; if "$@"; then echo "PASS $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi; }
@@ -25,7 +25,7 @@ if [ "${1:-}" = demo ]; then
     mkdir -p ~/.config/foot ~/Documents ~/Music ~/Pictures ~/Projects
     printf 'bin\nenv\ntmp\n' > ~/.hidden
     printf '[main]\nfont=monospace:pixelsize=15\ninitial-window-size-chars=84x24\npad=10x8\n' > ~/.config/foot/foot.ini
-    exec python3 /soul/test/demo.py "$(command -v soul)" /out
+    exec python3 /soul/test/demo.py "$(command -v soul)" /out "${@:2}"
 fi
 check "doctor finds everything" soul doctor
 # a made-up computer with two graphics cards: the second one is chosen, then it is gone
