@@ -72,6 +72,19 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 The rules are Python, and they reload when you save them; your windows stay open. Preferences in Soul's menu opens your own
 file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` prints them) and holds only what you change.
 
+To work on Soul itself, no second Soul is needed: save the code and press `Super+R`, or choose Reload in the circle's menu.
+
+| You changed | What brings it | Your windows |
+|---|---|---|
+| `rules.py` | saving it | stay |
+| the dock, the bars, the circle, messages, the inspector | saving it | stay |
+| `compositor.py`: what windows, keys and the overview do | `Super+R` | stay |
+| `core.c`: drawing and Wayland | a new login | close |
+
+Code that does not load changes nothing, and a message says where the mistake is. Code that loads but does the wrong thing
+is yours at once: for a large change, a Soul inside this one is still the safe place. An agent does the same with
+`soul ask '{"do": "reload"}'`.
+
 ## On a real screen, from the login screen
 
 ```bash

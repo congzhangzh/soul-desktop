@@ -1,5 +1,6 @@
 """The messages (notifications) of all apps, as on a Mac: a new one shows by itself at the upper right for a few
 seconds; a click on the clock opens them all on the right side. They live in memory only, until Soul ends."""
+import json
 import os
 import time
 
@@ -79,6 +80,9 @@ class Messages:
         self.count()
         self.asked = Gio.File.new_for_path(f"{STATE}/messages")
         self.watch = self.asked.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+        self.said = Gio.File.new_for_path(f"{STATE}/say").monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+        self.said.connect("changed", self.say)
+        self.spoken = self.own = 0      # its last message, and the number that has here
         self.watch.connect("changed", self.by_click)
         self.seen = self.number()
         self.bus = None
@@ -105,6 +109,14 @@ class Messages:
     def signal(self, name, kinds, *values):
         self.bus.emit_signal(None, PATH, NAME, name, GLib.Variant(kinds, values))
 
+    def say(self, *_):
+        """Soul itself has something to say; it takes the place of what it said before."""
+        with open(f"{STATE}/say", encoding="utf-8") as f:
+            number, title, body, passing = json.load(f)
+        if number != self.spoken:       # one change of the file can be told twice
+            self.spoken = number
+            self.own = self.add("Soul", self.own, "", title, body, [], {"transient": passing}, -1)
+
     def add(self, app, replaces, icon, title, body, actions, hints, wait):
         number = replaces if replaces in self.kept else self.last + 1
         self.last = max(self.last, number)
@@ -116,7 +128,7 @@ class Messages:
         while len(self.kept) > KEPT:
             self.remove(next(iter(self.kept)), EXPIRED)
         if not self.panel:
-            self.unread += 1
+            self.unread = min(self.unread + 1, len(self.kept))
             self.shown = [*(n for n in self.shown if n != number), number][-BANNERS:]
             if hints.get("urgency") != 2:       # an urgent one stays until it is clicked
                 GLib.timeout_add(min(wait, 10000) if wait > 0 else SECONDS * 1000, self.fade, number, self.kept[number])

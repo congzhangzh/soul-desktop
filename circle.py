@@ -9,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
 
-from apps import follow_code  # noqa: E402
+from apps import follow_code, new_version_waits  # noqa: E402
 from door import ask  # noqa: E402
 
 SIZE, WIDTH, GAP, TOP = 44, 230, 14, 52      # TOP: under a maximized window's own buttons, not on them
@@ -141,6 +141,7 @@ class Circle:
         hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
         box.append(hide)
         item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
+        item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
         # Below the circle when that is high on the screen, else above it; always all of it on the screen.
         wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
         tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural

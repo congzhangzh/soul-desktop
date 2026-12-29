@@ -69,7 +69,8 @@ def menubar():
                 ("Close", "close", {"id": win["id"]})]
 
     def soul_rows():
-        new = [("A new version waits: log out, start again", log_out, {})] if new_version_waits() else []
+        new = {"": [], "reload": [("A new version waits: load it    Super+R", "reload", {})],
+               "log out": [("A new version waits: log out, start again", log_out, {})]}[new_version_waits()]
         several = [("Monitors…", monitors, {})] if len(ask("monitors")) > 1 else []
         return [*new, *((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))), *several,
                 ("Preferences…", "preferences", {}),

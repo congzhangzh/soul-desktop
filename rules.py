@@ -15,6 +15,7 @@ KEYS = {
     (SUPER, "n"): lambda soul: soul.messages(),
     (SUPER, "l"): lambda soul: soul.lock(),
     (SUPER, "i"): lambda soul: soul.inspect(),         # numbers about Soul itself, and what is under the pointer
+    (SUPER, "r"): lambda soul: soul.reload(),          # Soul's own code, as it is saved now; the windows stay
     (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }

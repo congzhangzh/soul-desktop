@@ -38,17 +38,21 @@ def app_icon(name):
 
 
 def new_version_waits():
-    """The compositor's code is newer than the compositor that runs: only a new start of Soul brings it."""
+    """The code is newer than the compositor that runs. "reload": its Python part, which can be loaded while the windows
+    stay; "log out": the core that holds the windows; "": it is not."""
     home, state = os.environ["SOUL_HOME"], os.environ["SOUL_STATE"]
-    code = [path for path in (f"{home}/compositor.py", f"{home}/core.c") if os.path.exists(path)]
-    return max(os.stat(path).st_mtime for path in code) > os.stat(f"{state}/pid").st_mtime
+    core = f"{home}/core.c" if os.path.exists(f"{home}/core.c") else os.environ["SOUL_CORE"]
+    if os.stat(core).st_mtime > os.stat(f"{state}/pid").st_mtime:
+        return "log out"
+    with open(f"{state}/code", encoding="utf-8") as f:
+        return "" if f.read() == str(os.stat(f"{home}/compositor.py").st_mtime_ns) else "reload"
 
 
 def follow_code(app, *files):
     """A part ends when its code was saved, and is started again. Not when the compositor's code changed too: a new part
     with an old compositor is half a desktop."""
     def saved():
-        return [os.stat(path).st_mtime_ns for path in files]
+        return [os.stat(path).st_mtime_ns for path in (*files, __file__)]
 
     started = saved()
 

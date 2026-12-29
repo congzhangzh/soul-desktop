@@ -2,6 +2,9 @@
 
 ## Next
 
+- New code while Soul runs: `Super+R`, or Reload in the circle's menu, loads `compositor.py` as it is saved now. The windows
+  stay open. Code that does not load changes nothing, and a message says where the mistake is. Only a change of the core
+  still needs a new login; Soul's menu says which of the two is waiting.
 - An inspector: `Super+I`, or Inspect in the circle's menu. It shows the pictures Soul draws, how long each takes, how much
   of the screen changed, which windows ask for them, the processor time and memory of Soul and its parts, and the window
   under the pointer, with a frame around it. Its first line says in plain words if something is wrong. Clicks go through

@@ -36,7 +36,8 @@ rules = load_rules()
 STATE = os.environ["SOUL_STATE"]
 CROSS = 26          # the close button on each picture of the overview
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)
-core = ctypes.PyDLL(os.environ["SOUL_CORE"])     # PyDLL: calls are short, so keep the GIL
+# PyDLL: calls are short, so keep the GIL. Code that is loaded again gets the core that runs, never a second one.
+core = getattr(sys.modules["__main__"], "core", None) or ctypes.PyDLL(os.environ["SOUL_CORE"])
 
 
 @dataclass(eq=False)
@@ -67,7 +68,9 @@ class Soul:
         self.tasks = set()
         self.done = asyncio.Event()
         self.loop = asyncio.get_running_loop()
-        self.callback = EVENT(self.event)       # kept, or C would call freed memory
+        # Kept, or C would call freed memory. Looked up at each call, so that reload() can change what it does.
+        self.callback = EVENT(lambda *what: self.event(*what))
+        self.rules_watch = None
 
     # -- the loop: wlroots hands over one fd, asyncio waits on it --
     def start(self):
@@ -75,7 +78,7 @@ class Soul:
         fd = core.soul_start(self.callback, os.environ["SOUL_NAME"].encode(), name.encode() or None)
         if fd < 0:
             sys.exit("Soul could not start its display")
-        self.loop.add_reader(fd, self.dispatch)
+        self.loop.add_reader(fd, lambda: self.dispatch())
         self.kick()
 
     def kick(self):
@@ -120,6 +123,39 @@ class Soul:
         """Open the messages on the right side, or close them."""
         self.asked += 1
         self.publish("messages", str(self.asked))
+
+    def say(self, title, body, passing=False):
+        """A message from Soul itself; a passing one is not kept."""
+        self.asked += 1
+        self.publish("say", json.dumps([self.asked, title, body, passing], ensure_ascii=False))
+
+    # -- new code while it runs --
+    def reload(self):
+        """Go on with the code that is saved now. The core stays, and with it every window. Code that does not load
+        changes nothing. The dock and the other parts follow by themselves, see follow_code in apps.py."""
+        kept = {name: sys.modules.pop(name, None) for name in ("compositor", "monitors", "bridge")}
+        try:
+            built = f"{HOME}/core.c"
+            if os.stat(built if os.path.exists(built) else os.environ["SOUL_CORE"]).st_mtime > os.stat(
+                    f"{STATE}/pid").st_mtime:
+                raise RuntimeError("the core changed too: log out and start again")
+            saved = code_saved()
+            new = load("compositor", f"{HOME}/compositor.py")
+            fresh, window = new.Soul(), new.Window(0)
+        except Exception as e:
+            sys.modules.update({name: module for name, module in kept.items() if module})
+            last = e if isinstance(e, SyntaxError) else traceback.extract_tb(e.__traceback__)[-1]
+            self.say("Soul keeps its old code", f"{os.path.basename(last.filename)}, line {last.lineno}: "
+                     f"{e.msg if isinstance(e, SyntaxError) else e}")
+            raise
+        for old, start in ((self, fresh), *((w, window) for w in self.windows.values())):
+            old.__class__ = type(start)
+            for name, value in vars(start).items():     # what the new code has and the old one had not
+                vars(old).setdefault(name, value)
+        self.watch()
+        self.publish("code", saved)
+        self.say("Soul runs its new code", "Your windows stayed open.", passing=True)
+        print("code loaded again", flush=True)
 
     # -- the overview: all windows as small pictures --
     def overview(self):
@@ -522,6 +558,8 @@ class Soul:
                         "inspect": bool(self.inspector)}
             case "inspect":
                 self.inspect()
+            case "reload":
+                self.reload()
             case "stats":
                 return self.stats()
             case "under":
@@ -567,6 +605,12 @@ class Soul:
             await writer.drain()
         writer.close()
 
+    def watch(self):
+        """Follow the rules, with the code of now."""
+        if self.rules_watch:
+            self.rules_watch.cancel()
+        self.rules_watch = self.task(self.watch_rules())
+
     async def watch_rules(self):
         global rules
 
@@ -603,13 +647,18 @@ class Soul:
             raise
 
 
+def code_saved():
+    return str(os.stat(f"{HOME}/compositor.py").st_mtime_ns)
+
+
 async def main():
+    saved = code_saved()
     soul = Soul()
     soul.start()
     for sig in (signal.SIGTERM, signal.SIGINT):
         soul.loop.add_signal_handler(sig, soul.done.set)
     os.umask(0o077)
-    server = await asyncio.start_unix_server(soul.serve, f"{STATE}/control.sock")
+    server = await asyncio.start_unix_server(lambda *ends: soul.serve(*ends), f"{STATE}/control.sock")
     # The unix socket is the door. For debugging, SOUL_DOOR_TCP=127.0.0.1:47000 adds TCP, with a token.
     if tcp := os.environ.get("SOUL_DOOR_TCP"):
         token = secrets.token_urlsafe(24)
@@ -622,7 +671,8 @@ async def main():
     await bus.wait()
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
-    soul.task(soul.watch_rules())
+    soul.publish("code", saved)
+    soul.watch()
     soul.task(soul.keep("dock"))
     soul.task(soul.keep("circle"))
     soul.task(soul.keep("messages"))
@@ -634,4 +684,5 @@ async def main():
     core.soul_stop()
 
 
-asyncio.run(main())
+if __name__ == "__main__":      # not when reload() loads it
+    asyncio.run(main())
