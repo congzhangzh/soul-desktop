@@ -55,7 +55,7 @@ if len(buttons) == 4:
     time.sleep(0.5)
     check("full screen hides the title bar", lambda: inner.ask("usable")[1] < 30)
     inner.shot("full-screen")
-    controls = circle_menu(inner, 7)
+    controls = circle_menu(inner, 8)
     inner.shot("menu-full-screen")
     pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
@@ -105,7 +105,7 @@ for number, what, now in ((1, "maximize", "maximized"), (1, "back to normal", "n
     pick(inner, choices, number)
     check(f"the menu bar, for the app: {what}", lambda now=now: app()["mode"] == now)
 time.sleep(0.5)
-pick(inner, circle_menu(inner, 8), 0)
+pick(inner, circle_menu(inner, 9), 0)
 check("the circle leaves the app's full screen", lambda: app()["mode"] == "normal")
 time.sleep(0.5)
 inner.ask("terminal")
@@ -156,7 +156,7 @@ check("a click beside the pictures closes it", lambda: not state()["overview"] a
 outer.ask("key", x=125)
 check("without the grab, the desktop outside takes Super", lambda: state(outer)["overview"] and not state()["overview"])
 outer.ask("key", x=1)
-pick(inner, circle_menu(inner, 7), 3)
+pick(inner, circle_menu(inner, 8), 3)
 check("the circle takes all keys", lambda: state()["grab"])
 outer.ask("key", x=125)
 check("then Super comes to Soul", lambda: state()["overview"] and not state(outer)["overview"])
@@ -164,6 +164,43 @@ if state()["overview"]:
     inner.ask("overview")
 inner.ask("grab")
 check("and it gives them back", lambda: not state()["grab"])
+
+# the inspector
+pick(inner, circle_menu(inner, 8), 7)
+check("the circle opens the inspector", lambda: state()["inspect"])
+top = inner.ask("usable")[1]
+
+
+def panel():
+    """Its first line is green, or orange when something is wrong."""
+    return inner.picture()[0](20, top + 20) in ((0x2E, 0x6B, 0x46), (0xA3, 0x5A, 0x00))
+
+
+check("it is on the screen", panel)
+time.sleep(1.2)
+inner.shot("inspector")
+x, y, w, h = app(-1)["box"]
+inner.ask("point", x=x + w // 2, y=y + h // 2)
+check("it knows the window under the pointer", lambda: inner.ask("under")["window"] == app(-1)["id"])
+check("and puts a frame around it", lambda: max(abs(a - b) for a, b in zip(
+    inner.picture()[0](x + w - 1, y + h // 2), (255, 158, 26), strict=True)) < 4)
+inner.ask("point", x=60, y=top + 60)
+check("clicks go through it", lambda: inner.ask("under")["part"] != "soul-inspector")
+
+
+def counted():
+    """The pictures drawn, and how often the window that is typed into had something new."""
+    now = inner.ask("stats")
+    return now["frames"], next(w["updates"] for w in now["windows"] if w["id"] == app(-1)["id"])
+
+
+before = counted()
+keys("counted")
+check("it counts what is drawn, and for which window",
+      lambda: all(now > then for now, then in zip(counted(), before, strict=True)))
+keys("-M logo -k i -m logo")
+check("Super+I closes it", lambda: not state()["inspect"] and not panel()
+      and subprocess.run(["pgrep", "-f", "/inspector[.]py"], capture_output=True).returncode == 1)
 
 # the overview's close buttons, on windows of their own; the last one says no, as an app that asks to save first
 there = len(inner.ask("windows"))
@@ -313,7 +350,7 @@ def nested():
 
 def nest(soul):
     before = nested()
-    pick(soul, circle_menu(soul, 7), 5)
+    pick(soul, circle_menu(soul, 8), 5)
     if not wait(lambda: nested() - before, 10):
         return None
     time.sleep(1.5)
@@ -332,18 +369,18 @@ for soul in filter(None, (deepest, deeper, first)):
     time.sleep(0.5)
 check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
 
-pick(inner, circle_menu(inner, 7), 6)
+pick(inner, circle_menu(inner, 8), 6)
 time.sleep(0.4)
 inner.shot("circle-hidden")
-check("the circle can be hidden", lambda: not circle_menu(inner, 7))
-hidden = circle_menu(inner, 7, by_key=True)
-check("and its menu still opens by key", lambda: len(hidden) == 7)
+check("the circle can be hidden", lambda: not circle_menu(inner, 8))
+hidden = circle_menu(inner, 8, by_key=True)
+check("and its menu still opens by key", lambda: len(hidden) == 8)
 pick(inner, hidden, 6)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 time.sleep(0.5)
 inner.click(300, 300)
 time.sleep(0.3)
-check("after a double click no menu stays", lambda: len(circle_menu(inner, 7)) == 7)
+check("after a double click no menu stays", lambda: len(circle_menu(inner, 8)) == 8)
 
 keys("-k Escape")
 check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 8))

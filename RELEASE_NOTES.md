@@ -1,5 +1,12 @@
 # Release notes
 
+## Next
+
+- An inspector: `Super+I`, or Inspect in the circle's menu. It shows the pictures Soul draws, how long each takes, how much
+  of the screen changed, which windows ask for them, the processor time and memory of Soul and its parts, and the window
+  under the pointer, with a frame around it. Its first line says in plain words if something is wrong. Clicks go through
+  it. An agent gets the same numbers: `soul ask '{"do": "stats"}'` and `'{"do": "under"}'`.
+
 ## 20261229.2
 
 - The overview closes windows: each picture has an X in its corner, and Delete closes the one with the frame. The overview

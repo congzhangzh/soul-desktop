@@ -55,6 +55,7 @@ exclude = [".github"]
 "apps.py" = "soul_desktop/apps.py"
 "monitors.py" = "soul_desktop/monitors.py"
 "circle.py" = "soul_desktop/circle.py"
+"inspector.py" = "soul_desktop/inspector.py"
 "door.py" = "soul_desktop/door.py"
 "bridge.py" = "soul_desktop/bridge.py"
 

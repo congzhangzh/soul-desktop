@@ -140,6 +140,7 @@ class Circle:
                           tooltip_text="Ctrl+Alt+0 opens this menu either way")
         hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
         box.append(hide)
+        item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
         # Below the circle when that is high on the screen, else above it; always all of it on the screen.
         wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
         tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural

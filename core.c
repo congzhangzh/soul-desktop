@@ -18,6 +18,7 @@
 #include <wlr/backend/wayland.h>
 #include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/render/allocator.h>
+#include <wlr/render/pixman.h>
 #include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor.h>
@@ -69,6 +70,7 @@ struct window {
 	struct wlr_scene_tree *tree;     /* an X11 window: only while it is shown */
 	struct wlr_scene_tree *body, *bar;
 	bool maximized, fullscreen;      /* X11 only */
+	int commits;                     /* how often it had something new to show */
 	struct wl_listener map, unmap, commit, destroy, move, resize, maximize, minimize, fullscreened, title;
 	struct wl_listener associate, dissociate, configure, geometry;
 };
@@ -79,7 +81,7 @@ struct layer {
 	struct wl_listener map, unmap, commit, destroy, popup;
 };
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, destroy; };
-struct output { struct wlr_output *out; struct wl_listener frame, state, destroy; };
+struct output { struct wlr_output *out; struct wl_listener frame, state, destroy, commit; };
 struct keyboard { struct wlr_keyboard *kb; struct wl_listener key, mods, destroy; };
 
 static struct {
@@ -211,12 +213,42 @@ static void arrange(void) {
 	S.cb("screen", 0, full.x, full.y, full.width, full.height, NULL);
 	S.cb("usable", 0, use.x, use.y, use.width, use.height, NULL);
 }
+/* What the inspector shows; counted always, it costs nothing next to a drawn picture. */
+static struct {
+	long long frames, slow, pixels, ns;     /* since the start; slow: longer than the screen shows one picture */
+	long long worst[2];                     /* of this second and of the one before */
+	time_t second;
+} N;
+static void next_second(time_t now) {
+	if (now == N.second) return;
+	N.worst[1] = now == N.second + 1 ? N.worst[0] : 0;
+	N.worst[0] = 0;
+	N.second = now;
+}
+static void output_commit(struct wl_listener *li, void *data) {
+	struct wlr_output_event_commit *e = data;
+	if (!(e->state->committed & WLR_OUTPUT_STATE_BUFFER)) return;
+	N.frames++;
+	if (!(e->state->committed & WLR_OUTPUT_STATE_DAMAGE)) { N.pixels += (long long)e->output->width * e->output->height; return; }
+	int count;
+	const pixman_box32_t *r = pixman_region32_rectangles(&e->state->damage, &count);
+	for (int i = 0; i < count; i++) N.pixels += (long long)(r[i].x2 - r[i].x1) * (r[i].y2 - r[i].y1);
+}
 static void output_frame(struct wl_listener *li, void *data) {
 	struct output *o = wl_container_of(li, o, frame);
 	struct wlr_scene_output *so = wlr_scene_get_scene_output(S.scene, o->out);
+	struct timespec from, t;
+	long long before = N.frames;
+	clock_gettime(CLOCK_MONOTONIC, &from);
 	wlr_scene_output_commit(so, NULL);
-	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
+	if (N.frames != before) {
+		long long ns = (t.tv_sec - from.tv_sec) * 1000000000LL + t.tv_nsec - from.tv_nsec;
+		next_second(t.tv_sec);
+		N.ns += ns;
+		if (ns > N.worst[0]) N.worst[0] = ns;
+		if (o->out->refresh > 0 && ns > 1000000000000LL / o->out->refresh) N.slow++;
+	}
 	wlr_scene_output_send_frame_done(so, &t);
 }
 /* A nested or headless screen reports 0 Hz, and GTK 4 divides by it: say 60 Hz. */
@@ -275,6 +307,7 @@ static void output_state(struct wl_listener *li, void *data) {
 static void output_destroy(struct wl_listener *li, void *data) {
 	struct output *o = wl_container_of(li, o, destroy);
 	wl_list_remove(&o->frame.link);
+	wl_list_remove(&o->commit.link);
 	wl_list_remove(&o->state.link);
 	wl_list_remove(&o->destroy.link);
 	/* On a real screen every monitor goes when another terminal is shown, and comes back later: all stays as it is. */
@@ -301,6 +334,7 @@ static void new_output(struct wl_listener *li, void *data) {
 	LISTEN(&out->events.frame, o->frame, output_frame);
 	LISTEN(&out->events.request_state, o->state, output_state);
 	LISTEN(&out->events.destroy, o->destroy, output_destroy);
+	LISTEN(&out->events.commit, o->commit, output_commit);
 	wlr_scene_output_layout_add_output(S.scene_layout, wlr_output_layout_add_auto(S.layout, out),
 		wlr_scene_output_create(S.scene, out));
 	arrange();
@@ -397,6 +431,7 @@ static void win_unmap(struct wl_listener *li, void *data) {
 }
 static void win_commit(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, commit);
+	w->commits++;
 	if (w->top->base->initial_commit) wlr_xdg_toplevel_set_size(w->top, 0, 0);
 }
 static void win_move(struct wl_listener *li, void *data) {
@@ -484,14 +519,20 @@ static void x_unmap(struct wl_listener *li, void *data) {
 	wlr_scene_node_destroy(&w->tree->node);
 	w->tree = w->body = w->bar = NULL;
 }
+static void x_commit(struct wl_listener *li, void *data) {
+	struct window *w = wl_container_of(li, w, commit);
+	w->commits++;
+}
 static void x_associate(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, associate);
 	LISTEN(&w->x->surface->events.map, w->map, x_map);
 	LISTEN(&w->x->surface->events.unmap, w->unmap, x_unmap);
+	LISTEN(&w->x->surface->events.commit, w->commit, x_commit);
 }
 static void x_dissociate(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, dissociate);
 	wl_list_remove(&w->map.link);
+	wl_list_remove(&w->commit.link);
 	wl_list_remove(&w->unmap.link);
 }
 /* Before it is shown it may have any place and size; later the place is ours, and all of it while it fills the screen. */
@@ -598,8 +639,8 @@ static void bar_press(struct window *w, uint32_t time) {
 /* ---- pointer ---- */
 static struct window *under(struct wlr_surface **surface, double *sx, double *sy) {
 	*surface = NULL;
-	struct wlr_scene_node *n =
-		wlr_scene_node_at(&S.scene->tree.node, S.cursor->x, S.cursor->y, sx, sy);
+	struct wlr_scene_node *n = NULL;        /* tree by tree: the inspector's outline is in none of them */
+	for (int i = TREES - 1; i >= 0 && !n; i--) n = wlr_scene_node_at(&S.trees[i]->node, S.cursor->x, S.cursor->y, sx, sy);
 	if (!n) return NULL;
 	struct wlr_scene_surface *ss = n->type != WLR_SCENE_NODE_BUFFER ? NULL :
 		wlr_scene_surface_try_from_buffer(wlr_scene_buffer_from_node(n));
@@ -1188,6 +1229,49 @@ void soul_key(int code, int pressed) {
 	struct wlr_keyboard_key_event e = { .time_msec = now_ms(), .keycode = code, .update_state = true,
 		.state = pressed ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED };
 	wlr_keyboard_notify_key(kb, &e);
+}
+/* ---- the inspector's questions ---- */
+/* pictures drawn, slow ones, changed pixels, time spent (ns), the longest lately (ns); returns 1 when the processor draws */
+int soul_stats(long long *n) {
+	next_second(now_ms() / 1000);
+	long long all[] = { N.frames, N.slow, N.pixels, N.ns, N.worst[0] > N.worst[1] ? N.worst[0] : N.worst[1] };
+	memcpy(n, all, sizeof(all));
+	return wlr_renderer_is_pixman(S.renderer);
+}
+/* how often it had something new, its process, and 1 for X11 */
+void soul_window_stats(int id, int *n) {
+	struct window *w = find(id);
+	if (!w) return;
+	pid_t pid = 0;
+	if (w->x) pid = w->x->pid;
+	else wl_client_get_credentials(wl_resource_get_client(w->top->base->resource), &pid, NULL, NULL);
+	n[0] = w->commits; n[1] = pid; n[2] = w->x != NULL;
+}
+/* the window under the pointer, or 0 and the name of Soul's own part there */
+int soul_under(int *at, char *part, int size) {
+	double sx, sy;
+	struct wlr_surface *surface;
+	struct window *w = under(&surface, &sx, &sy);
+	at[0] = S.cursor->x; at[1] = S.cursor->y;
+	struct wlr_layer_surface_v1 *l = surface ? wlr_layer_surface_v1_try_from_wlr_surface(wlr_surface_get_root_surface(surface)) : NULL;
+	snprintf(part, size, "%s", l ? l->namespace : "");
+	return l || !w ? 0 : w->id;
+}
+/* a frame around this box, above everything and never clicked; no width: none */
+void soul_outline(int x, int y, int width, int height) {
+	static struct wlr_scene_tree *tree;
+	static int is[4];
+	int box[] = { x, y, width, height };
+	if (!memcmp(is, box, sizeof(is))) return;
+	memcpy(is, box, sizeof(is));
+	if (tree) wlr_scene_node_destroy(&tree->node);
+	tree = NULL;
+	if (width <= 0) return;
+	static const float color[] = { 1, 0.62, 0.10, 1 };
+	tree = wlr_scene_tree_create(&S.scene->tree);
+	int sides[4][4] = { { 0, 0, width, 2 }, { 0, height - 2, width, 2 }, { 0, 0, 2, height }, { width - 2, 0, 2, height } };
+	for (int i = 0; i < 4; i++) wlr_scene_node_set_position(
+		&wlr_scene_rect_create(tree, sides[i][2], sides[i][3], color)->node, x + sides[i][0], y + sides[i][1]);
 }
 int soul_keysym(const char *name) { return xkb_keysym_from_name(name, XKB_KEYSYM_NO_FLAGS); }
 void soul_stop(void) {

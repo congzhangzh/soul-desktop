@@ -14,6 +14,7 @@ KEYS = {
     (SUPER, "m"): lambda soul: soul.focused and soul.maximize(soul.focused),
     (SUPER, "n"): lambda soul: soul.messages(),
     (SUPER, "l"): lambda soul: soul.lock(),
+    (SUPER, "i"): lambda soul: soul.inspect(),         # numbers about Soul itself, and what is under the pointer
     (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }

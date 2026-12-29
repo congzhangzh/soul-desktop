@@ -8,6 +8,7 @@ import secrets
 import shlex
 import signal
 import sys
+import time
 import traceback
 from dataclasses import dataclass
 
@@ -61,6 +62,8 @@ class Soul:
         self.told, self.listed, self.asked = None, None, 0
         self.shown, self.chosen = [], 0         # the overview: its windows, and the one with the frame
         self.locked = self.grabbed = False
+        self.inspector = None                   # the task that keeps it running, while it is on
+        self.busy = [0, 0.0, 0.0]               # this second, its longest dispatch, that of the second before
         self.tasks = set()
         self.done = asyncio.Event()
         self.loop = asyncio.get_running_loop()
@@ -72,12 +75,24 @@ class Soul:
         fd = core.soul_start(self.callback, os.environ["SOUL_NAME"].encode(), name.encode() or None)
         if fd < 0:
             sys.exit("Soul could not start its display")
-        self.loop.add_reader(fd, core.soul_dispatch)
+        self.loop.add_reader(fd, self.dispatch)
         self.kick()
 
     def kick(self):
         """After a change made from Python: let wlroots draw and send it now."""
-        self.loop.call_soon(core.soul_dispatch)
+        self.loop.call_soon(self.dispatch)
+
+    def dispatch(self):
+        """All of wlroots' work that waits: input, windows, drawing. Nothing else can happen until it is done."""
+        start = time.monotonic()
+        core.soul_dispatch()
+        end = time.monotonic()
+        self.next_second(int(end))
+        self.busy[1] = max(self.busy[1], end - start)
+
+    def next_second(self, now):
+        if now != self.busy[0]:
+            self.busy = [now, 0.0, self.busy[1] if now == self.busy[0] + 1 else 0.0]
 
     def publish(self, name, text):
         """A small file that the bars and the circle watch."""
@@ -173,12 +188,47 @@ class Soul:
                 self.chosen = to
             self.draw_overview()
 
+    # -- the inspector: numbers about Soul itself; inspector.py shows them, an agent may ask for them --
+    def inspect(self):
+        """Open it, or close it."""
+        if self.inspector:
+            self.inspector.cancel()
+            self.inspector = None
+            core.soul_outline(0, 0, 0, 0)
+        else:
+            self.inspector = self.task(self.keep("inspector"))
+
+    def stats(self):
+        """Counts since the start (two answers give what happened between them); worst_ms and pause_ms are of now."""
+        n, w = (ctypes.c_longlong * 5)(), (ctypes.c_int * 3)()
+        software = core.soul_stats(n)
+        self.next_second(int(time.monotonic()))
+        windows = []
+        for win in self.stack:
+            core.soul_window_stats(win.id, w)
+            windows.append({"id": win.id, "app": win.app, "title": win.title, "updates": w[0], "pid": w[1],
+                            "x11": bool(w[2])})
+        return {"time": time.monotonic(), "frames": n[0], "slow": n[1], "pixels": n[2], "draw_ms": n[3] / 1e6,
+                "worst_ms": n[4] / 1e6, "pause_ms": 1000 * max(self.busy[1:]), "software": bool(software),
+                "screens": [box for _, _, box in self.monitors()], "windows": windows}
+
+    def under(self):
+        """What the pointer is on; while the inspector is open, that window has a frame."""
+        at, part = (ctypes.c_int * 2)(), ctypes.create_string_buffer(64)
+        win = self.windows.get(core.soul_under(at, part, 64))
+        if self.inspector:
+            seen = win and not self.shown and not self.locked
+            core.soul_outline(*(self.box(win) if seen else (0, 0, 0, 0)))
+        return {"x": at[0], "y": at[1], "window": win.id if win else 0, "part": part.value.decode(),
+                "box": self.box(win) if win else None}
+
     # -- what Soul's menu does --
     def lock(self):
         if not self.locked:
             if self.shown:
                 self.overview()
             self.locked = True
+            core.soul_outline(0, 0, 0, 0)
             core.soul_lock(1)
             self.task(self.wait_for_password())
 
@@ -468,7 +518,14 @@ class Soul:
             case "grab":            # all keys for Soul's own window, or back to the desktop outside
                 core.soul_host(ord("k"))
             case "state":
-                return {"overview": bool(self.shown), "locked": self.locked, "grab": self.grabbed}
+                return {"overview": bool(self.shown), "locked": self.locked, "grab": self.grabbed,
+                        "inspect": bool(self.inspector)}
+            case "inspect":
+                self.inspect()
+            case "stats":
+                return self.stats()
+            case "under":
+                return self.under()
             case "messages":
                 self.messages()
             case "nest":
@@ -502,7 +559,8 @@ class Soul:
                 answer = {"ok": self.ask(**json.loads(line))}
             except Exception as e:
                 answer = {"error": f"{type(e).__name__}: {e}"}
-            print("agent:", line.decode("utf-8", "replace").strip(), flush=True)     # the log of what was asked
+            if not line.startswith((b'{"do": "stats"', b'{"do": "under"')):      # the inspector asks all the time
+                print("agent:", line.decode("utf-8", "replace").strip(), flush=True)     # the log of what was asked
             self.tell()
             self.kick()
             writer.write(json.dumps(answer, ensure_ascii=False).encode() + b"\n")
@@ -537,7 +595,12 @@ class Soul:
         with open(f"{STATE}/{name}.log", "ab") as log:
             part = await asyncio.create_subprocess_exec(
                 sys.executable, f"{HOME}/{name}.py", env=env, stdout=log, stderr=log)
-        return await part.wait()
+        try:
+            return await part.wait()
+        except asyncio.CancelledError:      # it is not wanted any more
+            if part.returncode is None:
+                part.terminate()
+            raise
 
 
 async def main():

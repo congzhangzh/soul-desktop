@@ -63,6 +63,8 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - In a window on another desktop, Soul has a title bar of its own with the same buttons, and the circle controls that
   window too. `SOUL_SIZE=1600x900 soul run` sets its first size.
 - Several monitors: Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
+- An inspector (`Super+I`, or in the circle's menu): how many pictures Soul draws, how long each takes, which window asks
+  for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
 - `Super+Return` opens a terminal.
 
 ## Change how it behaves
@@ -99,6 +101,7 @@ when you disconnect. It finds the command `soul` in `~/.local/bin`: `uv tool ins
 ```
 soul headless &
 soul ask '{"do": "windows"}'
+soul ask '{"do": "stats"}'     # the inspector's numbers; "under": what the pointer is on
 soul shot now.png
 soul key 'hello'
 soul nest                     # a second Soul in a window of the first, for debugging
