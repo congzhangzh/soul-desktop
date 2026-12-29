@@ -67,6 +67,7 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
   for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
 - The dock's icons are small, medium or large, and it is at the left, the bottom or the right: in the circle's menu.
 - A red sign in the bar while a program records or shares the screen, with its name; over a full screen app only a red dot.
+  An RDP server counts too.
 - `Super+Return` opens a terminal.
 
 ## Change how it behaves

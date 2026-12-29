@@ -5,7 +5,7 @@ SUPER, ALT, CTRL, LEFT, RIGHT = 64, 8, 4, 0x110, 0x111
 TERMINALS = "gnome-terminal", "ptyxis", "kgx", "ghostty", "konsole", "foot", "kitty", "alacritty"
 TERMINAL = next(filter(shutil.which, TERMINALS), "xterm")      # the first one you have; or name yours
 
-CARRIERS = ("freerdp-shadow-cli",)      # they bring a screen without a monitor to you, and light no red dot there
+UNSEEN = ()         # programs that may see the screen without the red sign, by name: ("freerdp-shadow-cli",)
 KEYS = {
     (SUPER, "Return"): lambda soul: soul.launch(TERMINAL),
     (SUPER, "q"): lambda soul: soul.focused and soul.close(soul.focused),

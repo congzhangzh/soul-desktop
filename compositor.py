@@ -650,8 +650,7 @@ class Soul:
                         name = os.path.basename(f.read().split("\0")[0]) if pid else "a program"
                 except OSError:         # it ended
                     continue
-                # Without a monitor, the program that carries the screen to you is the screen.
-                if os.environ.get("WLR_BACKENDS") != "headless" or name not in rules.CARRIERS:
+                if name not in rules.UNSEEN:
                     found.append(name)
             full = bool(self.focused and self.focused.mode == "fullscreen")
             text = json.dumps({"who": sorted(set(found)), "full": full, "top": self.usable[1]}, ensure_ascii=False)

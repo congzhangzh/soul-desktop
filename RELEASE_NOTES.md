@@ -4,6 +4,8 @@
 
 - The circle's menu sets the dock: small, medium or large icons, and at the left, the bottom or the right. One click, and
   it is kept. Tiles that would not fit on that side get smaller.
+- The red sign is there over RDP too, as on a Mac: the screen does go to another place. At the computer itself there is none.
+  `UNSEEN` in the rules names programs that light no sign; it took the place of `CARRIERS`.
 
 ## 20261229.3
 
