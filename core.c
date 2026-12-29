@@ -16,6 +16,7 @@
 #include <wlr/backend/session.h>
 #endif
 #include <wlr/backend/wayland.h>
+#include <wlr/backend/headless.h>
 #include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/pixman.h>
@@ -364,6 +365,7 @@ static void output_state(struct wl_listener *li, void *data) {
 	S.cb("monitors", 0, 0, 0, 0, 0, NULL);
 	tell_outputs();
 }
+static bool unplugging;
 static void output_destroy(struct wl_listener *li, void *data) {
 	struct output *o = wl_container_of(li, o, destroy);
 	wl_list_remove(&o->frame.link);
@@ -373,7 +375,7 @@ static void output_destroy(struct wl_listener *li, void *data) {
 	/* On a real screen every monitor goes when another terminal is shown, and comes back later: all stays as it is. */
 	struct layer *l;
 	wl_list_for_each(l, &S.layers, link) if (l->surface->output == o->out) l->surface->output = NULL;
-	if (!S.session) S.cb("output_gone", 0, 0, 0, 0, 0, NULL);
+	if (!S.session && !unplugging) S.cb("output_gone", 0, 0, 0, 0, 0, NULL);
 	free(o);
 }
 static void new_output(struct wl_listener *li, void *data) {
@@ -1257,6 +1259,32 @@ void soul_monitor_main(const char *name) {       /* after the places */
 	snprintf(main_name, sizeof(main_name), "%s", name);
 	arrange();
 	tell_outputs();
+}
+/* A screen that is only a picture, for one more monitor of a remote desktop's viewer. Its size and place come later,
+ * through the output manager. */
+static void find_headless(struct wlr_backend *backend, void *found) {
+	if (wlr_backend_is_headless(backend)) *(struct wlr_backend **)found = backend;
+}
+int soul_monitor_add(void) {
+	struct wlr_backend *headless = NULL;
+	if (wlr_backend_is_multi(S.backend)) wlr_multi_for_each_backend(S.backend, find_headless, &headless);
+	else find_headless(S.backend, &headless);
+	return headless && wlr_headless_add_output(headless, 1280, 720);
+}
+int soul_monitor_remove(const char *name) {
+	struct wlr_output_layout_output *lo;
+	if (wl_list_length(&S.layout->outputs) < 2) return 0;         /* never the last one */
+	wl_list_for_each(lo, &S.layout->outputs, link) if (!strcmp(lo->output->name, name)) {
+		if (!wlr_output_is_headless(lo->output)) return 0;
+		unplugging = true;
+		wlr_output_destroy(lo->output);
+		unplugging = false;
+		arrange();
+		S.cb("monitors", 0, 0, 0, 0, 0, NULL);
+		tell_outputs();
+		return 1;
+	}
+	return 0;
 }
 /* the monitor at this place, or the nearest one */
 void soul_monitor(int x, int y, int *box) {

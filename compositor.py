@@ -8,6 +8,7 @@ import secrets
 import shlex
 import shutil
 import signal
+import struct
 import sys
 import time
 import traceback
@@ -642,6 +643,32 @@ class Soul:
             await writer.drain()
         writer.close()
 
+    async def serve_viewer(self, reader, writer):
+        """The remote desktop's server asks for a screen for each monitor of its viewer in the words it knows, sway's:
+        "i3-ipc", length and kind (0: a command), then "create_output" or "output HEADLESS-2 unplug"."""
+        try:
+            while head := await reader.readexactly(14):
+                magic, length, kind = struct.unpack("<6sII", head)
+                if magic != b"i3-ipc" or length > 4096:
+                    break
+                words = (await reader.readexactly(length)).decode("utf-8", "replace").split()
+                match words if kind == 0 else []:
+                    case ["create_output"]:
+                        done = bool(core.soul_monitor_add())
+                    case ["output", name, "unplug"]:
+                        done = bool(core.soul_monitor_remove(name.encode()))
+                    case _:
+                        done = False
+                print("viewer:", *words, "-> done" if done else "-> refused", flush=True)
+                self.tell()
+                self.kick()
+                answer = json.dumps([{"success": done}]).encode()
+                writer.write(struct.pack("<6sII", magic, len(answer), kind) + answer)
+                await writer.drain()
+        except (asyncio.IncompleteReadError, OSError):
+            pass
+        writer.close()
+
     def watch(self):
         """At the start and after a reload: follow the rules and who looks at the screen, with the code of now."""
         self.dock()
@@ -748,10 +775,14 @@ async def leave_bus():
 async def main():
     saved = code_saved()
     soul = Soul()
+    os.umask(0o077)
+    viewer = None
+    if os.environ["SOUL_NAME"] == "soul-desktop":       # before the display: its server looks for this one at once
+        viewer = f"{os.environ['XDG_RUNTIME_DIR']}/sway-ipc.{os.getuid()}.{os.getpid()}.sock"
+        await asyncio.start_unix_server(lambda *ends: soul.serve_viewer(*ends), viewer)
     soul.start()
     for sig in (signal.SIGTERM, signal.SIGINT):
         soul.loop.add_signal_handler(sig, soul.done.set)
-    os.umask(0o077)
     server = await asyncio.start_unix_server(lambda *ends: soul.serve(*ends), f"{STATE}/control.sock")
     # The unix socket is the door. For debugging, SOUL_DOOR_TCP=127.0.0.1:47000 adds TCP, with a token.
     if tcp := os.environ.get("SOUL_DOOR_TCP"):
@@ -773,6 +804,8 @@ async def main():
     server.close()
     for task in list(soul.tasks):
         task.cancel()
+    if viewer:
+        os.unlink(viewer)
     if login_bus:
         await leave_bus()
     core.soul_stop()

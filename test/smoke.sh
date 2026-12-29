@@ -65,5 +65,16 @@ check "a picture of the desktop" [ "$(stat -c %s /out/desktop.png 2>/dev/null ||
 check "no error in the logs" sh -c '! grep -A5 -E "Traceback|ERROR" ~/soul.log "$XDG_RUNTIME_DIR"/soul/*.log'
 soul stop
 check "it stops, and nothing stays" within "! pgrep -f 'compositor\.py|dock\.py|circle\.py|messages\.py|inspector\.py|foot'"
-[ $fails = 0 ] || { echo "--- soul.log"; tail -30 ~/soul.log; tail -n 5 "$XDG_RUNTIME_DIR"/soul/*.log; }
+# as the desktop of an RDP login: its server wants a screen for each monitor of the viewer
+soul desktop > ~/desktop.log 2>&1 &
+screens() { soul in desktop ask '{"do":"monitors"}' | grep -o HEADLESS | wc -l; }
+check "Soul is up as a remote desktop" within "[ \$(screens) = 1 ]"
+check "one more screen for the viewer" sh -c 'python3 /soul/test/viewer.py create_output'
+check "there are two" within "[ \$(screens) = 2 ]"
+check "the second one goes" sh -c 'python3 /soul/test/viewer.py output HEADLESS-2 unplug'
+check "Soul goes on with one" within "[ \$(screens) = 1 ]"
+check "the last one stays" sh -c '! python3 /soul/test/viewer.py output HEADLESS-1 unplug'
+soul in desktop stop
+check "it stops, and its door is gone" within "! ls $XDG_RUNTIME_DIR/sway-ipc.* && ! pgrep -f 'compositor\.py'"
+[ $fails = 0 ] || { tail -20 ~/desktop.log; echo "--- soul.log"; tail -30 ~/soul.log; tail -n 5 "$XDG_RUNTIME_DIR"/soul/*.log; }
 echo "$fails failed"; exit $((fails > 0))

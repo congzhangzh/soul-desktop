@@ -1,5 +1,10 @@
 # Release notes
 
+## Next
+
+- Several monitors over RDP: each monitor of the viewer is a screen of its own in Soul, where the viewer has it. Before, all
+  of them together were one wide screen. With rdp-kit-server; the extra screens go when the viewer leaves.
+
 ## 20261229.5
 
 - Themes, in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris after its CDE desktop. A
