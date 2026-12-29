@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20261229.2
 
 - The overview closes windows: each picture has an X in its corner, and Delete closes the one with the frame. The overview
   stays open. An app that does not close at once, because it asks to save something, is shown instead.
