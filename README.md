@@ -1,19 +1,37 @@
 # Soul
 
-A small Wayland desktop for Linux, written in Python with asyncio as its only main loop. wlroots does the drawing and
-the protocols in C; Python decides everything else. It runs in a window on your desktop, or as a desktop of its own that
-you reach over RDP.
+**A Linux desktop small enough to read, that you change while it runs.**
+
+![Soul in use: apps start from the dock, the menu bar maximizes a window, windows move, and the overview shows them all](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+
+*Not a mock-up: CI films this from the real Soul after each green build of main.*
+
+```
+uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
+```
+
+A dock and a global menu bar as on a Mac, square tiles after Window Maker, and one Python file that says how windows
+behave. Save that file and the desktop follows at once, with your windows still open. wlroots does the drawing and the
+protocols in C; Python, with asyncio as its only main loop, decides everything else.
 
 **Alpha.** It is made for one daily user and for agents that work beside them, one small step at a time.
+
+## Why you may like it
+
+- **It is small.** Under 2000 lines of Python and one C file.
+- **It runs where you are:** in a window, on a real screen from the login page, or far away over RDP.
+- **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
+  the same desktop as you.
+- **It leaves your system alone.** wlroots 0.20 is inside the package, and Soul itself never needs root.
 
 ## Try it
 
 ```
 uvx soul-desktop doctor     # names the system packages that are missing
-uvx soul-desktop run        # Soul in a window of your Wayland desktop; close the window to leave
+uvx soul-desktop run
 ```
 
-To keep it: `uv tool install soul-desktop`, then the command is `soul`.
+`uvx` comes with [uv](https://docs.astral.sh/uv/). To keep Soul: `uv tool install soul-desktop`, then the command is `soul`.
 
 **It needs** Linux x86_64 with glibc 2.34 or newer and, from your distribution, GTK 4 with its Python bindings
 (GLib 2.80 or newer) and a few small tools:
@@ -24,7 +42,7 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
     libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
 ```
 
-wlroots 0.20 is inside the package. Nothing is installed outside it, and Soul never needs root.
+X11 programs need Xwayland too: `sudo apt install xwayland`.
 
 ## What is there
 
@@ -91,8 +109,8 @@ programs you trust.
 
 ## Not there yet
 
-An input method (Chinese, Japanese), sound of its own, drawing on the GPU in the packaged
-version, other systems than Linux x86_64.
+An input method (Chinese, Japanese), sound of its own, drawing on the GPU in a window or over RDP (on a real screen it
+does), other systems than Linux x86_64.
 
 ## Build it
 
