@@ -1,5 +1,23 @@
 # Release notes
 
+## 20261230.1
+
+The core changed: log out and in once.
+
+- Windows in halves and quarters: drag one to an edge or into a corner, or `Super` + arrows.
+- A Mac's title bar for every program that leaves it to the desktop, with the red, yellow and green buttons; over the green
+  one a menu of layouts. Programs with a title bar of their own have their buttons at the left too.
+- Several desktops, each monitor with its own, at the top of the overview. When a monitor or a remote desktop's viewer goes,
+  its windows wait and go back to their places when it returns.
+- Who records is a small red icon at the far right; a click lists the programs, with screen, microphone, sound and camera.
+  The words in the middle of the bar are gone.
+- A program's menu near the edge of the screen is whole, its submenus too, and not under the bar or the dock.
+- Chrome's first window is no longer taller than the screen when it comes back from maximized.
+- Programs open at once after a new login. Before, a program could wait for up to two minutes: the system's portal, which
+  tells programs the colours and fonts, had ended with the last Soul, and nobody started it again.
+- After a logout from Soul's menu, the RDP server hears that it was you, so that the app can end instead of connecting again.
+  It needs a newer RDP server too, which is not out yet.
+
 ## 20261229.7
 
 - A program that asks for full screen on one certain monitor gets that one, also when it asks before its window is open.

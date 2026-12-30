@@ -10,14 +10,15 @@
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
 ```
 
-A dock and a global menu bar as on a Mac, square tiles after Window Maker, and one Python file that says how windows
-behave. Save that file and the desktop follows at once, with your windows still open. wlroots does the drawing and the
-protocols in C; Python, with asyncio as its only main loop, decides everything else.
+It works the way a Mac does: a dock, one menu bar, the red, yellow and green buttons, several desktops. And one Python file
+says how windows behave: save it, and the desktop follows at once, with your windows still open. wlroots does the drawing
+and the protocols in C; Python, with asyncio as its only main loop, decides everything else.
 
 **Alpha.** It is made for one daily user and for agents that work beside them, one small step at a time.
 
 ## Why you may like it
 
+- **Your hands know it already.** The Mac way comes first, and `Super` + arrows for those who come from Windows or GNOME.
 - **It is small.** About 3700 lines of Python and one C file.
 - **It runs where you are:** in a window, on a real screen from the login page, or far away over RDP.
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
@@ -46,49 +47,75 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 
 ## What is there
 
-- Floating windows: minimize, maximize, full screen, move by the title bar, resize by the edge.
-- Windows in halves and quarters: drag one to the left or right edge, into a corner, or to the top for all of it; a frame
-  shows where it will land. Dragged away, it has its old size again. Or `Super` + arrows, from step to step: left half,
-  upper left quarter, ... `GAP` in `rules.py` is the space around them; 0 turns it off.
-- One title bar for all programs that leave it to the desktop, X11 ones too, with a Mac's three buttons: red closes,
-  yellow minimizes, green is full screen. Rest the pointer on the green one, and a menu of small pictures opens: halves,
-  quarters, all of the screen, or the last two or four windows side by side. The active app's menu in the bar has the
-  same pictures, for programs that draw their own title bar. (In Chrome: Settings, Appearance, "Use system title bar".)
-- Several desktops, as on a Mac. The overview (Super) has them at the top: a click goes there, + adds one, the X closes one
-  and its windows go to the next. Drag a window's picture onto a desktop, or hold a dragged window at the side of the screen
-  for a second. Ctrl + Super + Left or Right changes the desktop, with Shift the window goes along. Full screen is a desktop
-  of its own. Each monitor has its own desktops; when a monitor goes, or the viewer of a remote desktop, they wait on the
-  main one, and go back when it returns, each window to its place.
-- A dock at the bottom, with your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app
-  that runs; the windows of other apps stand on the right, after a line. Click: to the front, again: its next window.
-  Middle click: a new window. Right click: all its windows.
-- Messages (notifications) as on a Mac: a new one shows by itself at the upper right; a click on the clock, or `Super+N`,
-  opens them all on the right side.
-- An overview of all windows as small pictures: the first button of the dock, or the Super (Windows) key alone. The X on
-  a picture, or Delete, closes that window; an app that wants to ask you something first is shown. When Soul is a window
-  on another desktop, that desktop takes the Super key first: the circle's "Take all keys" gives it to Soul.
-- A lock (`Super+L`, or in Soul's menu): your system password opens it, checked by PAM.
-- A global menu bar at the top, as on a Mac: Soul's menu, the active app's (minimize, maximize, full screen, close),
-  and the clock with the number of new messages.
-- A floating circle in the upper right corner, for Soul itself, as in a virtual machine's viewer: minimize, maximize,
-  full screen, quit, a Soul inside this one. Ctrl+Alt+0 opens it from the keyboard, also while it is hidden.
-- In a window on another desktop, Soul has a title bar of its own with the same buttons, and the circle controls that
-  window too. `SOUL_SIZE=1600x900 soul run` sets its first size.
-- Several monitors: Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
-- An inspector (`Super+I`, or in the circle's menu): how many pictures Soul draws, how long each takes, which window asks
-  for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
-- A small red icon at the far right of the bar while a program records; a click lists them, and what each one takes:
-  screen, microphone, sound (what the computer plays) or camera. Over a full screen app only the dot. An RDP server
-  counts too; `UNSEEN` in `rules.py` leaves a program out.
-- `Super+Return` opens a terminal.
+### Windows in halves and quarters
 
-**Themes,** in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
+- Drag a window to the left or right edge for a half, into a corner for a quarter, to the top for all of the screen. A frame
+  shows where it will land. Dragged away, it has its old size again.
+- Or `Super` + arrows, from step to step: left half, upper left quarter, ...
+- `GAP` in `rules.py` is the space around them; 0 turns it off.
+
+### A Mac's title bar
+
+- Red closes, yellow minimizes, green is full screen: one title bar for all programs that leave it to the desktop, X11 ones
+  too. (In Chrome: Settings, Appearance, "Use system title bar".)
+- Rest the pointer on the green button, and a menu of small pictures opens: halves, quarters, all of the screen, or the last
+  two or four windows side by side. For a program that draws its own title bar, the same pictures are in its menu in the bar.
+
+### Several desktops
+
+- The overview (the `Super` key alone, or the first button of the dock) shows all windows as small pictures, and the desktops
+  at the top: a click goes there, + adds one, the X closes one and its windows go to the next.
+- Drag a window's picture onto a desktop, or hold a dragged window at the side of the screen for a second.
+- Full screen is a desktop of its own.
+- Each monitor has its own desktops. When a monitor goes, or the viewer of a remote desktop, they wait on the main one, and
+  go back when it returns, each window to its place.
+
+### The dock and the bar
+
+![The dock gets smaller, larger, and moves to the left, the right and back to the bottom](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
+
+- The dock has your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app that runs; the
+  windows of other apps stand on the right, after a line. Click: to the front, again: its next window. Middle click: a new
+  window. Right click: all its windows.
+- It is small, medium or large, and at the left, the bottom or the right: one click each in the circle's menu.
+- The menu bar at the top has Soul's menu, the active app's, and the clock with the number of new messages.
+- Messages (notifications) show by themselves at the upper right; a click on the clock opens them all on the right side.
+- A small red icon at the far right while a program records. A click lists them, and what each one takes: screen,
+  microphone, sound (what the computer plays) or camera. An RDP server counts too; `UNSEEN` in `rules.py` leaves one out.
+
+### Themes
 
 ![The list of themes in the circle's menu; the whole desktop changes its look with each one](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-**The dock** is small, medium or large, and at the left, the bottom or the right. The same menu, one click each.
+In the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
 
-![The dock gets smaller, larger, and moves to the left, the right and back to the bottom](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
+### And
+
+- **The circle** in the upper right corner is for Soul itself, as in a virtual machine's viewer: minimize, maximize, full
+  screen, quit, a Soul inside this one.
+- **Several monitors:** Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
+- **A lock:** your system password opens it, checked by PAM.
+- **In a window** on another desktop, Soul has a title bar of its own, and the circle controls that window too.
+  `SOUL_SIZE=1600x900 soul run` sets its first size. That desktop takes the `Super` key first: the circle's "Take all keys"
+  gives it to Soul.
+
+### Keys
+
+| Keys | What they do |
+|---|---|
+| `Super` alone | the overview: all windows, all desktops; `Delete` closes the window with the frame |
+| `Super` + arrows | halves, quarters, all of the screen, minimize |
+| `Ctrl+Super+Left`, `Right` | the desktop beside; with `Shift` the window goes along |
+| `Super+F`, `M`, `H`, `Q` | the active window: full screen, maximize, minimize, close |
+| `Super+Tab` | the next window |
+| `Super+Return` | a terminal |
+| `Super+N` | the messages |
+| `Super+L` | lock |
+| `Super+I` | the inspector |
+| `Super+R` | reload Soul's code, your windows stay |
+| `Ctrl+Alt+0` | the circle, also while it is hidden |
+
+They are lines in `rules.py`, so yours can be others.
 
 ## Change how it behaves
 
