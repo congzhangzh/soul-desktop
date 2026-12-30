@@ -98,6 +98,7 @@ class Soul:
         self.callback = EVENT(lambda *what: self.event(*what))
         self.following = []
         self.watched = None     # the programs that take pictures of the screen all the time
+        self.leaving = set()    # who wants to hear of a log out: see log_out()
 
     # -- the loop: wlroots hands over one fd, asyncio waits on it --
     def start(self):
@@ -1142,7 +1143,7 @@ class Soul:
             case "tile" if win:     # place: see tile()
                 self.tile(win, place)
             case "quit":
-                self.done.set()
+                self.task(self.log_out())
             case _:
                 raise ValueError(f"cannot do {do!r}")
         return "ok"
@@ -1163,13 +1164,20 @@ class Soul:
 
     async def serve_viewer(self, reader, writer):
         """The remote desktop's server asks for a screen for each monitor of its viewer in the words it knows, sway's:
-        "i3-ipc", length and kind (0: a command), then "create_output" or "output HEADLESS-2 unplug"."""
+        "i3-ipc", length and kind (0: a command), then "create_output" or "output HEADLESS-2 unplug".
+        Kind 2 with ["shutdown"]: it stays, to be told when the user logs out."""
         try:
             while head := await reader.readexactly(14):
                 magic, length, kind = struct.unpack("<6sII", head)
                 if magic != b"i3-ipc" or length > 4096:
                     break
-                words = (await reader.readexactly(length)).decode("utf-8", "replace").split()
+                text = (await reader.readexactly(length)).decode("utf-8", "replace")
+                if kind == 2 and "".join(text.split()) == '["shutdown"]':
+                    self.leaving.add(writer)
+                    writer.write(sway(kind, {"success": True}))
+                    await writer.drain()
+                    continue
+                words = text.split()
                 match words if kind == 0 else []:
                     case ["create_output"]:
                         done = bool(core.soul_monitor_add())
@@ -1180,12 +1188,27 @@ class Soul:
                 print("viewer:", *words, "-> done" if done else "-> refused", flush=True)
                 self.tell()
                 self.kick()
-                answer = json.dumps([{"success": done}]).encode()
-                writer.write(struct.pack("<6sII", magic, len(answer), kind) + answer)
+                writer.write(sway(kind, [{"success": done}]))
                 await writer.drain()
         except (asyncio.IncompleteReadError, OSError):
             pass
+        self.leaving.discard(writer)
         writer.close()
+
+    async def log_out(self):
+        """The remote desktop's server hears it before the screen goes, or its app would take the end for a lost
+        connection and come back to a new Soul. When the system ends Soul nobody is told: there it is to come back."""
+        async def tell(writer):
+            writer.transport.set_write_buffer_limits(0)     # wait until all of it is out
+            writer.write(sway(0x80000006, {"change": "exit"}))
+            await writer.drain()
+        told, self.leaving = [tell(writer) for writer in self.leaving], set()
+        try:
+            await asyncio.wait_for(asyncio.gather(*told, return_exceptions=True), 0.5)
+        except TimeoutError:
+            print("viewer: one did not listen to the log out", flush=True)
+        finally:
+            self.done.set()
 
     def watch(self):
         """At the start and after a reload: follow the rules and who looks at the screen, with the code of now."""
@@ -1249,6 +1272,12 @@ class Soul:
             if part.returncode is None:
                 part.terminate()
             raise
+
+
+def sway(kind, what):
+    """An answer or an event as sway's IPC writes it."""
+    text = json.dumps(what).encode()
+    return struct.pack("<6sII", b"i3-ipc", len(text), kind) + text
 
 
 def inside(box, x, y):
