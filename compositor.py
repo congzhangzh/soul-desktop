@@ -974,7 +974,9 @@ class Soul:
             desks.now[win.desk.on] = win.desk
         core.soul_maximize(win.id, mode == "maximized")
         core.soul_fullscreen(win.id, mode == "fullscreen")
-        if mode == "normal":
+        if mode == "normal":            # a program may have opened larger than the screen
+            _, _, w, h = self.area(self.monitor(win))
+            win.before = (*win.before[:2], min(win.before[2], w), min(win.before[3], h))
             core.soul_size(win.id, *win.before[2:])
         self.settle(win)
         if seen and mode == "fullscreen":

@@ -1,7 +1,7 @@
 #!/bin/bash
 # The wheel as a user takes it, in a clean container (test/Containerfile): install, doctor, a desktop with an app, stop.
 # --init: something must clear away the programs that ended, or they count as still there.
-# With the word clicks, tiling, titlebar, recorders or desks it runs that file of test/ instead; with demo, test/demo.py (in the image soul-demo).
+# With the word clicks, tiling, titlebar, recorders, desks or menus it runs that file of test/ instead; with demo, test/demo.py (in the image soul-demo).
 #   podman run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] soul-test /soul/test/smoke.sh
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
@@ -20,7 +20,7 @@ if command -v uv >/dev/null; then rm -r ~/bin; uv tool install -q --no-index /di
 export PATH=~/bin:$PATH
 
 case ${1:-} in
-    clicks|tiling|titlebar|recorders|desks) SOUL_TEST_PASSWORD=soul-test exec python3 "/soul/test/$1.py" "$(command -v soul)" /out ;;
+    clicks|tiling|titlebar|recorders|desks|menus) SOUL_TEST_PASSWORD=soul-test exec python3 "/soul/test/$1.py" "$(command -v soul)" /out ;;
 esac
 if [ "${1:-}" = demo ]; then
     echo "PS1='\$ '" > ~/.bashrc

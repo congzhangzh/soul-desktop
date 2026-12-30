@@ -89,7 +89,7 @@ struct layer {
 };
 /* a program that asked who draws its title bar */
 struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_server_decoration *kde; struct wl_listener mode, destroy; };
-struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, destroy; };
+struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, reposition, destroy; };
 struct output { struct wlr_output *out; struct wl_listener frame, state, destroy, commit; };
 struct keyboard { struct wlr_keyboard *kb; struct wl_listener key, mods, destroy; };
 
@@ -280,6 +280,7 @@ static struct wlr_output *main_output(void) {
 	return first ? first->output : NULL;
 }
 /* The bar, the dock and the rest of Soul are on the main monitor; the backdrop is behind all of them. */
+static struct wlr_box usable;    /* of the main monitor: without the bar and the dock */
 static void arrange(void) {
 	struct wlr_box all, full, use;
 	wlr_output_layout_get_box(S.layout, NULL, &all);
@@ -292,6 +293,7 @@ static void arrange(void) {
 			if (l->surface->initialized && (l->surface->current.exclusive_zone > 0) == exclusive)
 				wlr_scene_layer_surface_v1_configure(l->scene,
 					l->surface->current.layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND ? &all : &full, &use);
+	usable = use;
 	S.cb("screen", 0, full.x, full.y, full.width, full.height, NULL);
 	S.cb("usable", 0, use.x, use.y, use.width, use.height, NULL);
 }
@@ -479,13 +481,53 @@ static void new_output(struct wl_listener *li, void *data) {
 }
 
 /* ---- popups (menus, tooltips) ---- */
+/* the monitor here, or the nearest one: all of it, or on the main one only what the bar and the dock leave */
+static bool room_at(double x, double y, bool whole, struct wlr_box *room) {
+	wlr_output_layout_closest_point(S.layout, NULL, x, y, &x, &y);
+	struct wlr_output *out = wlr_output_layout_output_at(S.layout, x, y);
+	if (!out) return false;
+	wlr_output_layout_get_box(S.layout, out, room);
+	if (!whole && out == main_output()) *room = usable;
+	return true;
+}
+/* All of it on the monitor it opens on, and not under the bar or the dock: it flips or slides as its program allows. */
+static void popup_place(struct wlr_xdg_popup *popup) {
+	struct wlr_surface *root = popup->parent;       /* a menu may hang on a menu */
+	struct wlr_xdg_surface *xdg;
+	while ((xdg = wlr_xdg_surface_try_from_wlr_surface(root)) && xdg->role == WLR_XDG_SURFACE_ROLE_POPUP)
+		root = xdg->popup->parent;
+	int x = 0, y = 0, at_x, at_y;           /* where the corner of the root's surface is */
+	bool whole = true;                      /* Soul's own parts and a full screen window may use all of the monitor */
+	struct layer *l;
+	if (xdg && xdg->data) {
+		struct wlr_scene_tree *body = xdg->data;
+		wlr_scene_node_coords(&body->node, &x, &y);
+		x -= xdg->geometry.x;
+		y -= xdg->geometry.y;
+		struct window *w;
+		wl_list_for_each(w, &S.windows, link) if (w->top && w->top->base == xdg) whole = w->fullscreen;
+	} else wl_list_for_each(l, &S.layers, link)
+		if (l->surface->surface == root) wlr_scene_node_coords(&l->scene->tree->node, &x, &y);
+	const struct wlr_box *anchor = &popup->scheduled.rules.anchor_rect;
+	wlr_xdg_popup_get_toplevel_coords(popup, anchor->x + anchor->width / 2, anchor->y + anchor->height / 2, &at_x, &at_y);
+	struct wlr_box room;
+	if (!room_at(x + at_x, y + at_y, whole, &room)) { wlr_xdg_surface_schedule_configure(popup->base); return; }
+	room.x -= x;
+	room.y -= y;
+	wlr_xdg_popup_unconstrain_from_box(popup, &room);
+}
 static void popup_commit(struct wl_listener *li, void *data) {
 	struct popup *p = wl_container_of(li, p, commit);
-	if (p->popup->base->initial_commit) wlr_xdg_surface_schedule_configure(p->popup->base);
+	if (p->popup->base->initial_commit) popup_place(p->popup);
+}
+static void popup_reposition(struct wl_listener *li, void *data) {
+	struct popup *p = wl_container_of(li, p, reposition);
+	popup_place(p->popup);
 }
 static void popup_destroy(struct wl_listener *li, void *data) {
 	struct popup *p = wl_container_of(li, p, destroy);
 	wl_list_remove(&p->commit.link);
+	wl_list_remove(&p->reposition.link);
 	wl_list_remove(&p->destroy.link);
 	free(p);
 }
@@ -494,6 +536,7 @@ static void add_popup(struct wlr_xdg_popup *popup, struct wlr_scene_tree *parent
 	p->popup = popup;
 	popup->base->data = wlr_scene_xdg_surface_create(parent, popup->base);
 	LISTEN(&popup->base->surface->events.commit, p->commit, popup_commit);
+	LISTEN(&popup->events.reposition, p->reposition, popup_reposition);
 	LISTEN(&popup->events.destroy, p->destroy, popup_destroy);
 }
 static void new_popup(struct wl_listener *li, void *data) {
@@ -710,12 +753,31 @@ static void new_top(struct wl_listener *li, void *data) {
 /* ---- X11 windows, through Xwayland ----
  * A menu or a tooltip (override_redirect) places itself: it is shown there, and Python never hears of it. */
 static bool x_ours(struct window *w) { return w->tree && w->tree->node.data; }
+/* An X11 menu chose its place itself, and may know only the box around all monitors. When it is not whole where it is, it
+ * goes beside the pointer it opened under, so that letting the button go chooses nothing. */
+static void x_menu_place(struct window *menu) {
+	struct wlr_xwayland_surface *x = menu->x;
+	struct wlr_box r;
+	int w = x->width, h = x->height;
+	if (!room_at(x->x, x->y, S.focused && S.focused->fullscreen, &r) || w > r.width || h > r.height) return;
+	int nx = x->x < r.x ? r.x : x->x + w > r.x + r.width ? r.x + r.width - w : x->x;
+	int ny = x->y < r.y ? r.y : x->y + h > r.y + r.height ? r.y + r.height - h : x->y;
+	if (nx == x->x && ny == x->y) return;
+	int px = S.cursor->x, py = S.cursor->y;
+	if (px >= nx && px < nx + w && py >= ny && py < ny + h && px - w >= r.x) nx = px - w;
+	wlr_xwayland_surface_configure(x, nx, ny, w, h);        /* wlroots tells nobody of a move that we made */
+	wlr_scene_node_set_position(&menu->tree->node, nx, ny);
+}
 static void x_map(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, map);
 	struct wlr_xwayland_surface *x = w->x;
 	w->tree = wlr_scene_tree_create(S.trees[x->override_redirect ? FULL : WINDOWS]);
 	w->body = wlr_scene_subsurface_tree_create(w->tree, x->surface);
-	if (x->override_redirect) { wlr_scene_node_set_position(&w->tree->node, x->x, x->y); return; }
+	if (x->override_redirect) {
+		wlr_scene_node_set_position(&w->tree->node, x->x, x->y);
+		if (!wlr_xwayland_surface_has_window_type(x, WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DND)) x_menu_place(w);
+		return;
+	}
 	w->tree->node.data = w;
 	w->maximized = w->fullscreen = false;
 	bar_set(w, wants_bar(w));
