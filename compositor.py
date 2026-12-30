@@ -39,6 +39,8 @@ def load_rules():
 rules = load_rules()
 STATE = os.environ["SOUL_STATE"]
 CROSS = 26          # the close button on each picture of the overview
+EDGE, CORNER = 8, 100       # so near to a monitor's edge a dragged window gets a place there; and so near to its corner
+TILES = "left", "right", "top left", "top right", "bottom left", "bottom right"
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)
 # PyDLL: calls are short, so keep the GIL. Code that is loaded again gets the core that runs, never a second one.
 core = getattr(sys.modules["__main__"], "core", None) or ctypes.PyDLL(os.environ["SOUL_CORE"])
@@ -53,8 +55,11 @@ class Window:
     y: int = 0
     w: int = 0
     h: int = 0
-    mode: str = "normal"            # or "maximized", "fullscreen"
+    mode: str = "normal"            # or "maximized", "fullscreen", "tiled"
+    tile: str = ""                  # one of TILES; also in full screen, to come back to
     before: tuple | None = None     # its place while it was normal
+    since: float = 0.0              # when it became normal again: a program needs a moment to follow
+    on: tuple | None = None         # while it is not normal: the name and the box of its monitor
     hidden: bool = False            # minimized
 
 
@@ -63,6 +68,7 @@ class Soul:
         self.windows, self.stack = {}, []       # stack: the focused window is last
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
+        self.over = None        # where the dragged window would go now: (place, the box of the monitor)
         self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
         self.told, self.listed, self.asked = None, None, 0
         self.shown, self.chosen = [], 0         # the overview: its windows, and the one with the frame
@@ -261,7 +267,7 @@ class Soul:
         """What the pointer is on; while the inspector is open, that window has a frame."""
         at, part = (ctypes.c_int * 2)(), ctypes.create_string_buffer(64)
         win = self.windows.get(core.soul_under(at, part, 64))
-        if self.inspector:
+        if self.inspector and not self.over:
             seen = win and not self.shown and not self.locked
             core.soul_outline(*(self.box(win) if seen else (0, 0, 0, 0)))
         return {"x": at[0], "y": at[1], "window": win.id if win else 0, "part": part.value.decode(),
@@ -300,6 +306,7 @@ class Soul:
             if self.shown:
                 self.overview()
             self.locked = True
+            self.let_go()
             core.soul_outline(0, 0, 0, 0)
             core.soul_lock(1)
             self.task(self.wait_for_password())
@@ -394,6 +401,8 @@ class Soul:
 
     def on_unmap(self, wid, *_):
         win = self.windows.pop(wid, None)
+        if self.grab and self.grab[0] is win:
+            self.let_go()
         if win in self.stack:
             self.stack.remove(win)
         if win not in self.shown:
@@ -441,10 +450,14 @@ class Soul:
         self.drag(self.windows[wid], edges)
 
     def on_maximize(self, wid, on, *_):
-        self.set_mode(self.windows[wid], "maximized" if on else "normal")
+        win = self.windows[wid]
+        if on or win.mode != "tiled":       # a program knows nothing of tiles: "not maximized" is no wish to leave one
+            self.set_mode(win, "maximized" if on else "normal")
 
     def on_fullscreen(self, wid, on, named, x, y, *_):
-        self.set_mode(self.windows[wid], "fullscreen" if on else "normal", (x, y) if on and named else None)
+        win = self.windows[wid]
+        if on or win.mode != "tiled":
+            self.set_mode(win, "fullscreen" if on else "normal", (x, y) if on and named else None)
 
     def on_minimize(self, wid, *_):
         self.minimize(self.windows[wid])
@@ -452,8 +465,23 @@ class Soul:
     def on_drag(self, wid, x, y, *_):
         win, edges, (px, py), (wx, wy, ww, wh) = self.grab
         dx, dy = x - px, y - py
+        if win.mode != "normal":
+            if win.mode == "fullscreen" or max(abs(dx), abs(dy)) < 8:       # or a click, by a hand not quite still
+                return
+            if edges:       # it goes on from the place it has
+                win.mode, win.tile, win.since = "normal", "", 0.0
+            else:           # its old size, under the pointer
+                self.set_mode(win, "normal")
+                w, h = win.before[2:]
+                wx, wy = x - (px - wx) * w // max(ww, 1), y - min(py - wy, h // 2)
+                self.grab, dx, dy = (win, 0, (x, y), (wx, wy, w, h)), 0, 0
         if not edges:
-            return self.move(win, wx + dx, wy + dy)
+            self.move(win, wx + dx, wy + dy)
+            over = self.landing(x, y)
+            if over != self.over:
+                self.over = over
+                core.soul_outline(*(self.place_box(*over) if over else (0, 0, 0, 0)))
+            return
         # edges as in xdg-shell: 1 top, 2 bottom, 4 left, 8 right
         w = max(120, ww + (dx if edges & 8 else -dx if edges & 4 else 0))
         h = max(80, wh + (dy if edges & 2 else -dy if edges & 1 else 0))
@@ -461,7 +489,34 @@ class Soul:
         core.soul_size(win.id, w, h)
 
     def on_drop(self, *_):
+        (win, *_), over = self.grab, self.over
+        self.let_go()
+        if over:
+            place, (x, y, w, h) = over
+            before = win.before             # where the drag began, not where it ended
+            self.set_mode(win, "maximized" if place == "maximized" else "tiled", (x + w // 2, y + h // 2), place)
+            win.before = before
+
+    def let_go(self):
         self.grab = None
+        if self.over:
+            self.over = None
+            core.soul_outline(0, 0, 0, 0)
+
+    def landing(self, x, y):
+        """What a window gets that is let go here: at a side its half, in a corner that quarter, at the top everything.
+        The edge between two monitors counts too."""
+        box = (ctypes.c_int * 4)(*self.screen)
+        core.soul_monitor(x, y, box)
+        mx, my, mw, mh = box = tuple(box)
+        near = [name for name, far in (("left", x - mx), ("right", mx + mw - 1 - x)) if far < EDGE]
+        up = y < max(my + EDGE, self.area(box)[1])          # all of the menu bar, as on a Mac
+        if not (near or up or y >= my + mh - EDGE):
+            return None
+        side = "left" if x < mx + CORNER else "right" if x >= mx + mw - CORNER else ""
+        end = "top" if y < my + CORNER else "bottom" if y >= my + mh - CORNER else ""
+        place = f"{end} {side}" if side and end else near[0] if near else "maximized" if up else ""
+        return (place, box) if place else None
 
     # -- what the rules and the agent may do --
     @property
@@ -511,12 +566,46 @@ class Soul:
     def fullscreen(self, win):
         self.set_mode(win, "normal" if win.mode == "fullscreen" else "fullscreen")
 
-    def set_mode(self, win, mode, middle=None):
+    def tile(self, win, place):
+        """Put it in one of the TILES, or make it "maximized", "normal" (its old place) or "minimized"."""
+        if place == "minimized":
+            self.minimize(win)
+        elif place in TILES:
+            self.set_mode(win, "tiled", tile=place)
+        elif place in ("maximized", "normal"):
+            self.set_mode(win, place)
+        else:
+            raise ValueError(f"a place is one of {', '.join(TILES)}, maximized, normal, minimized")
+
+    def arrow(self, way):
+        """Super and an arrow: the active window goes one step this way, see ARROWS in rules.py."""
+        win = self.focused
+        if win and win.mode != "fullscreen" and not self.shown:
+            steps = rules.ARROWS[win.tile or win.mode]
+            self.tile(win, steps[("left", "right", "up", "down").index(way)])
+
+    def remember(self, win):
+        """Its place while it is normal. Just after it became so, the program may still have another size: then the one
+        it was given counts, or two quick arrows would lose it."""
+        x, y, w, h = self.box(win)
+        if time.monotonic() - win.since < 2:
+            w, h = win.before[2:]
+        win.before = x, y, w, h
+
+    def set_mode(self, win, mode, middle=None, tile=""):
         """middle: of the monitor to fill, when the program named one; else it is the one the window is on."""
-        if mode == win.mode and not middle:
+        if mode == "normal" and win.mode == "fullscreen" and win.tile:
+            mode, tile = "tiled", win.tile      # as on a Mac: full screen ends where it began
+        if mode == win.mode and (mode != "tiled" or tile == win.tile) and not middle:
             return
         if win.mode == "normal":
-            win.before = self.box(win)
+            self.remember(win)
+        if win.mode == "normal" or middle:
+            win.on = None
+        if mode == "normal":
+            win.since = time.monotonic()
+        if mode != "fullscreen":
+            win.tile = tile if mode == "tiled" else ""
         win.mode = mode
         core.soul_maximize(win.id, mode == "maximized")
         core.soul_fullscreen(win.id, mode == "fullscreen")
@@ -535,18 +624,44 @@ class Soul:
         core.soul_monitor(x + w // 2, y + h // 2, box)
         return tuple(box)
 
+    def area(self, box):
+        """What windows may use of the monitor with this box: the bar and the dock are on the main one."""
+        return self.usable if box == self.screen else box
+
+    def place_box(self, place, box):
+        """The box of a place on the monitor with this box."""
+        x, y, w, h = self.area(box)
+        if place == "maximized":
+            return x, y, w, h
+        gap = rules.GAP
+        wide, high = (w - 3 * gap) // 2, (h - 3 * gap) // 2      # left and upper ones; the others get the rest
+        x, w = (x + 2 * gap + wide, w - 3 * gap - wide) if "right" in place else (x + gap, wide)
+        if "bottom" in place:
+            return x, y + 2 * gap + high, w, h - 3 * gap - high
+        return x, y + gap, w, high if "top" in place else h - 2 * gap
+
     def fill(self, win):
+        """Its place when it is not normal: again when the dock or a monitor changed. It stays on its monitor while that
+        one is there, else it goes to the nearest; and so does the place it comes back to."""
         if win.mode == "normal":
             return
-        box = self.monitor(win)
-        if win.mode == "maximized" and box == self.screen:      # the bar and the dock are there
-            box = self.usable
-        self.move(win, *box[:2])
-        core.soul_size(win.id, *box[2:])
+        there = {name: box for name, _, box in self.monitors()}
+        name, was = win.on or ("", None)
+        box = there.get(name) or self.monitor(win)
+        if was and was != box:
+            (ax, ay, aw, ah), (x, y, w, h) = self.area(box), win.before
+            x, y = x + box[0] - was[0], y + box[1] - was[1]
+            win.before = max(ax, min(x, ax + aw - w)), max(ay, min(y, ay + ah - h)), w, h
+        win.on = next((name for name in there if there[name] == box), ""), box
+        x, y, w, h = box if win.mode == "fullscreen" else self.place_box(win.tile or "maximized", box)
+        self.move(win, x, y)
+        core.soul_size(win.id, w, h)
 
     def drag(self, win, edges=0):
-        if win.mode != "normal":
+        if win.mode == "fullscreen" or edges and win.mode == "maximized":
             return
+        if win.mode == "normal":
+            self.remember(win)
         self.grab = (win, edges, self.pointer, self.box(win))
         core.soul_grab(win.id)
 
@@ -562,7 +677,7 @@ class Soul:
         match do:
             case "windows":
                 return [{"id": w.id, "app": w.app, "title": w.title, "box": self.box(w),
-                         "mode": w.mode, "minimized": w.hidden,
+                         "mode": w.mode, "tile": w.tile, "minimized": w.hidden,
                          "focused": w is self.focused} for w in self.stack]
             case "usable":
                 return self.usable
@@ -627,6 +742,8 @@ class Soul:
                 core.soul_button(rules.LEFT, 0)
             case "move" | "focus" | "close" | "maximize" | "minimize" | "fullscreen" if win:
                 getattr(self, do)(win, *((x, y) if do == "move" else ()))
+            case "tile" if win:     # place: one of TILES, "maximized", "normal" or "minimized"
+                self.tile(win, place)
             case "quit":
                 self.done.set()
             case _:
@@ -713,6 +830,9 @@ class Soul:
                 seen = saved()
                 try:
                     rules = load_rules()
+                    for win in self.stack:      # the gap may be another one
+                        self.fill(win)
+                    self.kick()
                     print("rules loaded again", flush=True)
                 except Exception:       # half-saved or broken: keep the desktop, say why
                     traceback.print_exc()

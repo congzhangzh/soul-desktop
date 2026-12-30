@@ -47,6 +47,9 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 ## What is there
 
 - Floating windows: minimize, maximize, full screen, move by the title bar, resize by the edge.
+- Windows in halves and quarters: drag one to the left or right edge, into a corner, or to the top for all of it; a frame
+  shows where it will land. Dragged away, it has its old size again. Or `Super` + arrows, from step to step: left half,
+  upper left quarter, ... `GAP` in `rules.py` is the space around them; 0 turns it off.
 - A dock at the bottom, with your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app
   that runs; the windows of other apps stand on the right, after a line. Click: to the front, again: its next window.
   Middle click: a new window. Right click: all its windows.
@@ -134,6 +137,7 @@ one" in the circle's menu opens a second desktop in a window, to try things with
 ```
 soul headless &
 soul ask '{"do": "windows"}'
+soul ask '{"do": "tile", "id": 3, "place": "top left"}'     # or left, maximized, normal, ...
 soul ask '{"do": "stats"}'     # the inspector's numbers; "under": what the pointer is on
 soul shot now.png
 soul key 'hello'

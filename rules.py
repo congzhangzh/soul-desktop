@@ -17,8 +17,24 @@ KEYS = {
     (SUPER, "l"): lambda soul: soul.lock(),
     (SUPER, "i"): lambda soul: soul.inspect(),         # numbers about Soul itself, and what is under the pointer
     (SUPER, "r"): lambda soul: soul.reload(),          # Soul's own code, as it is saved now; the windows stay
+    (SUPER, "Left"): lambda soul: soul.arrow("left"),
+    (SUPER, "Right"): lambda soul: soul.arrow("right"),
+    (SUPER, "Up"): lambda soul: soul.arrow("up"),
+    (SUPER, "Down"): lambda soul: soul.arrow("down"),
     (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
+}
+
+GAP = 8             # around windows in a half or a quarter of the screen; 0: none
+ARROWS = {          # Super + an arrow: what the active window is, and what it becomes by left, right, up, down
+    "normal": ("left", "right", "maximized", "minimized"),
+    "maximized": ("left", "right", "maximized", "normal"),      # normal: its old place and size
+    "left": ("left", "normal", "top left", "bottom left"),
+    "right": ("normal", "right", "top right", "bottom right"),
+    "top left": ("top left", "top right", "maximized", "left"),
+    "top right": ("top left", "top right", "maximized", "right"),
+    "bottom left": ("bottom left", "bottom right", "left", "minimized"),
+    "bottom right": ("bottom left", "bottom right", "right", "minimized"),
 }
 
 # Your own lines in Soul's menu at the top left: ("Words", what to do).
