@@ -49,6 +49,8 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 
 ### Windows in halves and quarters
 
+![A window is dragged to the edge and another into a corner, a frame shows where it will land; then the arrow keys do the same](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/tiling.webp)
+
 - Drag a window to the left or right edge for a half, into a corner for a quarter, to the top for all of the screen. A frame
   shows where it will land. Dragged away, it has its old size again.
 - Or `Super` + arrows, from step to step: left half, upper left quarter, ...
@@ -56,12 +58,16 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 
 ### A Mac's title bar
 
+![The yellow button and back from the dock, the menu of layouts over the green one, two windows side by side, full screen, and the red button](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
+
 - Red closes, yellow minimizes, green is full screen: one title bar for all programs that leave it to the desktop, X11 ones
   too. (In Chrome: Settings, Appearance, "Use system title bar".)
 - Rest the pointer on the green button, and a menu of small pictures opens: halves, quarters, all of the screen, or the last
   two or four windows side by side. For a program that draws its own title bar, the same pictures are in its menu in the bar.
 
 ### Several desktops
+
+![The overview with the desktops at the top: one is added, a window is dragged onto it, and the keys change between them](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/desktops.webp)
 
 - The overview (the `Super` key alone, or the first button of the dock) shows all windows as small pictures, and the desktops
   at the top: a click goes there, + adds one, the X closes one and its windows go to the next.
