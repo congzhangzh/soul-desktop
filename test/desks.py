@@ -184,6 +184,17 @@ soul.ask("point", x=700, y=300)
 soul.ask("release")
 check("and is there", lambda: desks() == ["ab", "*c"] and visible("c") and state()["c"]["mode"] == "normal")
 
+# two new sizes while it is hidden: a program draws the second one only when it is told that the first was shown
+soul.ask("desktop", id=number("b"), x=2)
+soul.ask("focus", id=number("a"))
+check("another desktop is shown", lambda: visible("a") and not visible("b"))
+for place, wide in (("left", 628), ("top right", 628), ("maximized", 1280), ("left", 628)):
+    soul.ask("tile", id=number("b"), place=place)
+    check(f"hidden, and it follows its new size: {place}",
+          lambda w=wide: not visible("b") and state()["b"]["box"][2] == w)
+soul.ask("tile", id=number("b"), place="normal")
+soul.ask("focus", id=number("c"))
+
 # the viewer goes, comes, and comes with one monitor only; each new monitor has a new name
 soul.ask("desktop", id=number("b"), x=2)
 soul.ask("move", id=number("a"), x=1500, y=90)
@@ -196,9 +207,8 @@ soul.ask("move", id=number("e"), x=1600, y=200)
 soul.ask("fullscreen", id=number("e"))
 time.sleep(0.5)
 def places():
-    """A hidden program takes its new size when it is shown again: of those only the place."""
-    shown = {i for d in soul.ask("desktops") if d["shown"] for i in d["windows"]}
-    return {n: (w["box"] if w["id"] in shown else w["box"][:2], w["mode"], w["tile"]) for n, w in state().items()}
+    """Of the hidden windows too: their programs follow a new size at once, not when they are seen again."""
+    return {n: (w["box"], w["mode"], w["tile"]) for n, w in state().items()}
 
 
 def there_again():

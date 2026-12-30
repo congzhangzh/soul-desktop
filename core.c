@@ -77,6 +77,7 @@ struct window {
 	int drawn;                       /* the width its bar was drawn for */
 	bool maximized, fullscreen;
 	int commits;                     /* how often it had something new to show */
+	int owed;                        /* how often it may still draw while hidden, to follow a new size */
 	struct wl_listener map, unmap, commit, destroy, move, resize, maximize, minimize, fullscreened, title;
 	struct wl_listener associate, dissociate, configure, geometry;
 };
@@ -625,6 +626,16 @@ static void win_unmap(struct wl_listener *li, void *data) {
 	bar_set(w, false);
 	S.cb("unmap", w->id, 0, 0, 0, 0, NULL);
 }
+/* A program draws when it is told that its last picture was shown, and a hidden one is never told: it would keep its old
+ * size until it is seen again. So after a new size it is told a few times, not for ever: a hidden film must not play on. */
+static void told_shown(struct wlr_surface *surface, int x, int y, void *now) { wlr_surface_send_frame_done(surface, now); }
+static void draw_hidden(struct window *w) {
+	if (!w->top || !w->owed || w->tree->node.enabled) return;
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	w->owed--;
+	wlr_surface_for_each_surface(w->top->base->surface, told_shown, &now);
+}
 static void win_commit(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, commit);
 	w->commits++;
@@ -633,6 +644,7 @@ static void win_commit(struct wl_listener *li, void *data) {
 		decide_bar(w);
 	}
 	if (w->bar && w->drawn != win_width(w)) bar_draw(w);
+	draw_hidden(w);
 }
 static void win_move(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, move);
@@ -1358,6 +1370,8 @@ void soul_size(int id, int width, int height) {
 	height = height > bar_of(w) ? height - bar_of(w) : 1;
 	if (w->x) x_place(w, width, height);
 	else wlr_xdg_toplevel_set_size(w->top, width, height);
+	w->owed = 4;
+	draw_hidden(w);
 }
 void soul_maximize(int id, int on) {
 	struct window *w = find(id);
@@ -1380,6 +1394,7 @@ void soul_show(int id, int on) {
 	if (!w) return;
 	wlr_scene_node_set_enabled(&w->tree->node, on);
 	if (w->x) wlr_xwayland_surface_set_minimized(w->x, !on);
+	draw_hidden(w);                 /* its new size may have come just before */
 }
 void soul_unfocus(void) {
 	struct window *was = S.focused;
