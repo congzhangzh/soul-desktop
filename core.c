@@ -161,8 +161,16 @@ static struct window *find(int id) {
 }
 enum { BAR = 28, BUTTONS = 68 };        /* the height of a title bar, and the width of its buttons at the left */
 static int bar_of(struct window *w) { return w->bar && !w->fullscreen ? BAR : 0; }
-static int win_width(struct window *w) { return w->x ? w->x->width : w->top->base->geometry.width; }
-static int win_height(struct window *w) { return (w->x ? w->x->height : w->top->base->geometry.height) + bar_of(w); }
+/* The size a program gave its window, cut to what it shows. wlroots cuts it only when the program names a size: one that
+ * was hidden may name it before it draws it, and then kept its old size for ever. */
+static struct wlr_box win_size(struct window *w) {
+	struct wlr_box named = w->top->base->current.geometry, shown;
+	if (wlr_box_empty(&named)) return w->top->base->geometry;
+	wlr_surface_get_extents(w->top->base->surface, &shown);
+	return wlr_box_intersection(&shown, &shown, &named) ? shown : named;
+}
+static int win_width(struct window *w) { return w->x ? w->x->width : win_size(w).width; }
+static int win_height(struct window *w) { return (w->x ? w->x->height : win_size(w).height) + bar_of(w); }
 static struct wlr_surface *win_surface(struct window *w) { return w->x ? w->x->surface : w->top->base->surface; }
 
 /* a picture that Python drew, 4 bytes a pixel as cairo has them; it lives while something shows it */
@@ -1190,10 +1198,9 @@ static void thumb_rect(struct thumb *t, int x, int y, int width, int height, con
 }
 /* a window's picture as it is now, in this box; the chosen one has a frame; in its upper right corner a close button,
  * a square of this size */
-void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cross) {
-	struct window *w = find(id);
-	if (!w || !win_width(w)) return;
-	struct thumb t = { wlr_scene_tree_create(S.trees[OVERVIEW]), w, (double)width / win_width(w) };
+static struct wlr_scene_node *thumb_in(struct wlr_scene_tree *parent, struct window *w, int x, int y, int width, int height,
+		int chosen, int cross) {
+	struct thumb t = { wlr_scene_tree_create(parent), w, (double)width / win_width(w) };
 	t.to->node.data = w;            /* a click on it is a click on the window */
 	wlr_scene_node_set_position(&t.to->node, x, y);
 	if (chosen) {
@@ -1206,6 +1213,7 @@ void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cro
 	wlr_scene_node_set_enabled(&w->tree->node, true);       /* a minimized one too; its layer is hidden now */
 	wlr_scene_node_for_each_buffer(&w->tree->node, thumb_part, &t);
 	wlr_scene_node_set_enabled(&w->tree->node, shown);
+	if (!cross) return &t.to->node;
 	const float *face = C[0], *line = C[2], *ink = C[3];
 	int left = width - cross, middle = cross / 2;
 	thumb_rect(&t, left - 1, 0, cross + 1, cross + 1, line);
@@ -1214,6 +1222,28 @@ void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cro
 		thumb_rect(&t, left + middle - 5 + i, middle - 5 + i, 2, 1, ink);
 		thumb_rect(&t, left + middle + 4 - i, middle - 5 + i, 2, 1, ink);
 	}
+	return &t.to->node;
+}
+void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cross) {
+	struct window *w = find(id);
+	if (w && win_width(w)) thumb_in(S.trees[OVERVIEW], w, x, y, width, height, chosen, cross);
+}
+/* one that is dragged, above all others; id 0: none */
+void soul_carry(int id, int x, int y, int width, int height) {
+	static struct wlr_scene_tree *hand;
+	if (!hand) hand = wlr_scene_tree_create(S.trees[OVERLAY]);
+	struct wlr_scene_node *n, *next;
+	wl_list_for_each_safe(n, next, &hand->children, link) wlr_scene_node_destroy(n);
+	wlr_scene_node_raise_to_top(&hand->node);
+	struct window *w = find(id);
+	if (w && win_width(w)) thumb_in(hand, w, x, y, width, height, 0, 0);
+}
+/* a picture that Python drew, in the overview, above what is there already */
+void soul_overview_picture(int x, int y, const void *pixels, int width, int height) {
+	struct wlr_buffer *b = picture(pixels, width, height);
+	struct wlr_scene_buffer *shown = wlr_scene_buffer_create(S.trees[OVERVIEW], b);
+	wlr_buffer_drop(b);
+	if (shown) wlr_scene_node_set_position(&shown->node, x, y);
 }
 static void end_popups(struct wl_list *popups) {
 	struct wlr_xdg_popup *p, *next;

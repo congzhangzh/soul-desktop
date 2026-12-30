@@ -1,7 +1,7 @@
 """How windows behave: Soul's own rules. Yours go in ~/.config/soul/rules.py (Preferences in Soul's menu)."""
 import shutil
 
-SUPER, ALT, CTRL, LEFT, RIGHT = 64, 8, 4, 0x110, 0x111
+SUPER, ALT, CTRL, SHIFT, LEFT, RIGHT = 64, 8, 4, 1, 0x110, 0x111
 TERMINALS = "gnome-terminal", "ptyxis", "kgx", "ghostty", "konsole", "foot", "kitty", "alacritty"
 TERMINAL = next(filter(shutil.which, TERMINALS), "xterm")      # the first one you have; or name yours
 
@@ -21,6 +21,10 @@ KEYS = {
     (SUPER, "Right"): lambda soul: soul.arrow("right"),
     (SUPER, "Up"): lambda soul: soul.arrow("up"),
     (SUPER, "Down"): lambda soul: soul.arrow("down"),
+    (CTRL | SUPER, "Left"): lambda soul: soul.beside(-1),       # the desktop beside, on the monitor with the pointer
+    (CTRL | SUPER, "Right"): lambda soul: soul.beside(1),
+    (CTRL | SHIFT | SUPER, "Left"): lambda soul: soul.beside(-1, along=True),       # and the active window goes along
+    (CTRL | SHIFT | SUPER, "Right"): lambda soul: soul.beside(1, along=True),
     (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }

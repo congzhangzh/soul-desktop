@@ -14,6 +14,7 @@ import time
 import traceback
 from dataclasses import dataclass
 
+import desktops
 import drawing
 import monitors
 import recording
@@ -60,10 +61,14 @@ class Window:
     h: int = 0
     mode: str = "normal"            # or "maximized", "fullscreen", "tiled"
     tile: str = ""                  # one of TILES; also in full screen, to come back to
-    before: tuple | None = None     # its place while it was normal
+    before: tuple = (0, 0, 0, 0)    # its own place, seen from its monitor's corner; a smaller monitor doesn't change it
+    size: tuple | None = None       # of that monitor, and whether it was the main one
     since: float = 0.0              # when it became normal again: a program needs a moment to follow
-    on: tuple | None = None         # while it is not normal: the name and the box of its monitor
     hidden: bool = False            # minimized
+    desk: object = None             # its desktop, see desktops.py
+    back: object = None             # while it is not normal: the desktop with its own place
+    out: bool = True                # the core shows it now
+    opener: object = None           # the full screen desktop it was opened from
 
 
 class Soul:
@@ -77,7 +82,12 @@ class Soul:
         self.over = None        # where the dragged window would go now: (place, the box of the monitor)
         self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
         self.told, self.listed, self.asked = None, None, 0
-        self.shown, self.chosen = [], 0         # the overview: its windows, and the one with the frame
+        self.desks = desktops.Desks()
+        self.idle = True        # no window is active, as on an empty desktop
+        self.looking = False    # the overview is open
+        self.shown, self.chosen = [], 0         # its windows, and the one with the frame
+        self.places, self.strips = {}, []       # their pictures, and those of the desktops: see draw_strip()
+        self.start_of_drag, self.hold = None, None      # see drag() and wait_at_edge()
         self.locked = self.grabbed = False
         self.inspector = None                   # the task that keeps it running, while it is on
         self.busy = [0, 0.0, 0.0]               # this second, its longest dispatch, that of the second before
@@ -155,7 +165,7 @@ class Soul:
         """Go on with the code that is saved now. The core stays, and with it every window. Code that does not load
         changes nothing. The dock and the other parts follow by themselves, see follow_code in apps.py."""
         kept = {name: sys.modules.pop(name, None)
-                for name in ("compositor", "drawing", "monitors", "recording", "bridge", "theme")}
+                for name in ("compositor", "desktops", "drawing", "monitors", "recording", "bridge", "theme")}
         try:
             built = f"{HOME}/core.c"
             if os.stat(built if os.path.exists(built) else os.environ["SOUL_CORE"]).st_mtime > os.stat(
@@ -170,7 +180,8 @@ class Soul:
             self.say("Soul keeps its old code", f"{os.path.basename(last.filename)}, line {last.lineno}: "
                      f"{e.msg if isinstance(e, SyntaxError) else e}")
             raise
-        for old, start in ((self, fresh), *((w, window) for w in self.windows.values())):
+        for old, start in ((self, fresh), *((w, window) for w in self.windows.values()),
+                           *((d, new.desktops.Desk("")) for d in self.desks.all), (self.desks, new.desktops.Desks())):
             old.__class__ = type(start)
             for name, value in vars(start).items():     # what the new code has and the old one had not
                 vars(old).setdefault(name, value)
@@ -182,19 +193,68 @@ class Soul:
     # -- the overview: all windows as small pictures --
     def overview(self):
         """Show it, or go back to the windows."""
-        if self.shown:
-            self.shown = []
+        if self.looking:
+            if self.grab:
+                core.soul_grab(0)
+                self.let_go()
+            self.looking, self.shown = False, []
             return core.soul_overview(0)
-        if self.stack and not self.locked:
-            self.shown = sorted(self.stack, key=lambda w: w.id)
-            self.chosen = self.shown.index(self.stack[-1])
+        if not self.locked:
+            self.close_menu()
+            self.looking = True
             self.draw_overview()
 
     def draw_overview(self):
+        """Each monitor shows the windows of its desktop, and above them all its desktops."""
+        chosen = self.shown[self.chosen] if self.shown else self.focused
+        now = self.desks.now.values()
+        self.shown = sorted((w for w in self.stack if w.desk in now), key=lambda w: w.id)
+        self.chosen = self.shown.index(chosen) if chosen in self.shown else max(
+            0, min(self.chosen, len(self.shown) - 1))
+        core.soul_overview(1)
+        self.places, self.crosses, self.strips = {}, {}, []
+        for name, box in self.desks.there.items():
+            x, y, w, h = self.area(box)
+            high = self.draw_strip(name, box, x, y, w, h)
+            self.draw_windows([win for win in self.shown if win.desk.on == name], x, y + high, w, h - high)
+
+    def draw_strip(self, name, box, x, y, w, h):
+        """A small picture of each desktop, then a +. Their places are kept for the pointer."""
+        desks, now = self.desks.of(name), self.desks.now[name]
+        gap = 16
+        high = max(24, min(h // 8, (w - 4 * gap) // (len(desks) + 1) * box[3] // box[2] - gap))
+        wide = high * box[2] // box[3]
+        left = (w - len(desks) * (wide + gap) - high) // 2
+        boxes = [(left + i * (wide + gap), gap, wide, high) for i in range(len(desks))]
+        plus = left + len(desks) * (wide + gap), gap, high, high
+        core.soul_overview_picture(x, y, *pixels(drawing.strip(w, high + 2 * gap, boxes, desks.index(now), plus)))
+        spots, normal = [], self.desks.of(name, False)
+        for desk, (bx, by, _, _) in zip(desks, boxes, strict=True):
+            bx, by = bx + x, by + y
+            for win in self.stack:
+                if win.desk is desk and not win.hidden:
+                    wx, wy, ww, wh = self.box(win)
+                    tw, th = min(wide, ww * wide // box[2]), min(high, wh * high // box[3])
+                    left, up = bx + (wx - box[0]) * wide // box[2], by + (wy - box[1]) * high // box[3]
+                    core.soul_thumb(win.id, max(bx, min(left, bx + wide - tw)), max(by, min(up, by + high - th)),
+                                    max(tw, 1), max(th, 1), 0, 0)
+            if desk.full or len(normal) > 1:
+                core.soul_overview_picture(bx - 6, by - 6, *pixels(drawing.cross()))
+                spots.append(((bx - 6, by - 6, drawing.CROSS, drawing.CROSS), "close", desk))
+            spots.append(((bx, by, wide, high), "desk", desk))
+        spots.append(((plus[0] + x, plus[1] + y, high, high), "new", name))
+        spots.append(((x, y, w, high + 2 * gap), "strip", name))
+        self.strips += spots
+        return high + 2 * gap
+
+    def spot(self, x, y):
+        """What of the desktops' pictures is here: (its box, "close", "desk", "new" or "strip", which one)."""
+        return next((s for s in self.strips if inside(s[0], x, y)), (None, "", None))
+
+    def draw_windows(self, windows, x, y, w, h):
         """As many columns as make the pictures largest; none is larger than its window."""
-        x, y, w, h = self.usable
         x, w = x + 44, w - 88       # the circle at the right covers no close button
-        sizes = [self.box(win)[2:] for win in self.shown]
+        sizes = [self.box(win)[2:] for win in windows]
         gap, best = 36, (0, 1)
         for columns in range(1, len(sizes) + 1):
             rows = -(-len(sizes) // columns)
@@ -202,21 +262,61 @@ class Soul:
             best = max(best, (min(1, *(min(wide / max(ww, 1), high / max(wh, 1)) for ww, wh in sizes)), columns))
         scale, columns = best
         rows = -(-len(sizes) // columns)
-        core.soul_overview(1)
-        self.crosses = {}
-        for i, (win, (ww, wh)) in enumerate(zip(self.shown, sizes, strict=True)):
+        for i, (win, (ww, wh)) in enumerate(zip(windows, sizes, strict=True)):
             row, column = divmod(i, columns)
             in_row = min(columns, len(sizes) - row * columns)
             middle = x + (w - in_row * w // columns) // 2 + (2 * column + 1) * w // (2 * columns)
-            tw, th = int(ww * scale), int(wh * scale)
+            tw, th = max(1, int(ww * scale)), max(1, int(wh * scale))
             left, up = middle - tw // 2, y + (2 * row + 1) * h // (2 * rows) - th // 2
-            core.soul_thumb(win.id, left, up, tw, th, i == self.chosen, CROSS)
-            self.crosses[win.id] = left + tw - CROSS, up
-        self.columns = columns
+            core.soul_thumb(win.id, left, up, tw, th, win is self.shown[self.chosen], CROSS)
+            self.places[win.id] = left, up, tw, th
+            self.crosses[win.id] = left + tw - CROSS, up, CROSS, CROSS
 
-    def on_cross(self, win, x, y):
-        left, up = self.crosses[win.id]
-        return left <= x < left + CROSS and up <= y < up + CROSS
+    def press_in_overview(self, win, x, y, code):
+        _, what, which = self.spot(x, y)
+        if what == "desk":
+            self.overview()
+            self.go(which)
+        elif what == "close":
+            self.close_desk(which)
+        elif what == "new":
+            self.desks.add(which)
+            self.draw_overview()
+        elif not win or what:       # beside the pictures
+            self.overview()
+        elif code != rules.LEFT:
+            self.focus(win)
+        elif inside(self.crosses[win.id], x, y):
+            self.close_shown(win)
+        else:                   # a click, or the beginning of a drag: see carry() and on_drop()
+            self.grab = win, 0, (x, y), None
+            core.soul_grab(win.id)
+
+    def carry(self, x, y):
+        """A window's picture on its way to a desktop, small under the pointer."""
+        win, _, (px, py), carried = self.grab
+        if not carried and max(abs(x - px), abs(y - py)) < 8 or win.mode == "fullscreen":
+            return
+        _, _, w, h = self.places[win.id]
+        scale = min(1, 160 / max(w, h))
+        w, h = int(w * scale) or 1, int(h * scale) or 1
+        self.grab = win, 0, (px, py), (x, y)
+        core.soul_carry(win.id, x - w // 2, y - h // 2, w, h)
+        box, what, desk = self.spot(x, y)
+        core.soul_outline(*(box if what == "new" or what == "desk" and not desk.full else (0, 0, 0, 0)))
+
+    def put_down(self):
+        """The picture was let go: on a desktop, on the +, or on another monitor."""
+        win, _, _, at = self.grab
+        self.let_go()
+        if not at:
+            return self.focus(win)          # it was a click
+        _, what, which = self.spot(*at)
+        desk = (which if what == "desk" else self.desks.add(which) if what == "new" else
+                self.desks.normal(self.at(*at)) if not what else None)
+        if desk and desk is not win.desk:
+            self.bring(win, desk)
+        self.draw_overview()
 
     def close_shown(self, win):
         """Close it from the overview, which stays. An app that is still there may be asking something: show it."""
@@ -230,21 +330,121 @@ class Soul:
         self.loop.call_later(1, look)
 
     def overview_key(self, sym):
-        steps = {"Left": -1, "Right": 1, "Tab": 1, "Up": -self.columns, "Down": self.columns}
-        name = next((n for n in (*steps, "Return", "Escape", "Delete") if core.soul_keysym(n.encode()) == sym), None)
-        if name == "Escape":
-            self.overview()
-        elif name == "Return":
-            self.focus(self.shown[self.chosen])
-        elif name == "Delete":
-            self.close_shown(self.shown[self.chosen])
-        elif name:
-            to = self.chosen + steps[name]
-            if name not in ("Up", "Down"):
-                to %= len(self.shown)
-            if 0 <= to < len(self.shown):
-                self.chosen = to
+        names = "Left", "Right", "Tab", "Up", "Down", "Return", "Escape", "Delete"
+        name = next((n for n in names if core.soul_keysym(n.encode()) == sym), None)
+        if name == "Escape" or name == "Return" and not self.shown:
+            return self.overview()
+        if not name or not self.shown:
+            return None
+        win = self.shown[self.chosen]
+        if name == "Return":
+            return self.focus(win)
+        if name == "Delete":
+            return self.close_shown(win)
+        if name in ("Up", "Down"):          # the nearest picture above or below
+            x, y, w, h = self.places[win.id]
+            way, middle = (-1 if name == "Up" else 1), (x + w / 2, y + h / 2)
+            far = []
+            for i, other in enumerate(self.shown):
+                ox, oy, ow, oh = self.places[other.id]
+                down = way * (oy + oh / 2 - middle[1])
+                if down > 1:
+                    far.append((down, abs(ox + ow / 2 - middle[0]), i))
+            self.chosen = min(far)[2] if far else self.chosen
+        else:
+            self.chosen = (self.chosen + (-1 if name == "Left" else 1)) % len(self.shown)
+        return self.draw_overview()
+
+    # -- several desktops: which there are is in desktops.py --
+    def seen(self, win):
+        return not win.hidden and self.desks.now.get(win.desk.on) is win.desk
+
+    def refresh(self):
+        """The core shows the windows of the desktops that are shown, and one of those is active."""
+        for win in self.stack:
+            if win.out != (on := self.seen(win)):
+                win.out = on
+                core.soul_show(win.id, on)
+        if not self.idle and self.stack and not self.seen(self.stack[-1]):
+            self.focus_next()
+
+    def go(self, desk):
+        """Show this desktop on its monitor. The overview stays when it is open."""
+        self.desks.now[desk.on] = desk
+        win = next((w for w in reversed(self.stack) if w.desk is desk and not w.hidden), None)
+        self.idle = not win
+        if win:
+            self.stack.remove(win)
+            self.stack.append(win)
+        self.refresh()
+        if win:
+            core.soul_focus(win.id)
+        else:
+            core.soul_unfocus()
+        if self.looking:
             self.draw_overview()
+
+    def beside(self, step, along=False):
+        """The desktop to the left (-1) or right (1) on the monitor with the pointer; along: with the active window, on
+        its monitor."""
+        win = self.focused if along else None
+        if along and (not win or win.mode == "fullscreen"):
+            return
+        at = (ctypes.c_int * 2)()
+        core.soul_under(at, ctypes.create_string_buffer(64), 64)
+        desk = self.desks.beside(self.desks.now[win.desk.on if win else self.at(*at)], step, not along)
+        if desk:
+            if win:
+                self.bring(win, desk)
+                self.stack.remove(win)
+                self.stack.append(win)
+            self.go(desk)
+
+    def bring(self, win, desk):
+        """Put a window on a desktop; what is shown stays."""
+        if win.mode == "fullscreen" or desk.full:
+            raise ValueError("a window in full screen has its desktop for itself")
+        win.desk = win.back = desk
+        self.settle(win)
+        self.refresh()
+
+    def close_desk(self, desk):
+        """Its windows go to the one beside it."""
+        if desk.full:
+            self.set_mode(desk.full, "normal")
+        elif len(self.desks.of(desk.on, False)) < 2:
+            raise ValueError("a monitor keeps its last desktop")
+        else:
+            shown, to = self.desks.now[desk.on] is desk, self.desks.remove(desk)
+            for win in self.stack:
+                win.desk = to if win.desk is desk else win.desk
+                win.back = to if win.back is desk else win.back
+            self.go(to) if shown else self.refresh()
+        if self.looking:
+            self.draw_overview()
+
+    def follow_monitors(self):
+        """A monitor came, went or changed: each desktop finds its place, and each window its own on it."""
+        there = {name: box for name, _, box in self.monitors()}
+        if there:
+            main = next((name for name in there if there[name] == self.screen), next(iter(there)))
+            self.desks.follow(there, main, {w.desk for w in self.stack})
+        if self.desks.there:
+            for win in self.stack:
+                self.settle(win)
+            self.refresh()
+
+    def numbered(self):
+        """All desktops as an agent counts them: those of the main monitor first, from left to right."""
+        there = self.desks.there
+        return [d for name in sorted(there, key=lambda name: there[name] != self.screen) for d in self.desks.of(name)]
+
+    def at(self, x, y):
+        """The name of the monitor here, or of the nearest one."""
+        box = (ctypes.c_int * 4)(*self.screen)
+        core.soul_monitor(x, y, box)
+        there = self.desks.there
+        return next((name for name in there if there[name] == tuple(box)), next(iter(there)))
 
     # -- the inspector: numbers about Soul itself; inspector.py shows them, an agent may ask for them --
     def inspect(self):
@@ -275,7 +475,7 @@ class Soul:
         at, part = (ctypes.c_int * 2)(), ctypes.create_string_buffer(64)
         win = self.windows.get(core.soul_under(at, part, 64))
         if self.inspector and not self.over:
-            seen = win and not self.shown and not self.locked
+            seen = win and not self.looking and not self.locked
             core.soul_outline(*(self.box(win) if seen else (0, 0, 0, 0)))
         return {"x": at[0], "y": at[1], "window": win.id if win else 0, "part": part.value.decode(),
                 "box": self.box(win) if win else None}
@@ -346,7 +546,7 @@ class Soul:
             self.stay()
 
     def open_menu(self, win):
-        if win in self.stack and not (win.hidden or self.locked or self.shown or self.grab):
+        if win in self.stack and self.seen(win) and not (self.locked or self.looking or self.grab):
             (x, y, _, _), (mx, my, mw, mh) = self.box(win), self.monitor(win)
             x = max(mx, min(x + 40, mx + mw - drawing.MENU_W))
             y = max(my, min(y + drawing.BAR, my + mh - drawing.MENU_H))
@@ -381,7 +581,7 @@ class Soul:
     # -- what Soul's menu does --
     def lock(self):
         if not self.locked:
-            if self.shown:
+            if self.looking:
                 self.overview()
             self.locked = True
             self.let_go()
@@ -435,13 +635,9 @@ class Soul:
 
     def on_usable(self, wid, *box):
         self.usable = box[:4]
-        if self.shown:
+        self.follow_monitors()
+        if self.looking:
             self.draw_overview()
-        for win in self.stack:      # the screen changed: what fills it follows, what lost its monitor comes back
-            self.fill(win)
-            (x, y, w, h), (mx, my, mw, mh) = self.box(win), self.monitor(win)
-            if x >= mx + mw or y >= my + mh or x + w <= mx or y + h <= my:
-                self.move(win, *self.usable[:2])
 
     def monitors(self):
         """[(name, model, box)] of the monitors that are there."""
@@ -477,8 +673,12 @@ class Soul:
     def on_map(self, wid, w, h, c, d, app):
         win = self.windows.setdefault(wid, Window(wid))
         win.app, win.w, win.h = app, w, h
+        win.before = 0, 0, w, h
         if not win.title:
             self.write_title(win)
+        main = self.at(*self.screen[:2])
+        now = self.desks.now[main]
+        win.desk, win.opener = self.desks.normal(main), now if now.full else None
         self.stack.append(win)
         rules.place(self, win)
 
@@ -490,13 +690,16 @@ class Soul:
             self.close_menu()
         if win in self.stack:
             self.stack.remove(win)
-        if win not in self.shown:
+        if not win or not win.desk:
+            return
+        if win.desk.full is win:
+            self.desks.remove(win.desk)
+        if win.opener in self.desks.all and self.seen(win) and not self.looking:
+            return self.go(win.opener)      # a dialog of a program in full screen: back to it
+        if not self.looking:
             return self.focus_next()
-        chosen = self.shown[self.chosen]
-        self.shown.remove(win)          # the overview stays while it has a picture
-        if not self.shown:
-            return core.soul_overview(0)
-        self.chosen = self.shown.index(chosen) if chosen in self.shown else min(self.chosen, len(self.shown) - 1)
+        if not self.stack:                  # the overview stays while there is a window
+            return self.overview()
         self.draw_overview()
         if self.focused:
             core.soul_focus(self.focused.id)
@@ -509,7 +712,7 @@ class Soul:
             if mods & 0x4D == want and core.soul_keysym(name.encode()) == sym:
                 action(self)
                 return True
-        if self.shown:          # the windows are away: no key may reach them
+        if self.looking:        # the windows are away: no key may reach them
             self.overview_key(sym)
             return True
         return False
@@ -527,12 +730,8 @@ class Soul:
                     self.tile(win, chosen)
                 return True
         self.stay()
-        if self.shown and not text:         # a picture, or beside them; the dock and the bars work as ever
-            win = self.windows.get(wid)
-            if win and code == rules.LEFT and self.on_cross(win, x, y):
-                self.close_shown(win)
-            else:
-                self.focus(win) if win else self.overview()
+        if self.looking and not text:       # the pictures, or beside them; the dock and the bars work as ever
+            self.press_in_overview(self.windows.get(wid), x, y, code)
             return True
         return rules.button(self, self.windows.get(wid), code, mods)
 
@@ -558,6 +757,8 @@ class Soul:
         self.minimize(self.windows[wid])
 
     def on_drag(self, wid, x, y, *_):
+        if self.looking:
+            return self.carry(x, y)
         win, edges, (px, py), (wx, wy, ww, wh) = self.grab
         dx, dy = x - px, y - py
         if win.mode != "normal":
@@ -566,6 +767,7 @@ class Soul:
             if edges:       # it goes on from the place it has
                 win.mode, win.tile, win.since = "normal", "", 0.0
             else:           # its old size, under the pointer
+                win.back = win.desk
                 self.set_mode(win, "normal")
                 w, h = win.before[2:]
                 wx, wy = x - (px - wx) * w // max(ww, 1), y - min(py - wy, h // 2)
@@ -576,6 +778,7 @@ class Soul:
             if over != self.over:
                 self.over = over
                 core.soul_outline(*(self.place_box(*over) if over else (0, 0, 0, 0)))
+                self.wait_at_edge()
             return
         # edges as in xdg-shell: 1 top, 2 bottom, 4 left, 8 right
         w = max(120, ww + (dx if edges & 8 else -dx if edges & 4 else 0))
@@ -583,19 +786,49 @@ class Soul:
         self.move(win, wx + ww - w if edges & 4 else wx, wy + wh - h if edges & 1 else wy)
         core.soul_size(win.id, w, h)
 
+    def wait_at_edge(self):
+        """A dragged window that stays at a side of the screen goes on to the next desktop there, as on a Mac."""
+        if self.hold:
+            self.hold.cancel()
+            self.hold = None
+        place, box = self.over or ("", None)
+        step = -1 if "left" in place else 1 if "right" in place else 0
+        if not step:
+            return
+
+        def go_on():
+            self.hold = None
+            win, name = self.grab[0], self.at(*box[:2])
+            if desk := self.desks.beside(self.desks.now[name], step, False):
+                win.desk = win.back = self.desks.now[name] = desk
+                self.refresh()
+                self.wait_at_edge()
+                self.kick()
+
+        self.hold = self.loop.call_later(1, go_on)
+
     def on_drop(self, *_):
+        if not self.grab:
+            return
+        if self.looking:
+            return self.put_down()
         (win, *_), over = self.grab, self.over
         self.let_go()
         if over:
             place, (x, y, w, h) = over
-            before = win.before             # where the drag began, not where it ended
             self.set_mode(win, "maximized" if place == "maximized" else "tiled", (x + w // 2, y + h // 2), place)
-            win.before = before
+            before, size, back = self.start_of_drag         # it comes back to where the drag began, not where it ended
+            if back in self.desks.all:
+                win.before, win.size, win.back = before, size, back
 
     def let_go(self):
         self.grab = None
+        if self.looking:
+            core.soul_carry(0, 0, 0, 0, 0)
+            core.soul_outline(0, 0, 0, 0)
         if self.over:
             self.over = None
+            self.wait_at_edge()
             core.soul_outline(0, 0, 0, 0)
 
     def landing(self, x, y):
@@ -616,7 +849,7 @@ class Soul:
     # -- what the rules and the agent may do --
     @property
     def focused(self):
-        return self.stack[-1] if self.stack and not self.stack[-1].hidden else None
+        return self.stack[-1] if self.stack and not self.idle and self.seen(self.stack[-1]) else None
 
     def box(self, win):
         box = (ctypes.c_int * 4)()
@@ -624,32 +857,52 @@ class Soul:
         win.x, win.y, win.w, win.h = box
         return tuple(box)
 
-    def move(self, win, x, y):
+    def put(self, win, x, y):
         win.x, win.y = x, y
         core.soul_move(win.id, x, y)
 
+    def move(self, win, x, y):
+        """By hand, by a rule or an agent: a normal window's own place is here from now on, on the monitor with its
+        middle."""
+        self.put(win, x, y)
+        if win.mode != "normal":
+            return
+        _, _, w, h = self.box(win)
+        name = self.at(x + w // 2, y + h // 2)
+        if name != win.desk.on:
+            seen, win.desk = self.seen(win), self.desks.normal(name)
+            if seen:
+                self.desks.now[name] = win.desk
+            self.refresh()
+        mx, my, *size = box = self.desks.there[name]
+        win.before, win.size = (x - mx, y - my, *win.before[2:]), (*size, box == self.screen)
+
     def focus(self, win):
-        if self.shown:
+        """Make it the active window; its desktop is shown."""
+        if self.looking:
             self.overview()
         self.stack.remove(win)
         self.stack.append(win)
-        if win.hidden:
-            win.hidden = False
-            core.soul_show(win.id, 1)
+        win.hidden = self.idle = False
+        self.desks.now[win.desk.on] = win.desk
+        self.refresh()
         core.soul_focus(win.id)
 
     def focus_next(self):
         """The window under the one that left, or none."""
         for win in reversed(self.stack):
-            if not win.hidden:
+            if self.seen(win):
                 return self.focus(win)
+        self.idle = True
         core.soul_unfocus()
 
     def minimize(self, win):
+        if win.mode == "fullscreen":        # its desktop goes
+            self.set_mode(win, "normal")
         win.hidden = True
         self.stack.remove(win)
         self.stack.insert(0, win)
-        core.soul_show(win.id, 0)
+        self.refresh()
         self.focus_next()
 
     def close(self, win):
@@ -665,8 +918,8 @@ class Soul:
         """Put it in one of the TILES, or make it "maximized", "fullscreen", "normal" (its old place) or "minimized".
         MANY places the last used windows of its monitor too, this one first."""
         if place in MANY:
-            on = self.monitor(win)
-            others = [w for w in reversed(self.stack) if w is not win and not w.hidden and self.monitor(w) == on]
+            others = [w for w in reversed(self.stack)
+                      if w is not win and w.desk is win.desk and not w.hidden and w.mode != "fullscreen"]
             for one, its in zip([win, *others], MANY[place], strict=False):
                 self.tile(one, its)
         elif place == "minimized":
@@ -681,49 +934,56 @@ class Soul:
     def arrow(self, way):
         """Super and an arrow: the active window goes one step this way, see ARROWS in rules.py."""
         win = self.focused
-        if win and win.mode != "fullscreen" and not self.shown:
+        if win and win.mode != "fullscreen" and not self.looking:
             steps = rules.ARROWS[win.tile or win.mode]
             self.tile(win, steps[("left", "right", "up", "down").index(way)])
 
     def remember(self, win):
         """Its place while it is normal. Just after it became so, the program may still have another size: then the one
         it was given counts, or two quick arrows would lose it."""
-        x, y, w, h = self.box(win)
+        w, h = self.box(win)[2:]
         if time.monotonic() - win.since < 2:
             w, h = win.before[2:]
-        win.before = x, y, w, h
+        win.before, win.back = (*win.before[:2], w, h), win.desk
 
     def set_mode(self, win, mode, middle=None, tile=""):
         """middle: of the monitor to fill, when the program named one; else it is the one the window is on."""
         if mode == "normal" and win.mode == "fullscreen" and win.tile:
             mode, tile = "tiled", win.tile      # as on a Mac: full screen ends where it began
-        if mode == win.mode and (mode != "tiled" or tile == win.tile) and not middle:
+        was, seen, desks = win.mode, self.seen(win), self.desks
+        on = self.at(*middle) if middle else win.desk.on
+        if mode == was and (mode != "tiled" or tile == win.tile) and on == win.desk.on:
             return
-        if win.mode == "normal":
+        if was == "normal":
             self.remember(win)
-        if win.mode == "normal" or middle:
-            win.on = None
         if mode == "normal":
             win.since = time.monotonic()
         if mode != "fullscreen":
             win.tile = tile if mode == "tiled" else ""
         win.mode = mode
+        if was == "fullscreen":
+            win.desk = desks.remove(win.desk)
+        if mode == "fullscreen":
+            lost = win.desk.lost if on == win.desk.on else None
+            win.desk = desks.add(on, win.desk, full=win, back=win.desk, lost=lost)
+        elif middle and on != win.desk.on:
+            win.desk = desks.normal(on)
+        elif mode == "normal" and win.back in desks.all:
+            win.desk = desks.normal(win.back.on) if seen else win.back      # never out of sight
+        if seen:
+            desks.now[win.desk.on] = win.desk
         core.soul_maximize(win.id, mode == "maximized")
         core.soul_fullscreen(win.id, mode == "fullscreen")
         if mode == "normal":
-            self.move(win, *win.before[:2])
             core.soul_size(win.id, *win.before[2:])
-        if middle:
-            _, _, w, h = self.box(win)
-            self.move(win, middle[0] - w // 2, middle[1] - h // 2)
-        self.fill(win)
+        self.settle(win)
+        if seen and mode == "fullscreen":
+            self.focus(win)
+        self.refresh()
 
     def monitor(self, win):
-        """The box of the monitor with the window's middle, or of the nearest one."""
-        x, y, w, h = self.box(win)
-        box = (ctypes.c_int * 4)(*self.screen)
-        core.soul_monitor(x + w // 2, y + h // 2, box)
-        return tuple(box)
+        """The box of its monitor."""
+        return self.desks.there[win.desk.on]
 
     def area(self, box):
         """What windows may use of the monitor with this box: the bar and the dock are on the main one."""
@@ -745,27 +1005,34 @@ class Soul:
         return x, y + gap, w, high if "top" in place else h - 2 * gap
 
     def fill(self, win):
-        """Its place when it is not normal: again when the dock or a monitor changed. It stays on its monitor while that
-        one is there, else it goes to the nearest; and so does the place it comes back to."""
-        if win.mode == "normal":
-            return
-        there = {name: box for name, _, box in self.monitors()}
-        name, was = win.on or ("", None)
-        box = there.get(name) or self.monitor(win)
-        if was and was != box:
-            (ax, ay, aw, ah), (x, y, w, h) = self.area(box), win.before
-            x, y = x + box[0] - was[0], y + box[1] - was[1]
-            win.before = max(ax, min(x, ax + aw - w)), max(ay, min(y, ay + ah - h)), w, h
-        win.on = next((name for name in there if there[name] == box), ""), box
-        x, y, w, h = box if win.mode == "fullscreen" else self.place_box(win.tile or "maximized", box)
-        self.move(win, x, y)
-        core.soul_size(win.id, w, h)
+        """After its title bar came or went: what is not normal keeps its place."""
+        if win.desk and win.mode != "normal":
+            self.settle(win)
+
+    def settle(self, win):
+        """Where it is follows from its desktop's monitor and its own place there, whatever happened to the monitors."""
+        x, y, w, h = box = self.monitor(win)
+        if win.mode != "normal":
+            x, y, w, h = box if win.mode == "fullscreen" else self.place_box(win.tile or "maximized", box)
+            self.put(win, x, y)
+            return core.soul_size(win.id, w, h)
+        _, _, ww, wh = self.box(win)
+        if time.monotonic() - win.since < 2:
+            ww, wh = win.before[2:]
+        to = x + win.before[0], y + win.before[1]
+        if win.size != (w, h, box == self.screen):      # not the monitor it was put on: all of it must be there
+            x, y, w, h = self.area(box)
+            to = max(x, min(to[0], x + w - ww)), max(y, min(to[1], y + h - wh))
+        if to != (win.x, win.y):
+            self.put(win, *to)
+        return None
 
     def drag(self, win, edges=0):
         if win.mode == "fullscreen" or edges and win.mode == "maximized":
             return
         if win.mode == "normal":
             self.remember(win)
+        self.start_of_drag = win.before, win.size, win.back
         self.grab = (win, edges, self.pointer, self.box(win))
         core.soul_grab(win.id)
 
@@ -781,8 +1048,32 @@ class Soul:
         match do:
             case "windows":
                 return [{"id": w.id, "app": w.app, "title": w.title, "box": self.box(w),
-                         "mode": w.mode, "tile": w.tile, "minimized": w.hidden, "bar": bool(core.soul_has_bar(w.id)),
+                         "mode": w.mode, "tile": w.tile, "minimized": w.hidden,
+                         "desktop": self.numbered().index(w.desk) + 1, "bar": bool(core.soul_has_bar(w.id)),
                          "focused": w is self.focused} for w in self.stack]
+            case "desktops":        # of all monitors, from 1 on
+                return [{"number": i, "monitor": d.on, "shown": self.desks.now[d.on] is d, "full": bool(d.full),
+                         "waits_for": d.lost.name if d.lost else None,
+                         "windows": [w.id for w in self.stack if w.desk is d]}
+                        for i, d in enumerate(self.numbered(), 1)]
+            case "desktop":         # place: "new" (name: the monitor), "close", "left", "right"; else go to number x
+                if place in ("left", "right"):
+                    self.beside(-1 if place == "left" else 1, along=id is not None)
+                elif place == "new":
+                    name = name or self.at(*self.screen[:2])
+                    if name not in self.desks.there:
+                        raise ValueError(f"no monitor {name!r}")
+                    self.desks.add(name)
+                    if self.looking:
+                        self.draw_overview()
+                elif not 0 < x <= len(self.desks.all):
+                    raise ValueError(f"no desktop number {x}")
+                elif place == "close":
+                    self.close_desk(self.numbered()[x - 1])
+                elif id is not None and win:
+                    self.bring(win, self.numbered()[x - 1])
+                else:
+                    self.go(self.numbered()[x - 1])
             case "usable":
                 return self.usable
             case "monitors":
@@ -815,7 +1106,7 @@ class Soul:
             case "grab":            # all keys for Soul's own window, or back to the desktop outside
                 core.soul_host(ord("k"))
             case "state":
-                return {"overview": bool(self.shown), "locked": self.locked, "grab": self.grabbed,
+                return {"overview": self.looking, "locked": self.locked, "grab": self.grabbed,
                         "inspect": bool(self.inspector), "watched": json.loads(self.watched or "{}").get("who", {})}
             case "inspect":
                 self.inspect()
@@ -912,8 +1203,7 @@ class Soul:
                 if name := recording.program(pid) if pid else "a program":
                     found.setdefault(name, set()).add("screen")
             who = {name: sorted(found[name]) for name in sorted(found) if name not in rules.UNSEEN}
-            win = self.focused
-            full = bool(win and win.mode == "fullscreen" and self.monitor(win) == self.screen)      # over the bar
+            full = any(d.full and self.desks.there[d.on] == self.screen for d in self.desks.now.values())
             text = json.dumps({"who": who, "full": full}, ensure_ascii=False)
             if text != self.watched:
                 self.watched = text
@@ -957,6 +1247,10 @@ class Soul:
             if part.returncode is None:
                 part.terminate()
             raise
+
+
+def inside(box, x, y):
+    return 0 <= x - box[0] < box[2] and 0 <= y - box[1] < box[3]
 
 
 def pixels(made):

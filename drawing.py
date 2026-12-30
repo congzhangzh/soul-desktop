@@ -126,3 +126,46 @@ def layout_at(x, y):
     column, row = (x - EDGE) // CELL_W, (y - EDGE) // CELL_H
     i = row * COLUMNS + column
     return list(LAYOUTS)[i] if 0 <= column < COLUMNS and row >= 0 and i < len(LAYOUTS) else None
+
+
+CROSS = 18          # the close button on the picture of a desktop
+
+
+def strip(width, height, desks, now, plus):
+    """The desktops of one monitor above its overview: their boxes, the shown one with a frame, and a + for one more."""
+    made, c = surface(width, height)
+    c.set_source_rgba(0, 0, 0, 0.35)
+    c.paint()
+    x, y, w, h = desks[now]
+    c.set_source_rgb(0.86, 0.86, 0.89)
+    c.rectangle(x - 3, y - 3, w + 6, h + 6)
+    c.fill()
+    for box in desks:
+        c.set_source_rgb(0.22, 0.25, 0.36)
+        c.rectangle(*box)
+        c.fill()
+    x, y, w, h = plus
+    c.set_source_rgba(1, 1, 1, 0.12)
+    c.rectangle(*plus)
+    c.fill()
+    c.set_source_rgb(0.86, 0.86, 0.89)
+    arm = max(6, h // 5)
+    c.rectangle(x + w // 2 - arm, y + h // 2 - 1, 2 * arm, 2)
+    c.rectangle(x + w // 2 - 1, y + h // 2 - arm, 2, 2 * arm)
+    c.fill()
+    return made
+
+
+def cross():
+    """A round close button."""
+    made, c = surface(CROSS, CROSS)
+    c.set_source_rgb(0.86, 0.86, 0.89)
+    c.arc(CROSS / 2, CROSS / 2, CROSS / 2, 0, 7)
+    c.fill()
+    c.set_source_rgb(0.13, 0.13, 0.15)
+    c.set_line_width(1.6)
+    for way in (1, -1):
+        c.move_to(CROSS / 2 - 3.5, CROSS / 2 - 3.5 * way)
+        c.line_to(CROSS / 2 + 3.5, CROSS / 2 + 3.5 * way)
+    c.stroke()
+    return made

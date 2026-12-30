@@ -59,6 +59,10 @@ jobs:
       - name: The icon in the bar while something records
         run: |
           docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh recorders
+      - name: Several desktops, and the viewer of a remote desktop that goes and comes
+        run: |
+          python3 test/desktops_alone.py
+          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh desks
       - name: uvx runs it
         run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
       - uses: actions/upload-artifact@v6

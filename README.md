@@ -18,7 +18,7 @@ protocols in C; Python, with asyncio as its only main loop, decides everything e
 
 ## Why you may like it
 
-- **It is small.** About 3200 lines of Python and one C file.
+- **It is small.** About 3700 lines of Python and one C file.
 - **It runs where you are:** in a window, on a real screen from the login page, or far away over RDP.
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
   the same desktop as you.
@@ -54,6 +54,11 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
   yellow minimizes, green is full screen. Rest the pointer on the green one, and a menu of small pictures opens: halves,
   quarters, all of the screen, or the last two or four windows side by side. The active app's menu in the bar has the
   same pictures, for programs that draw their own title bar. (In Chrome: Settings, Appearance, "Use system title bar".)
+- Several desktops, as on a Mac. The overview (Super) has them at the top: a click goes there, + adds one, the X closes one
+  and its windows go to the next. Drag a window's picture onto a desktop, or hold a dragged window at the side of the screen
+  for a second. Ctrl + Super + Left or Right changes the desktop, with Shift the window goes along. Full screen is a desktop
+  of its own. Each monitor has its own desktops; when a monitor goes, or the viewer of a remote desktop, they wait on the
+  main one, and go back when it returns, each window to its place.
 - A dock at the bottom, with your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app
   that runs; the windows of other apps stand on the right, after a line. Click: to the front, again: its next window.
   Middle click: a new window. Right click: all its windows.
@@ -143,6 +148,7 @@ one" in the circle's menu opens a second desktop in a window, to try things with
 soul headless &
 soul ask '{"do": "windows"}'
 soul ask '{"do": "tile", "id": 3, "place": "top left"}'     # or left, maximized, normal, ...
+soul ask '{"do": "desktops"}'  # and "desktop": {"x": 2} goes there, {"id": 5, "x": 2} brings a window, {"place": "new"}
 soul ask '{"do": "state"}'     # "watched": who records, and what
 soul ask '{"do": "stats"}'     # the inspector's numbers; "under": what the pointer is on
 soul shot now.png
