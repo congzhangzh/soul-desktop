@@ -207,19 +207,20 @@ keys("-M logo -k i -m logo")
 check("Super+I closes it", lambda: not state()["inspect"] and not panel()
       and subprocess.run(["pgrep", "-f", "/inspector[.]py"], capture_output=True).returncode == 1)
 
-# the red sign while something records the screen
+# the red icon while something records the screen
 def sign():
-    """Is there red in the middle of the bar?"""
+    """Is there red at the far right of the bar?"""
     pixel, width, _ = inner.picture()
     y = inner.ask("usable")[1] - 14
-    return any(pixel(x, y) == (0xC8, 0x1E, 0x1E) for x in range(width // 2 - 60, width // 2 + 60))
+    return any(pixel(x, y) == (0xE6, 0x1E, 0x1E) for x in range(width - 32, width))
 
 
 check("many single pictures are no recording", lambda: not state()["watched"] and not sign())
 watcher = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watcher.py")
 for kind in ("old", "new"):
     recorder = subprocess.Popen([sys.executable, watcher, kind], env=os.environ | {"WAYLAND_DISPLAY": inner.display()})
-    check(f"a recorder lights the red sign ({kind} protocol)", lambda: len(state()["watched"]) == 1 and sign())
+    check(f"a recorder lights the red icon ({kind} protocol)",
+          lambda: list(state()["watched"].values()) == [["screen"]] and sign())
     inner.shot(f"watched-{kind}")
     recorder.kill()
     recorder.wait()

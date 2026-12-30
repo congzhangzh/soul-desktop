@@ -53,6 +53,12 @@ jobs:
       - name: Windows in halves and quarters, by keys and by mouse, on two monitors
         run: |
           docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh tiling
+      - name: The title bar's buttons, and the menu of layouts
+        run: |
+          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh titlebar
+      - name: The icon in the bar while something records
+        run: |
+          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh recorders
       - name: uvx runs it
         run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
       - uses: actions/upload-artifact@v6

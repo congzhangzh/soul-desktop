@@ -18,7 +18,7 @@ protocols in C; Python, with asyncio as its only main loop, decides everything e
 
 ## Why you may like it
 
-- **It is small.** Under 3000 lines of Python and one C file.
+- **It is small.** About 3200 lines of Python and one C file.
 - **It runs where you are:** in a window, on a real screen from the login page, or far away over RDP.
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
   the same desktop as you.
@@ -50,6 +50,10 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - Windows in halves and quarters: drag one to the left or right edge, into a corner, or to the top for all of it; a frame
   shows where it will land. Dragged away, it has its old size again. Or `Super` + arrows, from step to step: left half,
   upper left quarter, ... `GAP` in `rules.py` is the space around them; 0 turns it off.
+- One title bar for all programs that leave it to the desktop, X11 ones too, with a Mac's three buttons: red closes,
+  yellow minimizes, green is full screen. Rest the pointer on the green one, and a menu of small pictures opens: halves,
+  quarters, all of the screen, or the last two or four windows side by side. The active app's menu in the bar has the
+  same pictures, for programs that draw their own title bar. (In Chrome: Settings, Appearance, "Use system title bar".)
 - A dock at the bottom, with your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app
   that runs; the windows of other apps stand on the right, after a line. Click: to the front, again: its next window.
   Middle click: a new window. Right click: all its windows.
@@ -68,8 +72,9 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - Several monitors: Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
 - An inspector (`Super+I`, or in the circle's menu): how many pictures Soul draws, how long each takes, which window asks
   for them, what Soul costs, and what is under the pointer. Its first line says in plain words if something is wrong.
-- A red sign in the bar while a program records or shares the screen, with its name; over a full screen app only a red dot.
-  An RDP server counts too.
+- A small red icon at the far right of the bar while a program records; a click lists them, and what each one takes:
+  screen, microphone, sound (what the computer plays) or camera. Over a full screen app only the dot. An RDP server
+  counts too; `UNSEEN` in `rules.py` leaves a program out.
 - `Super+Return` opens a terminal.
 
 **Themes,** in the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
@@ -138,6 +143,7 @@ one" in the circle's menu opens a second desktop in a window, to try things with
 soul headless &
 soul ask '{"do": "windows"}'
 soul ask '{"do": "tile", "id": 3, "place": "top left"}'     # or left, maximized, normal, ...
+soul ask '{"do": "state"}'     # "watched": who records, and what
 soul ask '{"do": "stats"}'     # the inspector's numbers; "under": what the pointer is on
 soul shot now.png
 soul key 'hello'

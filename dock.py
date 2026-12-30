@@ -285,8 +285,10 @@ def activate(app):
     top.present()
     title_bar(app)
 
-    sign = layer_window(app, "watched", Layer.Layer.OVERLAY, (E.TOP,))
+    sign = layer_window(app, "watched", Layer.Layer.OVERLAY, (E.TOP, E.RIGHT))
     Layer.set_exclusive_zone(sign, -1)
+    Layer.set_margin(sign, E.TOP, 6)
+    Layer.set_margin(sign, E.RIGHT, 6)
     menubar.watched(sign)
 
     apps.follow_code(app, __file__, menubar.__file__, apps.__file__)

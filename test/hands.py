@@ -100,14 +100,18 @@ def circle(soul):
 GREY, DARK = (0xB4, 0xB4, 0xBC), (0x1F, 0x1F, 0x24)      # a menu, and its heading or the row under the pointer
 
 
-def rows(soul, x, number):
-    """(x, y) of each of the menu's rows, found by its colours in the column x, where no words are."""
+LAYOUTS = 122       # the height of the small pictures in the active app's menu
+
+
+def rows(soul, x, number, below=0):
+    """(x, y) of each of the menu's rows, found by its colours in the column x, where no words are; below: the height of
+    what is under the rows."""
     pixel, _, height = soul.picture()
     top = soul.ask("usable")[1]
     inside = [y for y in range(top, height) if pixel(x, y) == GREY]
     if not inside:
         return []
-    first, last = inside[0], inside[-1]
+    first, last = inside[0], inside[-1] - below
     while DARK in (pixel(x, first - 1), pixel(x, first - 2)):       # a line may be between them
         first -= 1
     return [(x - 20, first + int((last + 1 - first) * (n + 0.5) / number)) for n in range(number)]
@@ -132,7 +136,8 @@ def bar_menu(soul, which, number):
     starts = [x for before, x in zip([-99, *words], words, strict=False) if x - before > 14]
     soul.click(starts[which] + 8, bottom - 14)
     time.sleep(0.4)
-    return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number)]      # the left margin has no words
+    # the left margin has no words
+    return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number, LAYOUTS if which else 0)]
 
 
 def tiles(soul):

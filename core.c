@@ -17,6 +17,7 @@
 #endif
 #include <wlr/backend/wayland.h>
 #include <wlr/backend/headless.h>
+#include <wlr/interfaces/wlr_buffer.h>
 #include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/pixman.h>
@@ -40,11 +41,13 @@
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_screencopy_v1.h>
 #include <wlr/types/wlr_seat.h>
+#include <wlr/types/wlr_server_decoration.h>
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_viewporter.h>
 #include <wlr/types/wlr_virtual_keyboard_v1.h>
 #include <wlr/types/wlr_virtual_pointer_v1.h>
 #include <wlr/types/wlr_xcursor_manager.h>
+#include <wlr/types/wlr_xdg_decoration_v1.h>
 #include <wlr/types/wlr_xdg_output_v1.h>
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/log.h>
@@ -62,7 +65,7 @@ typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d, co
 /* a full screen window covers the dock; the overview's pictures stand in for the windows; the lock for everything */
 enum { BACKGROUND, BOTTOM, WINDOWS, TOP, FULL, OVERVIEW, OVERLAY, LOCK, TREES };
 
-/* a Wayland window has a top; an X11 one has an x, and Soul draws its title bar */
+/* a Wayland window has a top, an X11 one has an x; bar: the title bar that Soul draws, for all that leave it to us */
 struct window {
 	int id;
 	struct wl_list link;
@@ -70,7 +73,9 @@ struct window {
 	struct wlr_xwayland_surface *x;
 	struct wlr_scene_tree *tree;     /* an X11 window: only while it is shown */
 	struct wlr_scene_tree *body, *bar;
-	bool maximized, fullscreen;      /* X11 only */
+	struct wlr_buffer *words;        /* its title as Python drew it: for the active bar, below that for the others */
+	int drawn;                       /* the width its bar was drawn for */
+	bool maximized, fullscreen;
 	int commits;                     /* how often it had something new to show */
 	struct wl_listener map, unmap, commit, destroy, move, resize, maximize, minimize, fullscreened, title;
 	struct wl_listener associate, dissociate, configure, geometry;
@@ -81,6 +86,8 @@ struct layer {
 	struct wlr_scene_layer_surface_v1 *scene;
 	struct wl_listener map, unmap, commit, destroy, popup;
 };
+/* a program that asked who draws its title bar */
+struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_server_decoration *kde; struct wl_listener mode, destroy; };
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, destroy; };
 struct output { struct wlr_output *out; struct wl_listener frame, state, destroy, commit; };
 struct keyboard { struct wlr_keyboard *kb; struct wl_listener key, mods, destroy; };
@@ -106,6 +113,12 @@ static struct {
 	struct window *focused;
 	int next_id, grab;
 	bool overview, locked;
+	struct wlr_xdg_decoration_manager_v1 *decorations;
+	struct wlr_server_decoration_manager *kde_decorations;      /* GTK programs know only this older one */
+	struct wl_listener new_decoration, new_kde_decoration;
+	struct wlr_buffer *buttons;      /* the three buttons as Python drew them: active, not active, under the pointer */
+	int hot, hot_button;     /* the window with the pointer on a button of its bar, and which one from the left */
+	bool follow;             /* tell Python of each motion */
 	bool tap;                /* the Super key went down, and nothing else since */
 	struct wlr_keyboard_shortcuts_inhibit_manager_v1 *inhibit;
 	double from_x, from_y;   /* where the surface under the pointer began when it was entered */
@@ -146,40 +159,92 @@ static struct window *find(int id) {
 	wl_list_for_each(w, &S.windows, link) if (w->id == id && w->tree) return w;
 	return NULL;
 }
-enum { BAR = 28, BAR_BUTTON = 34 };     /* the title bar of an X11 window */
+enum { BAR = 28, BUTTONS = 68 };        /* the height of a title bar, and the width of its buttons at the left */
 static int bar_of(struct window *w) { return w->bar && !w->fullscreen ? BAR : 0; }
 static int win_width(struct window *w) { return w->x ? w->x->width : w->top->base->geometry.width; }
-static int win_height(struct window *w) { return w->x ? w->x->height + bar_of(w) : w->top->base->geometry.height; }
+static int win_height(struct window *w) { return (w->x ? w->x->height : w->top->base->geometry.height) + bar_of(w); }
 static struct wlr_surface *win_surface(struct window *w) { return w->x ? w->x->surface : w->top->base->surface; }
+
+/* a picture that Python drew, 4 bytes a pixel as cairo has them; it lives while something shows it */
+struct picture { struct wlr_buffer base; uint32_t pixels[]; };
+static void picture_destroy(struct wlr_buffer *b) { wlr_buffer_finish(b); free(wl_container_of(b, (struct picture *)0, base)); }
+static bool picture_read(struct wlr_buffer *b, uint32_t flags, void **data, uint32_t *format, size_t *stride) {
+	if (flags & WLR_BUFFER_DATA_PTR_ACCESS_WRITE) return false;
+	*data = ((struct picture *)wl_container_of(b, (struct picture *)0, base))->pixels;
+	*format = 0x34325241;           /* DRM_FORMAT_ARGB8888 */
+	*stride = b->width * 4;
+	return true;
+}
+static void picture_done(struct wlr_buffer *b) {}
+static struct wlr_buffer *picture(const void *pixels, int width, int height) {
+	static const struct wlr_buffer_impl impl = {
+		.destroy = picture_destroy, .begin_data_ptr_access = picture_read, .end_data_ptr_access = picture_done };
+	struct picture *p = calloc(1, sizeof(*p) + (size_t)width * height * 4);
+	memcpy(p->pixels, pixels, (size_t)width * height * 4);
+	wlr_buffer_init(&p->base, &impl, width, height);
+	return &p->base;
+}
+static void keep_picture(struct wlr_buffer **place, struct wlr_buffer *new) {
+	if (*place) wlr_buffer_drop(*place);
+	*place = new;
+}
 static void bar_rect(struct window *w, int x, int y, int width, int height, const float *color) {
 	wlr_scene_node_set_position(&wlr_scene_rect_create(w->bar, width, height, color)->node, x, y);
 }
-/* the active title bar, the others, the line below, the signs on the active one and on the others, the light edge */
+/* one row of a picture, as much of it as there is room for */
+static void bar_picture(struct window *w, struct wlr_buffer *b, int row, int x, int width) {
+	if (!b || width <= 0) return;
+	struct wlr_scene_buffer *n = wlr_scene_buffer_create(w->bar, b);
+	if (!n) return;
+	struct wlr_fbox part = { 0, row * BAR, width, BAR };
+	wlr_scene_buffer_set_source_box(n, &part);
+	wlr_scene_buffer_set_dest_size(n, width, BAR);
+	wlr_scene_node_set_position(&n->node, x, 0);
+}
+/* the active title bar, the others, the line below, the words on the active one and on the others, the light edge */
 static float C[6][4] = { { 0.80, 0.80, 0.83, 1 }, { 0.62, 0.62, 0.66, 1 }, { 0.40, 0.40, 0.45, 1 },
 	{ 0.13, 0.13, 0.15, 1 }, { 0.13, 0.13, 0.15, 1 }, { 0.80, 0.80, 0.83, 1 } };
-/* plain, no words in it: Soul's menu bar says which window is the active one */
 static void bar_draw(struct window *w) {
 	if (!w->bar) return;
 	bool active = S.focused == w;
-	const float *ink = C[active ? 3 : 4];
 	struct wlr_scene_node *n, *next;
 	wl_list_for_each_safe(n, next, &w->bar->children, link) wlr_scene_node_destroy(n);
-	int right = w->x->width, middle = BAR / 2;
-	bar_rect(w, 0, 0, right, BAR, C[active ? 0 : 1]);
-	if (active) bar_rect(w, 0, 0, right, 1, C[5]);
-	bar_rect(w, 0, BAR - 1, right, 1, C[2]);
-	for (int i = 0; i < 10; i++) {          /* close */
-		bar_rect(w, right - 22 + i, middle - 5 + i, 2, 1, ink);
-		bar_rect(w, right - 13 - i, middle - 5 + i, 2, 1, ink);
+	int width = w->drawn = win_width(w), room = width - BUTTONS - 8;
+	bar_rect(w, 0, 0, width, BAR, C[active ? 0 : 1]);
+	if (active) bar_rect(w, 0, 0, width, 1, C[5]);
+	bar_rect(w, 0, BAR - 1, width, 1, C[2]);
+	bar_picture(w, S.buttons, S.hot == w->id ? 2 : active ? 0 : 1, 0, width < BUTTONS ? width : BUTTONS);
+	if (w->words) {         /* in the middle of the bar, or of what the buttons leave */
+		int words = w->words->width < room ? w->words->width : room, x = (width - words) / 2;
+		bar_picture(w, w->words, active ? 0 : 1, x > BUTTONS ? x : BUTTONS, words);
 	}
-	int x = right - BAR_BUTTON - 22;        /* maximize */
-	bar_rect(w, x, middle - 5, 10, 2, ink);
-	bar_rect(w, x, middle + 4, 10, 1, ink);
-	bar_rect(w, x, middle - 5, 1, 10, ink);
-	bar_rect(w, x + 9, middle - 5, 1, 10, ink);
-	bar_rect(w, x - BAR_BUTTON, middle + 3, 10, 2, ink);     /* minimize */
 	wlr_scene_node_set_enabled(&w->bar->node, !w->fullscreen);
 	wlr_scene_node_set_position(&w->body->node, 0, bar_of(w));
+}
+static void bar_set(struct window *w, bool on) {
+	if (on == (w->bar != NULL)) return;
+	if (on) w->bar = wlr_scene_tree_create(w->tree);
+	else {
+		wlr_scene_node_destroy(&w->bar->node);
+		w->bar = NULL;
+		wlr_scene_node_set_position(&w->body->node, 0, 0);
+	}
+	bar_draw(w);
+}
+/* the button under the pointer, from the left 1 to 3, or 0 */
+static int bar_button(struct window *w) {
+	int x = S.cursor->x - w->tree->node.x;
+	return w->bar && x >= 4 && x < 64 ? 1 + (x - 4) / 20 : 0;
+}
+static void set_hot(struct window *w, int button) {
+	int id = button ? w->id : 0;
+	if (id == S.hot && button == S.hot_button) return;
+	struct window *was = find(S.hot);
+	S.hot = id;
+	S.hot_button = button;
+	if (was) bar_draw(was);
+	if (button) bar_draw(w);
+	S.cb("hover", id, button, 0, 0, 0, NULL);
 }
 /* X11 programs want to know where on the screen they are */
 static void x_place(struct window *w, int width, int height) {
@@ -188,10 +253,10 @@ static void x_place(struct window *w, int width, int height) {
 	bar_draw(w);
 }
 static void activate(struct window *w, bool on) {
+	bar_draw(w);
 	if (!w->x) { wlr_xdg_toplevel_set_activated(w->top, on); return; }
 	wlr_xwayland_surface_activate(w->x, on);
 	if (on) wlr_xwayland_surface_restack(w->x, NULL, XCB_STACK_MODE_ABOVE);
-	bar_draw(w);
 }
 
 /* ---- outputs and layers (dock, backdrop) ---- */
@@ -479,6 +544,55 @@ static void new_layer(struct wl_listener *li, void *data) {
 	wl_list_insert(&S.layers, &l->link);
 }
 
+/* ---- who draws the title bar ----
+ * Soul, for each program that asks in one of two protocols and doesn't want to do it itself. One that never asks draws
+ * its own, as GNOME's programs do. */
+static bool wants_bar(struct window *w) {
+	if (w->x) return !(w->x->decorations & WLR_XWAYLAND_SURFACE_DECORATIONS_NO_TITLE);
+	struct wlr_xdg_toplevel_decoration_v1 *d;
+	wl_list_for_each(d, &S.decorations->decorations, link)
+		if (d->toplevel == w->top) return d->requested_mode != WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
+	struct wlr_server_decoration *k;
+	wl_list_for_each(k, &S.kde_decorations->decorations, link)
+		if (k->surface == win_surface(w)) return k->mode == WLR_SERVER_DECORATION_MANAGER_MODE_SERVER;
+	return false;
+}
+static void decide_bar(struct window *w) {
+	struct wlr_xdg_toplevel_decoration_v1 *d;
+	wl_list_for_each(d, &S.decorations->decorations, link)
+		if (d->toplevel == w->top && w->top->base->initialized)
+			wlr_xdg_toplevel_decoration_v1_set_mode(d, wants_bar(w) ? WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE :
+				WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
+	if (!w->top->base->surface->mapped || wants_bar(w) == (w->bar != NULL)) return;
+	bar_set(w, wants_bar(w));
+	S.cb("bar", w->id, 0, 0, 0, 0, NULL);           /* it changed its mind while it is open */
+}
+static void decoration_mode(struct wl_listener *li, void *data) {
+	struct decoration *d = wl_container_of(li, d, mode);
+	struct window *w;
+	wl_list_for_each(w, &S.windows, link)
+		if (w->top && (d->xdg ? d->xdg->toplevel == w->top : d->kde->surface == w->top->base->surface)) decide_bar(w);
+}
+static void decoration_destroy(struct wl_listener *li, void *data) {
+	struct decoration *d = wl_container_of(li, d, destroy);
+	wl_list_remove(&d->mode.link);
+	wl_list_remove(&d->destroy.link);
+	free(d);
+}
+static void new_decoration(struct wl_listener *li, void *data) {
+	struct decoration *d = calloc(1, sizeof(*d));
+	d->xdg = data;
+	LISTEN(&d->xdg->events.request_mode, d->mode, decoration_mode);
+	LISTEN(&d->xdg->events.destroy, d->destroy, decoration_destroy);
+	decoration_mode(&d->mode, NULL);
+}
+static void new_kde_decoration(struct wl_listener *li, void *data) {
+	struct decoration *d = calloc(1, sizeof(*d));
+	d->kde = data;
+	LISTEN(&d->kde->events.mode, d->mode, decoration_mode);
+	LISTEN(&d->kde->events.destroy, d->destroy, decoration_destroy);
+}
+
 /* ---- windows ---- */
 /* The program may name a monitor: its middle goes along. */
 static void wants_fullscreen(struct window *w) {
@@ -490,20 +604,27 @@ static void wants_fullscreen(struct window *w) {
 }
 static void win_map(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, map);
+	w->maximized = w->fullscreen = false;
+	bar_set(w, wants_bar(w));
 	S.cb("title", w->id, 0, 0, 0, 0, w->top->title);
-	S.cb("map", w->id, w->top->base->geometry.width, w->top->base->geometry.height, 0, 0, w->top->app_id);
+	S.cb("map", w->id, win_width(w), win_height(w), 0, 0, w->top->app_id);
 	if (w->top->requested.fullscreen) wants_fullscreen(w);          /* asked before it was open */
 }
 static void win_unmap(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, unmap);
 	if (S.focused == w) S.focused = NULL;
 	if (S.grab == w->id) S.grab = 0;
+	bar_set(w, false);
 	S.cb("unmap", w->id, 0, 0, 0, 0, NULL);
 }
 static void win_commit(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, commit);
 	w->commits++;
-	if (w->top->base->initial_commit) wlr_xdg_toplevel_set_size(w->top, 0, 0);
+	if (w->top->base->initial_commit) {
+		wlr_xdg_toplevel_set_size(w->top, 0, 0);
+		decide_bar(w);
+	}
+	if (w->bar && w->drawn != win_width(w)) bar_draw(w);
 }
 static void win_move(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, move);
@@ -540,6 +661,8 @@ static void win_destroy(struct wl_listener *li, void *data) {
 		&w->maximize, &w->minimize, &w->fullscreened, &w->title };
 	for (size_t i = 0; i < sizeof(all) / sizeof(*all); i++) wl_list_remove(&all[i]->link);
 	wl_list_remove(&w->link);
+	wlr_scene_node_destroy(&w->tree->node);
+	keep_picture(&w->words, NULL);
 	free(w);
 }
 static void new_top(struct wl_listener *li, void *data) {
@@ -547,9 +670,10 @@ static void new_top(struct wl_listener *li, void *data) {
 	struct window *w = calloc(1, sizeof(*w));
 	w->id = ++S.next_id;
 	w->top = top;
-	w->tree = wlr_scene_xdg_surface_create(S.trees[WINDOWS], top->base);
+	w->tree = wlr_scene_tree_create(S.trees[WINDOWS]);
+	w->body = wlr_scene_xdg_surface_create(w->tree, top->base);
 	w->tree->node.data = w;
-	top->base->data = w->tree;
+	top->base->data = w->body;
 	LISTEN(&top->base->surface->events.map, w->map, win_map);
 	LISTEN(&top->base->surface->events.unmap, w->unmap, win_unmap);
 	LISTEN(&top->base->surface->events.commit, w->commit, win_commit);
@@ -574,8 +698,7 @@ static void x_map(struct wl_listener *li, void *data) {
 	if (x->override_redirect) { wlr_scene_node_set_position(&w->tree->node, x->x, x->y); return; }
 	w->tree->node.data = w;
 	w->maximized = w->fullscreen = false;
-	if (!(x->decorations & WLR_XWAYLAND_SURFACE_DECORATIONS_NO_TITLE)) w->bar = wlr_scene_tree_create(w->tree);
-	bar_draw(w);
+	bar_set(w, wants_bar(w));
 	S.cb("title", w->id, 0, 0, 0, 0, x->title);
 	S.cb("map", w->id, win_width(w), win_height(w), 0, 0, x->class ? x->class : x->title);
 	if (x->fullscreen) S.cb("fullscreen", w->id, 1, 0, 0, 0, NULL);
@@ -651,6 +774,7 @@ static void x_destroy(struct wl_listener *li, void *data) {
 		&w->title, &w->associate, &w->dissociate, &w->configure, &w->geometry };
 	for (size_t i = 0; i < sizeof(all) / sizeof(*all); i++) wl_list_remove(&all[i]->link);
 	wl_list_remove(&w->link);
+	keep_picture(&w->words, NULL);
 	free(w);
 }
 static void new_x11(struct wl_listener *li, void *data) {
@@ -693,17 +817,20 @@ static void x_start(struct wlr_compositor *compositor) {
 	S.cb("x11", 0, 0, 0, 0, 0, S.xwayland->display_name);
 }
 /* a press on the title bar that Soul drew */
+static void close_window(struct window *w) {
+	if (w->x) wlr_xwayland_surface_close(w->x);
+	else wlr_xdg_toplevel_send_close(w->top);
+}
+static struct { int id, x, y; uint32_t time; } bar_last;        /* the press before, for a double click */
 static void bar_press(struct window *w, uint32_t time) {
-	static uint32_t last;
-	static int last_id;
-	int from_right = w->tree->node.x + w->x->width - S.cursor->x;
-	bool twice = last_id == w->id && time - last < 400;
-	last = time;
-	last_id = w->id;
-	if (from_right <= BAR_BUTTON) wlr_xwayland_surface_close(w->x);
-	else if (from_right <= 2 * BAR_BUTTON || (twice && from_right > 3 * BAR_BUTTON))
-		S.cb("maximize", w->id, !w->maximized, 0, 0, 0, NULL);
-	else if (from_right <= 3 * BAR_BUTTON) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
+	int button = bar_button(w), x = S.cursor->x, y = S.cursor->y;
+	bool twice = !button && bar_last.id == w->id && time - bar_last.time < 400;
+	bar_last.id = button || twice ? 0 : w->id;
+	bar_last.x = x; bar_last.y = y; bar_last.time = time;
+	if (button == 1) close_window(w);
+	else if (button == 2) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
+	else if (button == 3) S.cb("fullscreen", w->id, 1, 0, 0, 0, NULL);
+	else if (twice) S.cb("maximize", w->id, !w->maximized, 0, 0, 0, NULL);
 	else S.cb("move", w->id, S.cursor->x, S.cursor->y, 0, 0, NULL);
 }
 
@@ -730,9 +857,11 @@ static void pointer_moved(uint32_t time) {
 		wlr_seat_pointer_notify_motion(S.seat, time, S.cursor->x - S.from_x, S.cursor->y - S.from_y);
 		return;
 	}
+	if (S.follow) S.cb("motion", 0, S.cursor->x, S.cursor->y, 0, 0, NULL);
 	double sx, sy;
 	struct wlr_surface *surface;
-	under(&surface, &sx, &sy);
+	struct window *w = under(&surface, &sx, &sy);
+	set_hot(w, w && !surface && !S.overview ? bar_button(w) : 0);
 	if (!surface) {
 		wlr_cursor_set_xcursor(S.cursor, S.xcursor, "default");
 		wlr_seat_pointer_clear_focus(S.seat);
@@ -752,11 +881,12 @@ static void press(uint32_t time, uint32_t button, enum wl_pointer_button_state s
 		struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
 		if (S.cb("button", w ? w->id : 0, S.cursor->x, S.cursor->y, button,
 				kb ? wlr_keyboard_get_modifiers(kb) : 0, surface ? "surface" : NULL)) return;
-		if (w && w->x && !surface) {
+		if (w && w->bar && !surface) {
 			if (button == 0x110) bar_press(w, time);
 			return;
 		}
 	} else if (S.grab) {
+		if (abs((int)S.cursor->x - bar_last.x) + abs((int)S.cursor->y - bar_last.y) > 4) bar_last.id = 0;   /* a drag */
 		S.grab = 0;
 		S.cb("drop", 0, 0, 0, 0, 0, NULL);
 		wlr_seat_pointer_notify_button(S.seat, time, button, state);
@@ -1072,6 +1202,7 @@ void soul_thumb(int id, int x, int y, int width, int height, int chosen, int cro
 		wlr_scene_node_set_position(&frame->node, -5, -5);
 	}
 	bool shown = w->tree->node.enabled;
+	if (bar_of(w)) thumb_rect(&t, 0, 0, width, BAR * t.scale + 0.5, C[S.focused == w ? 0 : 1]);
 	wlr_scene_node_set_enabled(&w->tree->node, true);       /* a minimized one too; its layer is hidden now */
 	wlr_scene_node_for_each_buffer(&w->tree->node, thumb_part, &t);
 	wlr_scene_node_set_enabled(&w->tree->node, shown);
@@ -1129,6 +1260,11 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	wlr_ext_output_image_capture_source_manager_v1_create(S.display, 1);
 	S.inhibit = wlr_keyboard_shortcuts_inhibit_v1_create(S.display);
 	LISTEN(&S.inhibit->events.new_inhibitor, S.new_inhibitor, new_inhibitor);
+	S.decorations = wlr_xdg_decoration_manager_v1_create(S.display);
+	LISTEN(&S.decorations->events.new_toplevel_decoration, S.new_decoration, new_decoration);
+	S.kde_decorations = wlr_server_decoration_manager_create(S.display);
+	wlr_server_decoration_manager_set_default_mode(S.kde_decorations, WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
+	LISTEN(&S.kde_decorations->events.new_decoration, S.new_kde_decoration, new_kde_decoration);
 	S.outputs = wlr_output_manager_v1_create(S.display);
 	LISTEN(&S.outputs->events.apply, S.outputs_apply, outputs_apply);
 	LISTEN(&S.outputs->events.test, S.outputs_test, outputs_test);
@@ -1188,22 +1324,25 @@ void soul_move(int id, int x, int y) {
 void soul_size(int id, int width, int height) {
 	struct window *w = find(id);
 	if (!w) return;
-	if (w->x) x_place(w, width, height - bar_of(w));
+	if (width < 1) width = 1;                       /* wlroots ends the program at a size below 0 */
+	height = height > bar_of(w) ? height - bar_of(w) : 1;
+	if (w->x) x_place(w, width, height);
 	else wlr_xdg_toplevel_set_size(w->top, width, height);
 }
 void soul_maximize(int id, int on) {
 	struct window *w = find(id);
 	if (!w) return;
-	if (w->x) wlr_xwayland_surface_set_maximized(w->x, w->maximized = on, on);
+	w->maximized = on;
+	if (w->x) wlr_xwayland_surface_set_maximized(w->x, on, on);
 	else wlr_xdg_toplevel_set_maximized(w->top, on);
 }
 void soul_fullscreen(int id, int on) {
 	struct window *w = find(id);
 	if (!w) return;
 	wlr_scene_node_reparent(&w->tree->node, S.trees[on ? FULL : WINDOWS]);
-	if (!w->x) { wlr_xdg_toplevel_set_fullscreen(w->top, on); return; }
 	w->fullscreen = on;             /* Python gives it its size next */
-	wlr_xwayland_surface_set_fullscreen(w->x, on);
+	if (w->x) wlr_xwayland_surface_set_fullscreen(w->x, on);
+	else wlr_xdg_toplevel_set_fullscreen(w->top, on);
 	bar_draw(w);
 }
 void soul_show(int id, int on) {
@@ -1238,9 +1377,33 @@ void soul_focus(int id) {
 }
 void soul_close(int id) {
 	struct window *w = find(id);
+	if (w) close_window(w);
+}
+/* What Python draws for the title bars: the three buttons (three rows: active, not active, under the pointer), and the
+ * words of a window (two rows). Each row is as high as a bar. */
+void soul_buttons(const void *pixels, int width, int height) {
+	keep_picture(&S.buttons, picture(pixels, width, height));
+	struct window *w;
+	wl_list_for_each(w, &S.windows, link) bar_draw(w);
+}
+int soul_has_bar(int id) { struct window *w = find(id); return w && w->bar; }
+void soul_words(int id, const void *pixels, int width, int height) {
+	struct window *w = find(id);
 	if (!w) return;
-	if (w->x) wlr_xwayland_surface_close(w->x);
-	else wlr_xdg_toplevel_send_close(w->top);
+	keep_picture(&w->words, picture(pixels, width, height));
+	bar_draw(w);
+}
+/* one picture above everything but the lock, at this place; no width: none. While it is there, each motion is told. */
+void soul_picture(int x, int y, const void *pixels, int width, int height) {
+	static struct wlr_scene_buffer *shown;
+	if (shown) wlr_scene_node_destroy(&shown->node);
+	shown = NULL;
+	S.follow = width > 0;
+	if (!S.follow) return;
+	struct wlr_buffer *b = picture(pixels, width, height);
+	shown = wlr_scene_buffer_create(S.trees[OVERLAY], b);
+	wlr_buffer_drop(b);
+	if (shown) wlr_scene_node_set_position(&shown->node, x, y);
 }
 void soul_grab(int id) { S.grab = id; }   /* until the button is let go */
 /* The monitors, one by one: the name, the model and the box; 0: no more. */

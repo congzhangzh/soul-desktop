@@ -5,7 +5,7 @@ SUPER, ALT, CTRL, LEFT, RIGHT = 64, 8, 4, 0x110, 0x111
 TERMINALS = "gnome-terminal", "ptyxis", "kgx", "ghostty", "konsole", "foot", "kitty", "alacritty"
 TERMINAL = next(filter(shutil.which, TERMINALS), "xterm")      # the first one you have; or name yours
 
-UNSEEN = ()         # programs that may see the screen without the red sign, by name: ("freerdp-shadow-cli",)
+UNSEEN = ()         # programs that may record without the red icon in the bar, by name: ("freerdp-shadow-cli",)
 KEYS = {
     (SUPER, "Return"): lambda soul: soul.launch(TERMINAL),
     (SUPER, "q"): lambda soul: soul.focused and soul.close(soul.focused),
@@ -35,6 +35,8 @@ ARROWS = {          # Super + an arrow: what the active window is, and what it b
     "top right": ("top left", "top right", "maximized", "right"),
     "bottom left": ("bottom left", "bottom right", "left", "minimized"),
     "bottom right": ("bottom left", "bottom right", "right", "minimized"),
+    "top": ("top left", "top right", "maximized", "normal"),
+    "bottom": ("bottom left", "bottom right", "maximized", "minimized"),
 }
 
 # Your own lines in Soul's menu at the top left: ("Words", what to do).

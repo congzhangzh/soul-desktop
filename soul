@@ -73,9 +73,10 @@ start() {
     export LABWC_UPDATE_ACTIVATION_ENV=0      # never touch the GNOME session's environment
     unset DISPLAY GNOME_SETUP_DISPLAY         # an X11 app must not open on GNOME by mistake
     export GVFS_DISABLE_FUSE=1                # GNOME's own file mount stays GNOME's
-    # Title bars get all three buttons; your own setting, if you made one, wins, and GNOME sees nothing.
+    # Title bars that programs draw themselves get a Mac's three buttons at the left; your own setting wins, if you made
+    # one, and GNOME sees nothing.
     mkdir "$state/dconf.d"
-    printf "[org/gnome/desktop/wm/preferences]\nbutton-layout='appmenu:minimize,maximize,close'\n" > "$state/dconf.d/soul"
+    printf "[org/gnome/desktop/wm/preferences]\nbutton-layout='close,minimize,maximize:appmenu'\n" > "$state/dconf.d/soul"
     dconf compile "$state/dconf.db" "$state/dconf.d"
     printf 'user-db:user\nfile-db:%s\n' "$state/dconf.db" > "$state/dconf.profile"
     export DCONF_PROFILE=$state/dconf.profile

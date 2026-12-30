@@ -71,12 +71,21 @@ def dress(css, name):
 
 
 def for_core(name):
-    """What the core draws itself, the title bars of X11 windows: the active one, the others, the line below, the signs
-    on the active one and on the others, the light edge."""
+    """The title bars that Soul draws: the active one, the others, the line below, the words on the active one and on
+    the others, the light edge."""
     t = THEMES[name]
     if "face" not in t:
         return 0xCCCCD4, 0x9E9EA8, 0x666673, 0x212126, 0x212126, 0xCCCCD4
     return tuple(int(c[1:], 16) for c in (t["title"], t["face"], t["dark"], t["on_title"], "#000000", t["light"]))
+
+
+def for_menu(name):
+    """The menu over the green button: its face, light and dark edge, its pictures (and behind the chosen one), and the
+    chosen one itself."""
+    t = THEMES[name]
+    if "face" not in t:
+        return 0xB4B4BC, 0xDCDCE2, 0x5C5C66, 0x1F1F24, 0xFFFFFF
+    return tuple(int(t[key][1:], 16) for key in ("face", "light", "dark", "title", "on_title"))
 
 
 def wear(css):

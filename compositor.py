@@ -14,7 +14,9 @@ import time
 import traceback
 from dataclasses import dataclass
 
+import drawing
 import monitors
+import recording
 import theme
 from bridge import bridge
 
@@ -40,7 +42,8 @@ rules = load_rules()
 STATE = os.environ["SOUL_STATE"]
 CROSS = 26          # the close button on each picture of the overview
 EDGE, CORNER = 8, 100       # so near to a monitor's edge a dragged window gets a place there; and so near to its corner
-TILES = "left", "right", "top left", "top right", "bottom left", "bottom right"
+TILES = "left", "right", "top left", "top right", "bottom left", "bottom right", "top", "bottom"
+MANY = {"left & right": TILES[:2], "quarters": TILES[2:6]}      # layouts for the last used windows
 EVENT = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, *[ctypes.c_int] * 5, ctypes.c_char_p)
 # PyDLL: calls are short, so keep the GIL. Code that is loaded again gets the core that runs, never a second one.
 core = getattr(sys.modules["__main__"], "core", None) or ctypes.PyDLL(os.environ["SOUL_CORE"])
@@ -68,6 +71,9 @@ class Soul:
         self.windows, self.stack = {}, []       # stack: the focused window is last
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
+        self.look = "soul"      # the theme
+        self.menu = None        # the layout menu, while it is open: [its window, x, y, what is under the pointer]
+        self.soon = None        # a timer: the menu opens, or closes
         self.over = None        # where the dragged window would go now: (place, the box of the monitor)
         self.host = None        # Soul's own window on another desktop: "normal", "maximized" or "fullscreen"
         self.told, self.listed, self.asked = None, None, 0
@@ -148,7 +154,8 @@ class Soul:
     def reload(self):
         """Go on with the code that is saved now. The core stays, and with it every window. Code that does not load
         changes nothing. The dock and the other parts follow by themselves, see follow_code in apps.py."""
-        kept = {name: sys.modules.pop(name, None) for name in ("compositor", "monitors", "bridge", "theme")}
+        kept = {name: sys.modules.pop(name, None)
+                for name in ("compositor", "drawing", "monitors", "recording", "bridge", "theme")}
         try:
             built = f"{HOME}/core.c"
             if os.stat(built if os.path.exists(built) else os.environ["SOUL_CORE"]).st_mtime > os.stat(
@@ -297,8 +304,79 @@ class Soul:
             os.replace(f"{DOCK}.new", DOCK)
         self.publish("dock", json.dumps(wish))
         core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"])))
+        self.look = wish["theme"]
+        core.soul_buttons(*pixels(drawing.buttons()))
+        for win in self.windows.values():
+            self.write_title(win)
         self.kick()
         return wish
+
+    # -- the title bars that Soul draws, and the menu of layouts over their green button --
+    def write_title(self, win):
+        if core.soul_has_bar(win.id):
+            core.soul_words(win.id, *pixels(drawing.words(win.title or win.app, theme.for_core(self.look)[3:5])))
+
+    def on_bar(self, wid, *_):
+        """The title bar came or went while the window was open."""
+        if win := self.windows.get(wid):
+            self.write_title(win)
+            self.fill(win)
+
+    def later(self, seconds, do, *what):
+        """One thing at a time: the menu opens soon, or closes soon."""
+        def now():
+            self.soon = None
+            do(*what)
+            self.kick()
+
+        self.stay()
+        self.soon = self.loop.call_later(seconds, now)
+
+    def stay(self):
+        if self.soon:
+            self.soon.cancel()
+            self.soon = None
+
+    def on_hover(self, wid, button, *_):
+        """The pointer came to a button of a title bar (1 close, 2 minimize, 3 the green one), or left them."""
+        win = self.windows.get(wid)
+        if button == 3 and win and not (self.menu and self.menu[0] is win):
+            self.later(0.4, self.open_menu, win)
+        elif not self.menu:
+            self.stay()
+
+    def open_menu(self, win):
+        if win in self.stack and not (win.hidden or self.locked or self.shown or self.grab):
+            (x, y, _, _), (mx, my, mw, mh) = self.box(win), self.monitor(win)
+            x = max(mx, min(x + 40, mx + mw - drawing.MENU_W))
+            y = max(my, min(y + drawing.BAR, my + mh - drawing.MENU_H))
+            self.menu = [win, x, y, None]
+            self.draw_menu()
+
+    def draw_menu(self):
+        _, x, y, chosen = self.menu
+        core.soul_picture(x, y, *pixels(drawing.layout_menu(chosen, *theme.for_menu(self.look))))
+
+    def close_menu(self):
+        self.stay()
+        if self.menu:
+            self.menu = None
+            core.soul_picture(0, 0, None, 0, 0)
+
+    def on_motion(self, wid, x, y, *_):
+        """Only while the menu is open. It stays while the pointer is on it or on the title bar, and a bit longer."""
+        if not self.menu:
+            return
+        win, left, top, before = self.menu
+        chosen = drawing.layout_at(x - left, y - top)
+        if chosen != before:
+            self.menu[3] = chosen
+            self.draw_menu()
+        near = left - 4 <= x < left + drawing.MENU_W + 4 and top - drawing.BAR <= y < top + drawing.MENU_H + 4
+        if near:
+            self.stay()
+        elif not self.soon:
+            self.later(0.3, self.close_menu)
 
     # -- what Soul's menu does --
     def lock(self):
@@ -307,6 +385,7 @@ class Soul:
                 self.overview()
             self.locked = True
             self.let_go()
+            self.close_menu()
             core.soul_outline(0, 0, 0, 0)
             core.soul_lock(1)
             self.task(self.wait_for_password())
@@ -391,11 +470,15 @@ class Soul:
         self.grabbed = bool(on)
 
     def on_title(self, wid, a, b, c, d, text):
-        self.windows.setdefault(wid, Window(wid)).title = text
+        win = self.windows.setdefault(wid, Window(wid))
+        win.title = text
+        self.write_title(win)
 
     def on_map(self, wid, w, h, c, d, app):
         win = self.windows.setdefault(wid, Window(wid))
         win.app, win.w, win.h = app, w, h
+        if not win.title:
+            self.write_title(win)
         self.stack.append(win)
         rules.place(self, win)
 
@@ -403,6 +486,8 @@ class Soul:
         win = self.windows.pop(wid, None)
         if self.grab and self.grab[0] is win:
             self.let_go()
+        if self.menu and self.menu[0] is win:
+            self.close_menu()
         if win in self.stack:
             self.stack.remove(win)
         if win not in self.shown:
@@ -419,6 +504,7 @@ class Soul:
     def on_key(self, wid, mods, sym, *_):
         if self.locked:
             return False
+        self.close_menu()
         for (want, name), action in rules.KEYS.items():
             if mods & 0x4D == want and core.soul_keysym(name.encode()) == sym:
                 action(self)
@@ -432,6 +518,15 @@ class Soul:
         self.pointer = (x, y)
         if self.locked:
             return False
+        if self.menu:
+            win, left, top, _ = self.menu
+            self.close_menu()
+            if 0 <= x - left < drawing.MENU_W and 0 <= y - top < drawing.MENU_H:
+                if chosen := drawing.layout_at(x - left, y - top):
+                    self.focus(win)
+                    self.tile(win, chosen)
+                return True
+        self.stay()
         if self.shown and not text:         # a picture, or beside them; the dock and the bars work as ever
             win = self.windows.get(wid)
             if win and code == rules.LEFT and self.on_cross(win, x, y):
@@ -567,15 +662,21 @@ class Soul:
         self.set_mode(win, "normal" if win.mode == "fullscreen" else "fullscreen")
 
     def tile(self, win, place):
-        """Put it in one of the TILES, or make it "maximized", "normal" (its old place) or "minimized"."""
-        if place == "minimized":
+        """Put it in one of the TILES, or make it "maximized", "fullscreen", "normal" (its old place) or "minimized".
+        MANY places the last used windows of its monitor too, this one first."""
+        if place in MANY:
+            on = self.monitor(win)
+            others = [w for w in reversed(self.stack) if w is not win and not w.hidden and self.monitor(w) == on]
+            for one, its in zip([win, *others], MANY[place], strict=False):
+                self.tile(one, its)
+        elif place == "minimized":
             self.minimize(win)
         elif place in TILES:
             self.set_mode(win, "tiled", tile=place)
-        elif place in ("maximized", "normal"):
+        elif place in ("maximized", "fullscreen", "normal"):
             self.set_mode(win, place)
         else:
-            raise ValueError(f"a place is one of {', '.join(TILES)}, maximized, normal, minimized")
+            raise ValueError(f"a place is one of {', '.join((*drawing.LAYOUTS, 'normal', 'minimized'))}")
 
     def arrow(self, way):
         """Super and an arrow: the active window goes one step this way, see ARROWS in rules.py."""
@@ -635,7 +736,10 @@ class Soul:
             return x, y, w, h
         gap = rules.GAP
         wide, high = (w - 3 * gap) // 2, (h - 3 * gap) // 2      # left and upper ones; the others get the rest
-        x, w = (x + 2 * gap + wide, w - 3 * gap - wide) if "right" in place else (x + gap, wide)
+        if place in ("top", "bottom"):
+            x, w = x + gap, w - 2 * gap
+        else:
+            x, w = (x + 2 * gap + wide, w - 3 * gap - wide) if "right" in place else (x + gap, wide)
         if "bottom" in place:
             return x, y + 2 * gap + high, w, h - 3 * gap - high
         return x, y + gap, w, high if "top" in place else h - 2 * gap
@@ -677,7 +781,7 @@ class Soul:
         match do:
             case "windows":
                 return [{"id": w.id, "app": w.app, "title": w.title, "box": self.box(w),
-                         "mode": w.mode, "tile": w.tile, "minimized": w.hidden,
+                         "mode": w.mode, "tile": w.tile, "minimized": w.hidden, "bar": bool(core.soul_has_bar(w.id)),
                          "focused": w is self.focused} for w in self.stack]
             case "usable":
                 return self.usable
@@ -712,7 +816,7 @@ class Soul:
                 core.soul_host(ord("k"))
             case "state":
                 return {"overview": bool(self.shown), "locked": self.locked, "grab": self.grabbed,
-                        "inspect": bool(self.inspector), "watched": json.loads(self.watched or "{}").get("who", [])}
+                        "inspect": bool(self.inspector), "watched": json.loads(self.watched or "{}").get("who", {})}
             case "inspect":
                 self.inspect()
             case "reload":
@@ -742,7 +846,7 @@ class Soul:
                 core.soul_button(rules.LEFT, 0)
             case "move" | "focus" | "close" | "maximize" | "minimize" | "fullscreen" if win:
                 getattr(self, do)(win, *((x, y) if do == "move" else ()))
-            case "tile" if win:     # place: one of TILES, "maximized", "normal" or "minimized"
+            case "tile" if win:     # place: see tile()
                 self.tile(win, place)
             case "quit":
                 self.done.set()
@@ -795,23 +899,22 @@ class Soul:
         self.dock()
         for task in self.following:
             task.cancel()
-        self.following = [self.task(self.watch_rules()), self.task(self.watch_viewers())]
+        self.recording = recording.Recording()
+        self.following = [self.task(self.watch_rules()), self.task(self.watch_viewers()),
+                          self.task(self.recording.follow_sound()), self.task(self.recording.follow_cameras())]
 
     async def watch_viewers(self):
-        """Who records or shares the screen: menubar.py shows a red dot and their names."""
+        """Who records, and what: the bar shows an icon with the list, see menubar.py."""
         pids = (ctypes.c_int * 16)()
         while True:
-            found = []
+            found = self.recording.now()
             for pid in pids[:core.soul_watchers(pids, 16)]:
-                try:
-                    with open(f"/proc/{pid or 'self'}/cmdline", encoding="utf-8", errors="replace") as f:
-                        name = os.path.basename(f.read().split("\0")[0]) if pid else "a program"
-                except OSError:         # it ended
-                    continue
-                if name not in rules.UNSEEN:
-                    found.append(name)
-            full = bool(self.focused and self.focused.mode == "fullscreen")
-            text = json.dumps({"who": sorted(set(found)), "full": full, "top": self.usable[1]}, ensure_ascii=False)
+                if name := recording.program(pid) if pid else "a program":
+                    found.setdefault(name, set()).add("screen")
+            who = {name: sorted(found[name]) for name in sorted(found) if name not in rules.UNSEEN}
+            win = self.focused
+            full = bool(win and win.mode == "fullscreen" and self.monitor(win) == self.screen)      # over the bar
+            text = json.dumps({"who": who, "full": full}, ensure_ascii=False)
             if text != self.watched:
                 self.watched = text
                 self.publish("watched", text)
@@ -854,6 +957,13 @@ class Soul:
             if part.returncode is None:
                 part.terminate()
             raise
+
+
+def pixels(made):
+    """A cairo picture as the core takes it: what it points to, width, height."""
+    made.flush()
+    data = made.get_data()
+    return (ctypes.c_char * len(data)).from_buffer(data), made.get_width(), made.get_height()
 
 
 def code_saved():

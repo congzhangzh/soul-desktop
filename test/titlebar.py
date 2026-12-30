@@ -1,0 +1,177 @@
+"""The title bar that Soul draws, its three buttons, and the menu of layouts, by mouse and on real pixels.
+  python3 test/titlebar.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
+import sys
+import time
+
+from hands import Soul, bar_menu, wait
+
+failed = []
+RED, YELLOW, GREEN, GREY = (0xFF, 0x5F, 0x57), (0xFE, 0xBC, 0x2E), (0x28, 0xC8, 0x40), (0xC4, 0xC4, 0xCA)
+BAR, FACE = (0xCC, 0xCC, 0xD4), (0xB4, 0xB4, 0xBC)      # the active title bar; a menu
+OWN = ("import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk, GLib; w = Gtk.Window(title='own',"
+       " default_width=500, default_height=300); w.set_titlebar(Gtk.HeaderBar()) if {} else None; w.present();"
+       " GLib.MainLoop().run()")
+
+
+def check(what, ready, seconds=5):
+    good = wait(ready, seconds)
+    print("PASS" if good else "FAIL", what, flush=True)
+    if not good:
+        failed.append(what)
+
+
+soul = Soul("titlebar", "headless")
+wait(lambda: soul.ask("usable")[1] > 0 and soul.ask("usable")[3] < 690, 8)       # the bar and the dock are there
+area = soul.ask("usable")
+
+
+def win(number=-1):
+    return soul.ask("windows")[number]
+
+
+def opened(command):
+    count = len(soul.ask("windows"))
+    soul.ask("launch", command=command)
+    wait(lambda: len(soul.ask("windows")) == count + 1, 10)
+    time.sleep(0.4)
+
+
+def lights(number=-1):
+    x, y = win(number)["box"][:2]
+    pixel = soul.picture()[0]
+    return [pixel(x + 14 + 20 * i, y + 9) for i in range(3)]        # above the signs that the pointer brings
+
+
+def point(dx, dy):
+    x, y = win()["box"][:2]
+    soul.ask("point", x=x + dx, y=y + dy)
+
+
+def click(dx, dy, times=1):
+    point(dx, dy)
+    for _ in range(times):
+        soul.ask("press")
+        soul.ask("release")
+
+
+def menu():
+    """Is the menu of layouts under the active window's green button?"""
+    x, y = win()["box"][:2]
+    return soul.picture()[0](x + 40 + 4, y + 28 + 4) == FACE
+
+
+def open_menu():
+    """The pointer comes to the green button from somewhere else."""
+    point(400, 200)
+    point(54, 14)
+    wait(menu, 2)
+
+
+def cell(number):
+    return 40 + 6 + 50 * (number % 4) + 25, 28 + 6 + 38 * (number // 4) + 19
+
+
+opened("foot -o resize-by-cells=no")
+first = win()["id"]
+check("a terminal leaves its title bar to Soul", lambda: win()["bar"] and lights() == [RED, YELLOW, GREEN])
+normal = win()["box"]
+words = [soul.picture()[0](normal[0] + x, normal[1] + 14) for x in range(200, normal[2] - 200)]
+check("with its title in the middle", lambda: any(pixel != BAR for pixel in words))
+soul.shot("titlebar")
+click(300, 14, times=2)
+check("a double click on the bar fills the screen", lambda: win()["mode"] == "maximized" and win()["box"] == area)
+time.sleep(0.5)
+click(300, 14, times=2)
+check("another brings it back", lambda: win()["mode"] == "normal" and win()["box"] == normal)
+point(14, 14)
+check("the pointer on a button brings its sign", lambda: max(soul.picture()[0](normal[0] + 14, normal[1] + 14)) < 0xB0)
+time.sleep(0.8)
+check("no menu over the red one", lambda: not menu())
+point(54, 14)
+check("over the green one the menu of layouts opens", menu)
+point(*cell(1))
+time.sleep(0.2)
+soul.shot("layout-menu")
+point(400, 300)
+check("and goes when the pointer leaves it", lambda: not menu())
+for number, place in enumerate(("left", "right", "top", "bottom", "top left", "top right", "bottom left",
+                                "bottom right", "maximized")):
+    open_menu()
+    click(*cell(number))
+    check(f"one click in it: {place}", lambda place=place: place in (win()["tile"], win()["mode"]) and not menu(), 2)
+    soul.ask("tile", id=first, place="normal")
+    wait(lambda: win()["box"] == normal, 2)
+x, y, w, h = area
+soul.ask("tile", id=first, place="top")
+check("the upper half", lambda: win()["box"] == [x + 8, y + 8, w - 16, (h - 24) // 2])
+soul.ask("tile", id=first, place="normal")
+wait(lambda: win()["box"] == normal, 2)
+click(54, 14)
+check("a click on the green button is full screen, without a bar", lambda: win()["mode"] == "fullscreen"
+      and win()["box"] == [0, 0, 1280, 720] and soul.picture()[0](14, 9) != RED)
+time.sleep(0.6)
+check("and brings no menu", lambda: soul.picture()[0](45, 33) != FACE)
+soul.ask("fullscreen", id=first)
+check("the bar comes back after it", lambda: win()["box"] == normal and lights() == [RED, YELLOW, GREEN])
+open_menu()
+click(*cell(9))
+check("the menu has full screen too", lambda: win()["mode"] == "fullscreen")
+soul.ask("fullscreen", id=first)
+click(34, 14)
+check("the yellow button minimizes", lambda: win()["minimized"])
+soul.ask("focus", id=first)
+
+opened("foot -o resize-by-cells=no")
+second = win()["id"]
+soul.ask("move", id=second, x=600, y=300)
+check("the buttons under the pointer have their colours", lambda: lights(0) == [RED, YELLOW, GREEN])
+point(400, 200)
+check("else the title bar of the other window is grey", lambda: lights(0) == [GREY] * 3)
+open_menu()
+click(*cell(10))
+check("left & right: this one and the one used before it", lambda: [(win(i)["id"], win(i)["tile"]) for i in (-1, -2)]
+      in ([(second, "left"), (first, "right")], [(first, "right"), (second, "left")]))
+time.sleep(0.4)
+soul.shot("left-right")
+soul.ask("focus", id=second)
+opened("foot -o resize-by-cells=no")
+opened("foot -o resize-by-cells=no")
+soul.ask("tile", place="quarters")
+check("four quarters", lambda: sorted(win(i)["tile"] for i in range(4))
+      == ["bottom left", "bottom right", "top left", "top right"])
+time.sleep(0.4)
+soul.shot("quarters")
+rows = bar_menu(soul, 1, 4)
+soul.shot("menu-app-layouts")
+if rows:                # the second picture, in the first row of them
+    soul.click(rows[3][0] + 10, rows[3][1] + 14 + 4 + 19)
+check("the app's menu in the bar has the same pictures", lambda: win()["tile"] == "right")
+click(14, 14)
+check("the red button closes", lambda: len(soul.ask("windows")) == 3)
+
+for header, bar in ((True, False), (False, True)):
+    opened(f'/usr/bin/python3 -c "{OWN.format(header)}"')
+    check(f"a GTK program {'with a header bar of its own keeps it' if header else 'without one gets ours'}",
+          lambda bar=bar: win()["title"] == "own" and win()["bar"] == bar)
+    soul.shot(f"gtk-{'own' if header else 'ours'}")
+for name in ("win95", "winxp", "soul"):
+    soul.ask("dock", theme=name)
+    time.sleep(0.5)
+    soul.shot(f"theme-{name}")
+check("each theme has the same buttons", lambda: lights() == [RED, YELLOW, GREEN])
+soul.ask("overview")
+time.sleep(0.4)
+soul.shot("overview-bars")
+soul.ask("overview")
+soul.ask("reload")
+check("Super+R keeps them", lambda: lights() == [RED, YELLOW, GREEN])
+open_menu()
+check("and the menu", menu)
+soul.end()
+with open(soul.log, encoding="utf-8", errors="replace") as f:
+    log = f.read()
+check("no error in the log", lambda: "Traceback" not in log, 0.1)
+print(len(failed), "failed")
+if failed:
+    print(log[-2500:])
+sys.exit(bool(failed))

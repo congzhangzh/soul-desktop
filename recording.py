@@ -1,0 +1,120 @@
+"""Which programs hear or see something now: the microphone, the computer's own sound, a camera, a screen through
+PipeWire. The core knows by itself who takes pictures of Soul's screens."""
+import asyncio
+import ctypes
+import glob
+import json
+import os
+import time
+
+VIDEO = os.environ.get("SOUL_VIDEO", "/dev/video")      # the cameras' names begin so; a test has others
+
+
+def program(pid):
+    """Its name, or "" when it ended."""
+    try:
+        with open(f"/proc/{pid}/cmdline", encoding="utf-8", errors="replace") as f:
+            return os.path.basename(f.read().split("\0")[0])
+    except OSError:
+        return ""
+
+
+class Recording:
+    def __init__(self):
+        self.objects = {}       # PipeWire's, by number
+        self.cameras = set()    # the programs that watch one
+
+    def now(self):
+        """{program: {"microphone", ...}}"""
+        found = {name: {"camera"} for name in self.cameras}
+        nodes = {i: o["info"] for i, o in self.objects.items() if o["type"].endswith(":Node")}
+        feeds = {}              # node: those it gets something from
+        for o in self.objects.values():
+            if o["type"].endswith(":Link"):
+                feeds.setdefault(o["info"]["input-node-id"], []).append(nodes.get(o["info"]["output-node-id"]))
+        for i, node in nodes.items():
+            mine = node.get("props") or {}
+            kind = mine.get("media.class", "")
+            if node.get("state") != "running" or not kind.startswith("Stream/Input/"):
+                continue
+            for source in filter(None, feeds.get(i, [])):
+                theirs = source.get("props") or {}
+                if kind.endswith("Video"):
+                    use = "camera" if theirs.get("media.role") == "Camera" else "screen"
+                else:           # what a loudspeaker plays, or another program, is no microphone
+                    use = "microphone" if theirs.get("media.class", "").startswith("Audio/Source") else "sound"
+                found.setdefault(self.name(mine), set()).add(use)
+        return found
+
+    def name(self, node):
+        client = (self.objects.get(node.get("client.id")) or {}).get("info") or {}
+        both = (client.get("props") or {}) | node
+        return (both.get("application.process.binary") or program(both.get("pipewire.sec.pid"))
+                or both.get("application.name") or both.get("node.name") or "a program")
+
+    async def follow_sound(self):
+        """pw-dump tells everything once, then each change; without it (no PipeWire) nothing is known."""
+        while True:
+            self.objects = {}
+            try:
+                dump = await asyncio.create_subprocess_exec("pw-dump", "-m", "-N", stdout=asyncio.subprocess.PIPE,
+                                                            stderr=asyncio.subprocess.DEVNULL)
+            except OSError:
+                return
+            try:
+                told = b""
+                while part := await dump.stdout.read(1 << 20):
+                    told += part
+                    if told.endswith(b"]\n"):      # the end of a list, maybe only of one inside it
+                        told = self.take(told.decode("utf-8", "replace")).encode()
+            finally:
+                if dump.returncode is None:
+                    dump.terminate()
+            await asyncio.sleep(5)      # PipeWire starts again
+
+    def take(self, text):
+        """One list or more, each of objects: whole ones, and those that went, without "info". What is left is the
+        beginning of a list."""
+        decoder, at = json.JSONDecoder(), 0
+        while (at := text.find("[", at)) >= 0:
+            try:
+                changed, at = decoder.raw_decode(text, at)
+            except ValueError:
+                return text[at:]
+            for o in changed:
+                if o.get("info"):
+                    self.objects[o["id"]] = o
+                else:
+                    self.objects.pop(o["id"], None)
+        return ""
+
+    async def follow_cameras(self):
+        """Who watches a camera has its pictures in its memory; the one that feeds a made-up camera (a remote desktop's)
+        has the device open too, but not that. Looking at every program costs something: so only for a while after a
+        camera was opened, and while one is watched."""
+        libc = ctypes.CDLL(None)
+        ear = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+        known, until = {}, time.monotonic() + 15
+        try:
+            while True:
+                there = set(glob.glob(f"{glob.escape(VIDEO)}*"))
+                for path in there - set(known):
+                    known[path] = libc.inotify_add_watch(ear, path.encode(), 0x20)      # IN_OPEN
+                    until = time.monotonic() + 15
+                known = {path: known[path] for path in there}
+                try:
+                    if os.read(ear, 65536):
+                        until = time.monotonic() + 15
+                except BlockingIOError:
+                    pass
+                if there and (self.cameras or time.monotonic() < until):
+                    grep = await asyncio.create_subprocess_shell(
+                        'exec grep -lsF -- "$SOUL_LOOK" /proc/[0-9]*/maps', env=os.environ | {"SOUL_LOOK": VIDEO},
+                        stdout=asyncio.subprocess.PIPE)
+                    pids = [path.split("/")[2] for path in (await grep.communicate())[0].decode().split()]
+                    self.cameras = {name for name in map(program, pids) if name}
+                elif not there:
+                    self.cameras = set()
+                await asyncio.sleep(1)
+        finally:
+            os.close(ear)

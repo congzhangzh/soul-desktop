@@ -107,10 +107,9 @@ check("two quick arrows keep its old place and size", lambda old=old: tile() == 
 def drag(to, let_go=True):
     """The window by its title bar to this point; what the screen shows before the button is let go."""
     x, y = tile()[1][:2]
-    two.ask("point", x=x + 60, y=y + 10)
+    two.ask("point", x=x + 100, y=y + 10)
     two.ask("press")
-    time.sleep(0.3)                     # foot moves only when the button stays down
-    two.ask("point", x=x + 90, y=y + 30)
+    two.ask("point", x=x + 130, y=y + 30)
     two.ask("point", x=to[0], y=to[1])
     time.sleep(0.1)
     pixel = two.picture()[0]
@@ -217,10 +216,9 @@ two.shot("tile-one-monitor")
 # a window that ends while it is dragged takes its frame along
 two.ask("focus", id=mine)
 bx, by = tile()[1][:2]
-two.ask("point", x=bx + 60, y=by + 10)
+two.ask("point", x=bx + 100, y=by + 10)
 two.ask("press")
-time.sleep(0.3)
-two.ask("point", x=bx + 90, y=by + 40)
+two.ask("point", x=bx + 130, y=by + 40)
 two.ask("point", x=x, y=360)
 frame = box_of("left", [0, y, w, h])         # a picture begins where the monitor does
 check("a frame at the edge", lambda: framed(two.picture()[0], frame))

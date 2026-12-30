@@ -6,10 +6,11 @@ import os
 import time
 
 import cairo
-from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
+from gi.repository import Gio, GLib, Gtk, Pango
 
 from apps import app_name, new_version_waits
 from door import ask
+from drawing import COLUMNS, LAYOUTS, layout_picture
 
 CSS = """
 .menubar { background: linear-gradient(180deg, #d4d4da, #b4b4bc); color: #1f1f24; border-bottom: 1px solid #5c5c66;
@@ -19,9 +20,8 @@ CSS = """
 .menubar .app button { font-weight: 700; }
 .menubar button:hover, .menubar button:checked { background: #1f1f24; color: #ffffff; }
 .menubar .clock { padding: 0 12px; }
-window.watched { background: none; }
-.watched label { background: #c81e1e; color: #ffffff; font-weight: 700; font-size: 12px; padding: 2px 9px; }
-.watched label.dot { background: none; color: #ff2d2d; font-size: 18px; padding: 0 4px; }
+.menubar .recording button { padding: 0 8px; }
+window.watched { background: none; color: #ffffff; }
 popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
@@ -29,13 +29,36 @@ popover.menu button { background: none; border: none; border-radius: 0; box-shad
 popover.menu button label { color: #1f1f24; font-weight: 400; }
 popover.menu button:hover, popover.menu button:focus { background: #1f1f24; outline: none; }
 popover.menu button:hover label, popover.menu button:focus label { color: #ffffff; }
+popover.menu .layouts { padding: 4px; }
+popover.menu .layouts button { padding: 6px 7px; color: #1f1f24; }
+popover.menu .layouts button:hover, popover.menu .layouts button:focus { color: #ffffff; }
 """
 
 
-def popover(rows):
-    """[(words, call, details)]: call is a word for the compositor's door, or a function."""
+def layouts(choose):
+    """The small pictures of the menu over the green button; choose(name)."""
+    grid = Gtk.Grid(css_classes=["layouts"], halign=Gtk.Align.CENTER)
+
+    def draw(area, c, w, h, name):
+        colour = area.get_color()
+        layout_picture(c, name, 0, 0, w, h, sum(int(part * 255) << shift for part, shift in (
+            (colour.red, 16), (colour.green, 8), (colour.blue, 0))))
+
+    for i, name in enumerate(LAYOUTS):
+        area = Gtk.DrawingArea(content_width=36, content_height=26)
+        area.set_draw_func(draw, name)
+        button = Gtk.Button(child=area, tooltip_text=name)
+        button.connect("clicked", lambda _, name=name: choose(name))
+        button.connect("state-flags-changed", lambda button, _: button.get_child().queue_draw())
+        grid.attach(button, i % COLUMNS, i // COLUMNS, 1, 1)
+    return grid
+
+
+def popover(rows, layouts_for=None, side=Gtk.Align.START):
+    """[(words, call, details)]: call is a word for the compositor's door, or a function. layouts_for: the window that
+    gets the small pictures of the layouts below the rows. side: END for a button at the right edge of the screen."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-    pop = Gtk.Popover(child=box, has_arrow=False, halign=Gtk.Align.START, css_classes=["menu"])
+    pop = Gtk.Popover(child=box, has_arrow=False, halign=side, css_classes=["menu"])
 
     def chosen(_, call, details):
         pop.popdown()
@@ -46,37 +69,70 @@ def popover(rows):
         row = Gtk.Button(child=label)
         row.connect("clicked", chosen, call, details)
         box.append(row)
+    if layouts_for:
+        box.append(layouts(lambda name: chosen(None, "tile", {"id": layouts_for, "place": name})))
     box.set_size_request(200, -1)
     return pop
 
 
 def menu(name, rows, css=None):
-    """A button whose rows() are asked for each time it opens."""
+    """A button whose rows() are asked for each time it opens; they may come with the window for popover()."""
     button = Gtk.MenuButton(label=name, css_classes=[css] if css else [])
 
-    button.set_create_popup_func(lambda button: button.set_popover(popover(rows())))
+    button.set_create_popup_func(lambda button: button.set_popover(popover(*rows())))
+    return button
+
+
+def follow_file(owner, name, changed):
+    """Call changed(what the file says) now and after each change; owner keeps the watch alive."""
+    file = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/{name}")
+
+    def follow(*_):
+        changed(json.loads(file.load_contents()[1]) if file.query_exists() else {})
+
+    owner.watch = file.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
+    owner.watch.connect("changed", follow)
+    follow()
+
+
+def red_dot():
+    """A red dot in a ring."""
+    def draw(area, c, w, h):
+        colour = area.get_color()
+        c.set_source_rgb(colour.red, colour.green, colour.blue)
+        c.set_line_width(1.5)
+        c.arc(w / 2, h / 2, 6.5, 0, 7)
+        c.stroke()
+        c.set_source_rgb(0.9, 0.12, 0.12)
+        c.arc(w / 2, h / 2, 4, 0, 7)
+        c.fill()
+
+    area = Gtk.DrawingArea(content_width=16, content_height=16, valign=Gtk.Align.CENTER)
+    area.set_draw_func(draw)
+    return area
+
+
+def recording():
+    """The icon at the far right while a program records something. A click opens the list: who, and what."""
+    who = {}
+    button = Gtk.MenuButton(child=red_dot(), css_classes=["recording"])
+    button.set_create_popup_func(lambda button: button.set_popover(popover(
+        [(f"{name}: {', '.join(uses)}", lambda: None, {}) for name, uses in who.items()], side=Gtk.Align.END)))
+
+    def changed(now):
+        who.clear()
+        who.update(now.get("who", {}))
+        button.set_visible(bool(who))
+
+    follow_file(button, "watched", changed)
     return button
 
 
 def watched(win):
-    """The red sign while a program records or shares the screen: in the bar with its name, over a full screen app only
-    the dot. Clicks go through."""
-    label = Gtk.Label()
-    win.set_child(label)
+    """Over a full screen window the bar can't be seen: then the dot stands there alone. Clicks go through."""
+    win.set_child(red_dot())
     win.connect("map", lambda w: w.get_surface().set_input_region(cairo.Region()))
-    state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/watched")
-
-    def follow(*_):
-        now = json.loads(state.load_contents()[1]) if state.query_exists() else {"who": []}
-        if now["who"]:
-            label.set_label("●" if now["full"] else f"●  Your screen is seen by {', '.join(now['who'])}")
-            label.set_css_classes(["dot"] if now["full"] else [])
-            Layer.set_margin(win, Layer.Edge.TOP, 2 if now["full"] else max(0, now["top"] - 25))
-        win.set_visible(bool(now["who"]))
-
-    win.watch = state.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
-    win.watch.connect("changed", follow)
-    follow()
+    follow_file(win, "watched", lambda now: win.set_visible(bool(now.get("who") and now["full"])))
 
 
 def menubar():
@@ -87,11 +143,11 @@ def menubar():
     def app_rows():
         win = next((w for w in ask("windows") if w["focused"]), None)
         if not win:
-            return []
+            return [[]]
         return [("Minimize", "minimize", {"id": win["id"]}),
                 ("Back to normal size" if win["mode"] == "maximized" else "Maximize", "maximize", {"id": win["id"]}),
                 ("Full screen", "fullscreen", {"id": win["id"]}),
-                ("Close", "close", {"id": win["id"]})]
+                ("Close", "close", {"id": win["id"]})], win["id"]
 
     def soul_rows():
         new = {"": [], "reload": [("A new version waits: load it    Super+R", "reload", {})],
@@ -130,7 +186,7 @@ def menubar():
         words = "1 window" if count == 1 else f"{count} windows"
         show(popover([("No, stay", lambda: None, {}), (f"Yes, close {words} and log out", "quit", {})]))
 
-    soul = menu("Soul", soul_rows)
+    soul = menu("Soul", lambda: [soul_rows()])
     left.append(soul)
     app = menu("", app_rows, "app")
     left.append(app)
@@ -138,7 +194,10 @@ def menubar():
 
     clock = Gtk.Button(css_classes=["clock"], tooltip_text="Messages (Super+N)")
     clock.connect("clicked", lambda _: ask("messages"))
-    bar.set_end_widget(clock)
+    right = Gtk.Box()
+    right.append(clock)
+    right.append(recording())
+    bar.set_end_widget(right)
     unread = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/unread")
 
     def tick(*_):
