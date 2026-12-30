@@ -879,9 +879,12 @@ class Soul:
         win.before, win.size = (x - mx, y - my, *win.before[2:]), (*size, box == self.screen)
 
     def focus(self, win):
-        """Make it the active window; its desktop is shown."""
+        """You chose it: it is the active window, its desktop is shown, and the overview closes."""
         if self.looking:
             self.overview()
+        self.activate(win)
+
+    def activate(self, win):
         self.stack.remove(win)
         self.stack.append(win)
         win.hidden = self.idle = False
@@ -890,10 +893,10 @@ class Soul:
         core.soul_focus(win.id)
 
     def focus_next(self):
-        """The window under the one that left, or none."""
+        """The window under the one that left, or none. The overview stays when it is open."""
         for win in reversed(self.stack):
             if self.seen(win):
-                return self.focus(win)
+                return self.activate(win)
         self.idle = True
         core.soul_unfocus()
 

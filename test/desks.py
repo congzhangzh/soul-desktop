@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-from hands import Soul, tiles, wait
+from hands import Soul, crosses, tiles, wait
 
 failed = []
 
@@ -136,6 +136,64 @@ soul.click(first[0] - wide // 2 + 3, first[1] - high // 2 + 3)
 check("the X closes a desktop: its windows go to the next one", lambda: desks() == ["*bc", "a"])
 soul.ask("overview")
 check("back from the overview", lambda: not soul.ask("state")["overview"])
+
+
+def drawn():
+    """Is the overview on the screen, whatever Soul thinks? Its strip is there, beside the desktops' pictures."""
+    return soul.picture()[0](MAIN[0] + 20, MAIN[1] + 60) != bare
+
+
+def is_open():
+    return soul.ask("state")["overview"] and drawn()
+
+
+def closed():
+    return not soul.ask("state")["overview"] and not drawn()
+
+
+def active_left(what, others="ab"):
+    """The active window went away from the overview, others stay: it is open, and a key and a click close it."""
+    check(f"{what}: the overview stays, another window is active", lambda: is_open() and active() in list(others))
+    key("Escape")
+    check(f"{what}: Escape closes it", closed)
+    soul.ask("overview")
+    check(f"{what}: it opens again", is_open)
+    soul.click(*spots(len(desks()), MAIN)[0][0])
+    check(f"{what}: a click on a desktop closes it", lambda: closed() and active() in list(others))
+
+
+# the active window leaves the overview, and others stay
+bare = soul.picture()[0](MAIN[0] + 20, MAIN[1] + 60)
+last = MAIN[0] + 44 + (MAIN[2] - 88) * 5 // 6, MAIN[1] + 110 + (MAIN[3] - 110) // 2      # the third picture: c
+for what, to, there in (("dragged onto a desktop", spots(2, MAIN)[0][1], lambda: desks() == ["*ab", "c"]),
+                        ("dragged onto the +", spots(2, MAIN)[0][2], lambda: desks() == ["*ab", "", "c"]),
+                        ("dragged onto the other monitor", (1900, 400), lambda: desks(1) == ["*c"])):
+    for one in "abc":
+        soul.ask("desktop", id=number(one), x=1)
+    soul.ask("focus", id=number("c"))
+    check(f"{what}: before", lambda: desks() == ["*abc", ""] and closed())
+    soul.ask("overview")
+    time.sleep(0.4)
+    carry(last, to)
+    check(what, there)
+    active_left(what, "abc" if "monitor" in what else "ab")    # there it is still seen, and may stay active
+    if len(desks()) == 3:
+        soul.ask("desktop", id=number("c"), x=1)
+        soul.ask("desktop", x=3, place="close")
+for name in "xy":           # names that nobody has later
+    opened(name)
+soul.ask("overview")
+time.sleep(0.4)
+soul.ask("launch", command="pkill -x -n foot")
+check("the active one ends by itself", lambda: len(soul.ask("windows")) == 4)
+check("the overview stays, the next one is active", lambda: is_open() and active() == "x")
+time.sleep(0.4)
+soul.click(*max(crosses(soul), key=lambda at: (at[1], at[0])))
+check("the active one closed by its X", lambda: len(soul.ask("windows")) == 3)
+active_left("closed by its X", "abc")
+for one, desk in ("a", 2), ("b", 1), ("c", 1):
+    soul.ask("desktop", id=number(one), x=desk)
+soul.ask("focus", id=number("b"))
 
 # by keys, on the monitor with the pointer
 soul.ask("point", x=600, y=400)
