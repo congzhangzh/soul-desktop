@@ -1314,6 +1314,15 @@ async def tell_bus(login):
     await run("dbus-update-activation-environment", *(["--systemd"] if login else []), *names)
 
 
+async def wake_portals():
+    """A portal tells programs the colours, opens their files. One that was asked for after a log out found no display
+    and failed, but nobody tells the bus: it goes on waiting for 2 minutes, and each program opened after the next login
+    waits with it. A start with a display ends that. Only those that failed are started."""
+    if shutil.which("systemctl"):
+        await run("systemctl", "--user", "--quiet", "--no-block", "--state=failed", "start",
+                  "xdg-desktop-portal*.service")
+
+
 async def leave_bus():
     """The login's bus stays after Soul: the next desktop there must not find Soul's names. A bus can't forget one, only
     have it empty; the settings file stays in its place, without Soul's own title bar buttons."""
@@ -1351,6 +1360,8 @@ async def main():
         soul.task(bridge(tcp, f"{STATE}/control.sock", token))
     login_bus = os.environ.pop("SOUL_LOGIN_BUS", "")        # not for a Soul inside this one
     await tell_bus(login_bus)
+    if login_bus:
+        soul.task(wake_portals())
     with open(f"{STATE}/pid", "w", encoding="utf-8") as f:
         f.write(str(os.getpid()))
     soul.publish("code", saved)
