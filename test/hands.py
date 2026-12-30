@@ -167,6 +167,16 @@ def crosses(soul):
     return found
 
 
+def spots(count, area):
+    """The middles of the small desktops in the overview's strip, and of the +."""
+    x, y, w, h = area
+    high = max(24, min(h // 8, (w - 64) // (count + 1) * 720 // 1280 - 16))
+    wide = high * 1280 // 720
+    left = x + (w - count * (wide + 16) - high) // 2
+    return [(left + i * (wide + 16) + wide // 2, y + 16 + high // 2) for i in range(count)] + [
+        (left + count * (wide + 16) + high // 2, y + 16 + high // 2)], (wide, high)
+
+
 def pick(soul, menu, number):
     if menu:
         soul.click(*menu[number])

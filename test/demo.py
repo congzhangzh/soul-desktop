@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from hands import SHOTS, Soul, circle, dots, rows, tiles, wait
+from hands import LAYOUTS, SHOTS, Soul, circle, dots, rows, spots, tiles, wait
 
 STEP = 50               # milliseconds for each picture while something moves
 OVERVIEW, FILES, TERMINAL, EDITOR = range(4)        # the dock
@@ -65,8 +65,10 @@ def write(text, together=1):
         grab()
 
 
-def key(name):
-    subprocess.run(["wtype", "-k", name], env=os.environ | {"WAYLAND_DISPLAY": soul.display()}, check=True)
+def key(name, *held):
+    subprocess.run(["wtype", *(part for one in held for part in ("-M", one)), "-k", name,
+                    *(part for one in held for part in ("-m", one))],
+                   env=os.environ | {"WAYLAND_DISPLAY": soul.display()}, check=True)
 
 
 def windows():
@@ -77,6 +79,20 @@ def opened(number):
     if not wait(lambda: len(windows()) == number, 20):
         sys.exit(f"no window number {number}: {windows()}")
     time.sleep(1.5)         # its first picture may still be empty
+
+
+def carry(start, *to):
+    """Take what is at start to each of these places, and rest there: [x, y, the scene's name]; let go at the last."""
+    glide(*start)
+    soul.ask("press")
+    for x, y, name in to:
+        glide(x, y)
+        scene(name, 800)
+    soul.ask("release")
+
+
+def grip(win):
+    return win["box"][0] + win["box"][2] // 3, win["box"][1] + 14
 
 
 def drag(win, x, y):
@@ -121,6 +137,86 @@ def two_apps():
     film.clear()
 
 
+def alone():
+    """The next film begins with an empty desktop."""
+    for win in windows():
+        soul.ask("close", id=win["id"])
+    if not wait(lambda: not windows(), 10):         # an app that asks something: its film should not have written
+        sys.exit(f"still open: {windows()}")
+    for one in soul.ask("desktops")[1:]:
+        soul.ask("desktop", x=one["number"], place="close")
+    glide(640, 400)
+    film.clear()
+
+
+def press(words, name, *held):
+    """Nobody sees a key in a film: the hand writes it into the terminal first."""
+    write(f"# {words}", 3)
+    film[-1][1] = 700
+    key("Return")
+    key(name, *held)
+
+
+def tiling():
+    """Halves and quarters: a window at an edge shows its frame, then Super and the arrows."""
+    two_apps()
+    scene("tiling-before", 600)
+    carry(grip(front()), (1, 360, "tiling-frame"))
+    scene("tiling-half", 900)
+    x, y, w, _ = next(w for w in windows() if not w["focused"])["box"]
+    carry((x + w * 3 // 4, y + 20), (1278, 31, "tiling-corner"))        # the terminal covers its left part
+    scene("tiling-quarter", 900)
+    click(300, 400)                                     # the terminal
+    for name in "Up", "Down", "Right", "Up":
+        press(f"Super + {name}", name, "logo")
+        scene("tiling-" + name.lower(), 1000)
+
+
+def titlebar():
+    """The three buttons, and the layouts over the green one."""
+    two_apps()
+    x, y = front()["box"][:2]
+    glide(x + 34, y + 14)
+    scene("titlebar-buttons", 1000)
+    click(x + 34, y + 14)
+    scene("titlebar-yellow", 900)
+    click(*app(TERMINAL))
+    scene("titlebar-back", 500)
+    x, y = front()["box"][:2]
+    glide(x + 54, y + 14)
+    scene("titlebar-layouts", 1000)
+    click(x + 40 + 6 + 50 * 2 + 25, y + 28 + 6 + 38 * 2 + 19)       # the third of the third row: two side by side
+    scene("titlebar-two", 1500)
+    x, y = front()["box"][:2]
+    click(x + 54, y + 14)
+    scene("titlebar-green", 900)
+    press("Super + F", "f", "logo")
+    scene("titlebar-small", 700)
+    x, y = front()["box"][:2]
+    click(x + 14, y + 14)
+    scene("titlebar-red", 1000)
+
+
+def desktops():
+    """The overview's strip: + adds a desktop, a window goes there by hand; the keys change between them."""
+    two_apps()
+    area = soul.ask("usable")
+    x, y, w, h = area
+    click(*app(OVERVIEW))
+    scene("desktops-one", 900)
+    click(*spots(1, area)[0][1])
+    scene("desktops-new", 800)
+    second = spots(2, area)[0][1]
+    carry((x + w * 3 // 4, y + 110 + (h - 110) // 2), (*second, "desktops-carried"))
+    scene("desktops-there", 1000)
+    click(*second)
+    scene("desktops-second", 1000)
+    press("Ctrl + Super + Left, and Right", "Left", "ctrl", "logo")
+    scene("desktops-left", 1200)
+    key("Right", "ctrl", "logo")
+    scene("desktops-right", 1200)
+
+
 def circle_rows(number):
     """The circle's menu, opened by the hand: its rows without the heading."""
     click(*circle(soul))
@@ -135,13 +231,13 @@ def demo():
     click(*app(TERMINAL))
     opened(1)
     scene("terminal", 400)
-    write("soul rules | grep SUPER,", 2)
+    write("soul rules | grep 'arrow('", 2)
     key("Return")
     scene("rules", 1200)
     for name in ("maximized", "normal"):
         click(87, 14)           # the app's name in the bar
         time.sleep(0.4)
-        menu = rows(soul, 75, 4)
+        menu = rows(soul, 75, 4, LAYOUTS)
         scene(f"menu-{name}", 500)
         click(menu[1][0] + 60, menu[1][1])
         scene(name, 700)
@@ -162,7 +258,7 @@ def demo():
     click(*app(OVERVIEW))
     scene("overview", 1400)
     _, top, wide, high = soul.ask("usable")
-    click(wide * 3 // 4, top + high // 4)       # the second picture: the editor
+    click(wide // 2, top + 110 + (high - 110) // 2)     # under the desktops the picture in the middle: the editor
     scene("chosen", 2000)
     print(len(dots(soul)), "apps run")
 
@@ -240,8 +336,10 @@ def debug():
 wait(lambda: len(tiles(soul)) == 4, 20)
 time.sleep(1)
 soul.ask("point", x=at[0], y=at[1])
-for one in (demo, rules, themes, dock, debug):
+for one in (tiling, titlebar, desktops, demo, rules, themes, dock, debug):
     if one.__name__ in (sys.argv[3:] or one.__name__):
         one()
         cut(one.__name__)
+        if one in (tiling, titlebar, desktops):
+            alone()
 soul.end()
