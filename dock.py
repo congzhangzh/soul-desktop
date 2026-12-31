@@ -8,12 +8,12 @@ import gi
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
+from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer  # noqa: E402
 
 import apps  # noqa: E402
 import menubar  # noqa: E402
 import rules  # noqa: E402
-from apps import app_icon, app_id, app_name  # noqa: E402
+from apps import DesktopAppInfo, app_icon, app_id, app_name  # noqa: E402
 from door import ask  # noqa: E402
 from theme import wear  # noqa: E402
 
@@ -151,7 +151,7 @@ class Dock(Gtk.Box):
         # The same favourites as in GNOME, so there is nothing to set up.
         for name in favourites():
             try:
-                info = GioUnix.DesktopAppInfo.new(name)
+                info = DesktopAppInfo.new(name)
             except TypeError:
                 print("no such app:", name, flush=True)
                 continue
@@ -262,7 +262,7 @@ def favourites():
     found = {}
     for info in sorted(Gio.AppInfo.get_all(), key=order):
         if info.should_show():
-            for kind in (info.get_categories() or "").split(";"):
+            for kind in (DesktopAppInfo.get_categories(info) or "").split(";"):
                 found.setdefault(kind, info.get_id())
     kinds = ("WebBrowser", "FileManager", "TerminalEmulator", "TextEditor")
     return list(dict.fromkeys(found[kind] for kind in kinds if kind in found))

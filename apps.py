@@ -4,6 +4,9 @@ import os
 
 from gi.repository import Gio, GioUnix, GLib, Gtk
 
+# call its methods on the class: PyGObject 3.50 (Debian 13) does not know them on an app
+DesktopAppInfo = GioUnix.DesktopAppInfo
+
 
 @functools.lru_cache(maxsize=None)
 def app_info(name):
@@ -11,12 +14,12 @@ def app_info(name):
     if not name:
         return None
     try:
-        return GioUnix.DesktopAppInfo.new(name + ".desktop")
+        return DesktopAppInfo.new(name + ".desktop")
     except TypeError:       # no such file
         pass
     for info in Gio.AppInfo.get_all():
         # called on the class: PyGObject 3.50 (Debian 13) does not know it as a method
-        names = GioUnix.DesktopAppInfo.get_startup_wm_class(info) or "", info.get_id().removesuffix(".desktop")
+        names = DesktopAppInfo.get_startup_wm_class(info) or "", info.get_id().removesuffix(".desktop")
         if name.lower() in map(str.lower, names):
             return info
     return None

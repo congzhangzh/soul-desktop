@@ -7,7 +7,7 @@ import time
 
 from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
 
-from apps import app_name, new_version_waits, row
+from apps import DesktopAppInfo, app_info, app_name, new_version_waits, row
 from door import ask
 from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
 
@@ -28,6 +28,7 @@ popover.menu button label { color: #1f1f24; font-weight: 400; }
 popover.menu button:hover { background: none; }
 popover.menu button:focus { background: #1f1f24; outline: none; }
 popover.menu button:focus label { color: #ffffff; }
+popover.menu separator { background: #7c7c86; min-height: 1px; }
 popover.menu .layouts { padding: 4px; }
 popover.menu .layouts button { padding: 6px 7px; color: #1f1f24; }
 popover.menu .layouts button:focus { color: #ffffff; }
@@ -54,8 +55,9 @@ def layouts(choose):
 
 
 def popover(rows, layouts_for=None, side=Gtk.Align.START):
-    """[(words, call, details)]: call is a word for the compositor's door, or a function. layouts_for: the window that
-    gets the small pictures of the layouts below the rows. side: END for a button at the right edge of the screen."""
+    """[(words, call, details)]: call is a word for the compositor's door, or a function; None in a row's place is a
+    line. layouts_for: the window that gets the small pictures of the layouts below the rows. side: END for a button at
+    the right edge of the screen."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     pop = Gtk.Popover(child=box, has_arrow=False, halign=side, css_classes=["menu"])
 
@@ -63,7 +65,11 @@ def popover(rows, layouts_for=None, side=Gtk.Align.START):
         pop.popdown()
         call(**details) if callable(call) else ask(call, **details)
 
-    for words, call, details in rows:
+    for line in rows:
+        if not line:
+            box.append(Gtk.Separator())
+            continue
+        words, call, details = line
         label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
         button = row(label)
         button.connect("clicked", chosen, call, details)
@@ -128,10 +134,17 @@ def menubar():
         win = next((w for w in ask("windows") if w["focused"]), None)
         if not win:
             return [[]]
-        return [("Minimize", "minimize", {"id": win["id"]}),
+        info = app_info(win["app"])
+        own = [(DesktopAppInfo.get_action_name(info, a), start, {"info": info, "action": a})
+               for a in (DesktopAppInfo.list_actions(info) if info else [])]
+        return [*own, *([None] if own else []), ("Minimize", "minimize", {"id": win["id"]}),
                 ("Back to normal size" if win["mode"] == "maximized" else "Maximize", "maximize", {"id": win["id"]}),
                 ("Full screen", "fullscreen", {"id": win["id"]}),
                 ("Close", "close", {"id": win["id"]})], win["id"]
+
+    def start(info, action):
+        """What the program lists for its icon: "New Window", say."""
+        DesktopAppInfo.launch_action(info, action, bar.get_display().get_app_launch_context())
 
     def soul_rows():
         new = {"": [], "reload": [("A new version waits: load it    Super+R", "reload", {})],
