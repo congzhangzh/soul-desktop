@@ -77,6 +77,8 @@ sleep 1; for name in nest nest-2; do soul in $name stop; done
 check "and they are gone again" within "[ \$(souls) = 0 ]"
 sleep 1; soul shot /out/desktop.png
 check "a picture of the desktop" [ "$(stat -c %s /out/desktop.png 2>/dev/null || echo 0)" -gt 20000 ]
+soul ask '{"do":"key","x":57}' > /dev/null; soul ask '{ "x": 57, "do" : "key" }' > /dev/null
+check "a key that an agent pressed is not told in the log" sh -c 'grep -q "^agent: {\"do\": \"key\"}$" ~/soul.log && ! grep "^agent:.*key" ~/soul.log | grep -q 57'
 check "soul log shows what each part wrote" sh -c 'for p in dock circle messages; do soul log | grep -q "/$p.log <==" || exit 1; done'
 check "no error in the logs" sh -c '! grep -A5 -E "Traceback|ERROR" ~/soul.log "$XDG_RUNTIME_DIR"/soul/*.log'
 soul stop

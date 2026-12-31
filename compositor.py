@@ -1172,11 +1172,16 @@ class Soul:
 
     async def serve(self, reader, writer):
         async for line in reader:
+            asked = {}
             try:
-                answer = {"ok": self.ask(**json.loads(line))}
+                asked = json.loads(line)
+                answer = {"ok": self.ask(**asked)}
             except Exception as e:
                 answer = {"error": f"{type(e).__name__}: {e}"}
-            if not line.startswith((b'{"do": "stats"', b'{"do": "under"')):      # the inspector asks all the time
+            do = asked.get("do") if isinstance(asked, dict) else None
+            if do == "key":         # which one stays out of the log: it may be a password
+                print('agent: {"do": "key"}', flush=True)
+            elif do not in ("stats", "under"):      # the inspector asks for these all the time
                 print("agent:", line.decode("utf-8", "replace").strip(), flush=True)     # the log of what was asked
             self.tell()
             self.kick()
