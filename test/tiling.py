@@ -120,10 +120,11 @@ def drag(to, let_go=True):
 
 for monitor, area, (x, y, w, h) in (("main", main, (0, 0, 1280, 720)), ("second", second, second)):
     if monitor == "main":
-        two.ask("move", id=mine, x=300, y=100)
+        at = [300, 100, *old[2:]]       # not what it says now: it may be on its way through another size
     else:
-        two.ask("move", id=mine, x=1500, y=90)
-    at = tile()[1]
+        at = [1500, 90, *old[2:]]
+    two.ask("move", id=mine, x=at[0], y=at[1])
+    wait(lambda at=at: tile() == ("normal", at), 2)
     for place, to in (("left", (x, y + 360)), ("right", (x + w - 1, y + 360)), ("top left", (x, y)),
                       ("top right", (x + w - 1, y)), ("bottom left", (x, y + h - 1)),
                       ("bottom right", (x + w - 1, y + h - 1)), ("maximized", (x + 600, y))):
