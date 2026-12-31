@@ -1,0 +1,219 @@
+# Soul
+
+[English](https://github.com/congzhangzh/soul-desktop/blob/main/README.md) · 日本語 · [Français](https://github.com/congzhangzh/soul-desktop/blob/main/README.fr.md) · [简体中文](https://github.com/congzhangzh/soul-desktop/blob/main/README.zh-Hans.md)
+
+**コードを読み通せるほど小さく、使いながら変えられる Linux デスクトップ。**
+
+![使用中の Soul：ドックからアプリを起動し、メニューバーでウィンドウを最大化し、ウィンドウを動かし、一覧ですべてを見る](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+
+*イメージ画像ではありません。このページの動画はすべて、CI かテスト用コンテナの中で、スクリプトが本物の Soul を録画したものです。*
+
+```
+uvx soul-desktop run        # Wayland デスクトップのウィンドウとして開く。ウィンドウを閉じれば終了
+```
+
+ドック、1 本のメニューバー、ほとんどのプログラムに共通のタイトルバー、タイル配置、複数のデスクトップがあります。ウィンドウの動作は 1 つの Python ファイルに書かれています。保存すると、開いているウィンドウはそのままで、デスクトップがすぐに従います。描画とプロトコルは C の wlroots が受け持ち、それ以外はすべて Python が決めます。メインループは asyncio だけです。
+
+**アルファ版です。** 毎日使う 1 人のユーザーと、そのそばで働くエージェントのために、小さな一歩ずつ作っています。
+
+## 気に入ってもらえそうな理由
+
+- **手がもう知っています。** ドック、メニューバー、端に吸い付くウィンドウ、`Super` + 矢印キー。どのシステムから来ても、覚えることはわずかです。
+- **小さい。** Python が約 3700 行と、C のファイルが 1 つ。
+- **どこでも動きます。** ウィンドウの中でも、ログイン画面から実際の画面でも、[遠くのブラウザーの中](#freerdp-でどこからでも自分のデスクトップ)でも。
+- **プログラムからも使えます。** ウィンドウの一覧、クリック、キー入力、スクリーンショットが 1 行で頼めるので、テストもエージェントもあなたと同じデスクトップで動きます。
+- **システムに手を加えません。** wlroots 0.20 はパッケージに入っていて、Soul 自体に root は不要です。
+
+## 試す
+
+```
+uvx soul-desktop doctor     # 足りないシステムパッケージを教えてくれる
+uvx soul-desktop run
+```
+
+`uvx` は [uv](https://docs.astral.sh/uv/) に付いてきます。使い続けるなら `uv tool install soul-desktop`。その後のコマンドは `soul` です。
+
+**必要なもの：** glibc 2.34 以降の Linux x86_64。さらにディストリビューションの GTK 4 とその Python バインディング（GLib 2.80 以降）、それに小さなツールがいくつか：
+
+```
+# Debian 13
+sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
+    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
+```
+
+X11 のプログラムには Xwayland も必要です：`sudo apt install xwayland`。
+
+## FreeRDP でどこからでも自分のデスクトップ
+
+Soul には家族がいます。サーバーからブラウザーまで 1 つの FreeRDP でまとめた、私たちの [FreeRDP キット](https://github.com/congzhangzh/rdp-release-kit)です。その**セッションマネージャー**は、ログインすると Soul を起動し、離れても動かし続けます。**シャドウサーバー**はパスワードを確認し、デスクトップを表示します。だから、あるコンピューターで始めて、次のコンピューターで続けられます。どのウィンドウも元の場所にあります。
+
+<table>
+<tr>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="ログインすると Soul が起動する。ページを閉じ、小さい画面から再びログインすると、同じ 2 つのウィンドウがある"></a><br>
+<b>セッションマネージャー：デスクトップが待っていてくれる</b></td>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="ブラウザーの中の Soul：プログラムを開き、文字を打ち、ウィンドウを動かし、動画を見る"></a><br>
+<b>ブラウザーの中の Soul。手元には何もインストールしない</b></td>
+</tr>
+</table>
+
+画像をクリックすると動画全体が見られます。同じ家族で Windows や Mac のコンピューターも表示できます：[すべての動画と Web ページ](https://congzhangzh.github.io/freerdp-web/)。
+
+接続先にしたい Linux コンピューターに、まず[試す](#試す)のパッケージを入れてから：
+
+```
+sudo apt install pipewire wireplumber libxtst6       # デスクトップのない Debian には無く、サーバーに必要
+uv tool install soul-desktop                         # サーバーは ~/.local/bin の `soul` を探す
+uvx rdp-kit-server@latest install --mode headless    # セッションマネージャー。動いているデスクトップがなければ起動する
+uvx rdp-kit-server@latest desktop soul               # これ以降、ログインすると Soul になる
+```
+
+あとは RDP アプリか Web ページから、アカウントのパスワードでポート 3388 に接続します。設定を変えるまで、サーバーはそのコンピューターの中からの接続しか受け付けません：[安全に接続する方法](https://github.com/congzhangzh/freerdp-web#connect)。このポートは決してインターネットに公開しないでください。
+
+## できること
+
+### ウィンドウを半分や 4 分の 1 に
+
+![ウィンドウを端へ、別のウィンドウを隅へドラッグすると、枠が置かれる場所を示す。続いて矢印キーで同じことをする](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/tiling.webp)
+
+- ウィンドウを左右の端へドラッグすると半分、隅なら 4 分の 1、上端なら画面いっぱいになります。置かれる場所は枠で示されます。そこから引き離すと、元の大きさに戻ります。
+- `Super` + 矢印キーでも、一段ずつ動かせます。左半分、次に左上の 4 分の 1、という具合です。
+- `rules.py` の `GAP` はウィンドウのまわりのすき間です。0 にするとなくなります。
+
+### タイトルバー
+
+![ウィンドウを最小化してドックから戻し、レイアウトのメニュー、2 つのウィンドウを並べる、全画面、閉じる](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
+
+- 小さなタイルが 3 つ：閉じる、最小化、全画面。タイトルバーをデスクトップに任せるプログラムなら、X11 のものも含めて、すべて同じタイトルバーになります。（Chrome では：設定 → デザイン →「システムのタイトルバーを使用」。）
+- 3 つ目のタイルにポインターを置くと、小さな図のメニューが開きます：半分、4 分の 1、画面いっぱい、または直前の 2 つか 4 つのウィンドウを並べる。自分でタイトルバーを描くプログラムでは、メニューバーにあるそのプログラムのメニューに同じ図があります。
+
+### 複数のデスクトップ
+
+![上にデスクトップが並ぶ一覧：1 つ追加し、ウィンドウをそこへドラッグし、キーで切り替える](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/desktops.webp)
+
+- 一覧（`Super` キーだけを押すか、ドックの最初のボタン）には、すべてのウィンドウが小さな図で、上にはデスクトップが並びます。クリックでそこへ移動、+ で追加、X で閉じます。閉じたデスクトップのウィンドウは隣へ移ります。
+- ウィンドウを移すには、その図をデスクトップへドラッグするか、ウィンドウを画面の横の端で 1 秒ほど保持します。
+- 全画面は、それ自体が 1 つのデスクトップです。
+- デスクトップはモニターごとにあります。モニターを外したり、リモートデスクトップから離れたりすると、メインのモニターで待っています。モニターが戻れば、どのウィンドウも元の場所に戻ります。
+
+### ドックとメニューバー
+
+![ドックが小さく、大きくなり、左、右へ動き、また下に戻る](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
+
+- ドックには GNOME のお気に入りが並びます。GNOME がなければ、入っているアプリを種類ごとに 1 つずつ。点は動いているアプリの印です。ほかの動いているアプリは、線をはさんで右側に並びます。
+- アプリをクリックすると前面に出て、もう一度クリックすると次のウィンドウになります。中クリックで新しいウィンドウ、右クリックでそのウィンドウの一覧。
+- ドックは小、中、大の 3 種類で、左、下、右に置けます。どれも丸ボタンのメニューから 1 クリックです。
+- 上のメニューバーには、Soul のメニュー、使用中のアプリのメニュー、時計と新しいメッセージの数があります。
+- メッセージ（通知）は右上に出ます。時計をクリックすると、すべて開きます。
+- 右端の小さな赤いアイコンは、プログラムが記録中という印です。クリックすると、どれが何を取っているかがわかります：画面、マイク、音（コンピューターが再生する音）、カメラ。RDP サーバーも含まれます。`rules.py` の `UNSEEN` で除外できます。
+
+### テーマ
+
+![丸ボタンのメニューにあるテーマの一覧。選ぶたびにデスクトップ全体の見た目が変わる](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
+
+丸ボタンのメニューから：Soul 独自の見た目、DOS、Windows 3.1、95、2000、XP、そして Solaris（CDE）。
+
+### ほかにも
+
+- 右上の**丸ボタン**は Soul 自体のためのもので、仮想マシンのビューアーにあるものと同じです：最小化、最大化、全画面、終了、この中にもう 1 つの Soul。
+- **複数のモニター：** Soul のメニューの Monitors… で、メニューバーとドックを置くメインのモニターと、ほかのモニターの位置を選びます。
+- **ロック：** システムのパスワードで開きます。確認するのは PAM です。
+- 別のデスクトップの**ウィンドウの中**では、Soul は自分のタイトルバーを持ち、丸ボタンでそのウィンドウも操作できます。`SOUL_SIZE=1600x900 soul run` で最初の大きさを決めます。`Super` キーは先にそのデスクトップが受け取ります。丸ボタンの「Take all keys」で Soul に渡せます。
+
+### キー
+
+| キー | 動作 |
+|---|---|
+| `Super` だけ | 一覧：すべてのウィンドウとデスクトップ。`Delete` で枠の付いたウィンドウを閉じる |
+| `Super` + 矢印 | 半分、4 分の 1、画面いっぱい、最小化 |
+| `Ctrl+Super+Left`、`Right` | その側の次のデスクトップ。`Shift` を足すとウィンドウも一緒に移る |
+| `Super+F`、`M`、`H`、`Q` | 使用中のウィンドウ：全画面、最大化、最小化、閉じる |
+| `Super+Tab` | 次のウィンドウ |
+| `Super+Return` | ターミナル |
+| `Super+N` | メッセージ |
+| `Super+L` | ロック |
+| `Super+I` | インスペクター |
+| `Super+R` | Soul のコードを読み直す。ウィンドウは残る |
+| `Ctrl+Alt+0` | 丸ボタン。隠れているときも |
+
+どれも `rules.py` の中の行なので、自由に変えられます。
+
+## 動作を変える
+
+ルールは Python で書かれていて、保存すると読み直されます。ウィンドウは開いたままです。Soul のメニューの Preferences で、自分のファイル`~/.config/soul/rules.py` が開きます。Soul のルール（`soul rules` で表示）を土台にしていて、変えるところだけを書きます。
+
+![ターミナルで rules.py に 1 行足すと、Soul のメニューにすぐ新しい項目が出る](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
+
+Soul 自体を開発するときも、2 つ目の Soul は要りません。コードを保存して `Super+R` を押すか、丸ボタンのメニューで Reload を選びます。
+
+| 変えたもの | 反映のしかた | ウィンドウ |
+|---|---|---|
+| `rules.py` | 保存する | 残る |
+| ドック、バー、丸ボタン、メッセージ、インスペクター | 保存する | 残る |
+| `compositor.py`：ウィンドウ、キー、一覧の動作 | `Super+R` | 残る |
+| `core.c`：描画と Wayland | ログインし直す | 閉じる |
+
+読み込めないコードは何も変えず、間違いの場所をメッセージが知らせます。読み込めても動作が間違っているコードはすぐに効いてしまうので、大きな変更はまず「Soul の中の Soul」で試してください。エージェントは `soul ask '{"do": "reload"}'` で同じことができます。
+
+## ログイン画面から、実際の画面で
+
+```bash
+soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
+```
+
+あとはログイン画面で Soul を選びます（GDM では、名前を選んだあとの歯車）。Ctrl+Alt+F1 から F12 はいつもどおり端末を切り替え、その間もウィンドウは待っています。グラフィックカードが 2 枚あるときは、`soul gpu` で一覧を表示し、`soul gpu nvidia` で描画するほうを選びます。次のログインから有効です。すでに別のデスクトップにログインしていると、GDM は先にそれを終えるよう求めます。
+
+## 中を見る
+
+`Super+I` は、Soul が今していることを普通の言葉で示し、ポインターの下のウィンドウを線で囲みます。丸ボタンのメニューの「A Soul inside this one」は 2 つ目のデスクトップをウィンドウで開くので、自分のデスクトップを危険にさらさずに試せます。
+
+![ウィンドウが動く間、インスペクターが数える。続いて最初の Soul の中に 2 つ目が開く](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
+
+## エージェントとテストのために
+
+```
+soul headless &
+soul ask '{"do": "windows"}'
+soul ask '{"do": "tile", "id": 3, "place": "top left"}'     # ほかに left、maximized、normal など
+soul ask '{"do": "desktops"}'  # "desktop": {"x": 2} でそこへ、{"id": 5, "x": 2} でウィンドウも、{"place": "new"} で新規
+soul ask '{"do": "state"}'     # "watched"：誰が何を記録しているか
+soul ask '{"do": "stats"}'     # インスペクターの数字。"under"：ポインターの下にあるもの
+soul shot now.png
+soul key 'hello'
+soul nest                     # 最初の Soul のウィンドウの中に 2 つ目を開く。デバッグ用
+soul in nest shot inner.png   # どのコマンドも、中のほうに送れる
+```
+
+制御ソケットは自分のユーザーにだけ開いています。**そこに届くエージェントは、確認なしに操作できます。** 信頼するプログラムにだけ渡してください。サンドボックスのアプリ（Flatpak）からは、このソケットは見えません。
+
+## まだないもの
+
+- サンドボックスのアプリを囲う柵：ここのほかの Wayland プログラムと同じく、画面の撮影、クリップボードの読み取り、文字入力がまだできてしまいます。
+- 入力メソッド（中国語、日本語）。
+- Soul 自身の音。
+- ウィンドウの中や RDP 越しでの GPU 描画。実際の画面ではすでに使えます。
+- Linux x86_64 以外のシステム。
+
+## ビルドする
+
+wlroots 0.20 のヘッダーがあれば（`build.sh`）、リポジトリはそのまま `./soul run`（または `uv run soul run`）で動きます。パッケージは：
+
+```
+podman run --rm -v .:/soul:ro -v ./dist/core:/out quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
+SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
+```
+
+## 感謝
+
+Soul は多くの人の仕事の上に立っています。
+
+- **[FreeRDP](https://www.freerdp.com/) コミュニティ**は、アイデアを試す機会をくれて、このプロジェクトの誕生を後押ししてくれました。コミュニティ全体を丁寧に支えているメンテナーの皆さんに、特に感謝します。丁寧なレビューと助言から、とりわけ定数時間の計算量 O(1) について、本当に多くを学びました。
+- **Python、Wayland、X** が、すべてを動かしています。
+- **[Window Maker](https://www.windowmaker.org/)**：ドックの四角いタイルは、ここから来ています。今も守り続けている皆さんに感謝します。
+- **Red Hat、Solaris、SUSE、FreeBSD、Fedora、Arch Linux、Debian、Mac OS X：** 長年のあいだに、この順番で全部試しました。どのコミュニティとマニュアルからも、本当に多くを学びました。いちばんよく読むのは Arch のドキュメントです。
+- **KDE と GNOME：** 両者は議論し、私は耳を傾け、どちらも大好きです。GNOME のほうが少しだけ。
+- **DOS と、QBasic、Turbo C、Turbo Pascal：** `DEBUG.EXE` でアセンブリを書いていた、私のハッカー時代。
+- **Windows 3.2、95、98、2000、Me、XP、7、8、10、11** も、この道の一部でした。私のお気に入りは Windows 2000 です。
+
+## ライセンス
+
+Apache-2.0。パッケージには wlroots、wayland、libxkbcommon、pixman、libdrm、libffi も入っています。それぞれのライセンス（MIT 系）は`soul_desktop/licenses` にあります。

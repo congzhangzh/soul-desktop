@@ -1,0 +1,258 @@
+# Soul
+
+[English](https://github.com/congzhangzh/soul-desktop/blob/main/README.md) · [日本語](https://github.com/congzhangzh/soul-desktop/blob/main/README.ja.md) · Français · [简体中文](https://github.com/congzhangzh/soul-desktop/blob/main/README.zh-Hans.md)
+
+**Un bureau Linux assez petit pour être lu, et que l'on modifie pendant qu'il tourne.**
+
+![Soul en action : des applications démarrent depuis le dock, la barre de menus agrandit une fenêtre, des fenêtres se déplacent, et la vue d'ensemble les montre toutes](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+
+*Ce n'est pas une maquette : chaque film de cette page est enregistré depuis le vrai Soul par un script, en CI ou dans un conteneur de test.*
+
+```
+uvx soul-desktop run        # s'ouvre dans une fenêtre de votre bureau Wayland ; fermez la fenêtre pour quitter
+```
+
+Il a un dock, une seule barre de menus, une même barre de titre pour la plupart des programmes, des fenêtres en mosaïque et
+plusieurs bureaux. Un seul fichier Python dit comment les fenêtres se comportent : enregistrez-le, et le bureau suit aussitôt,
+vos fenêtres toujours ouvertes. wlroots s'occupe du dessin et des protocoles en C ; Python, avec asyncio pour seule boucle
+principale, décide de tout le reste.
+
+**Alpha.** Il est fait pour une personne qui l'utilise chaque jour et pour les agents qui travaillent à ses côtés, un petit pas à la fois.
+
+## Pourquoi il peut vous plaire
+
+- **Vos mains le connaissent déjà.** Un dock, une barre de menus, des fenêtres qui se calent sur les bords, `Super` + flèches :
+  peu de choses à apprendre, d'où que vous veniez.
+- **Il est petit.** Environ 3700 lignes de Python et un seul fichier C.
+- **Il tourne là où vous êtes :** dans une fenêtre, sur un vrai écran depuis la page de connexion, ou [loin de là, dans un navigateur](#votre-bureau-partout-avec-freerdp).
+- **Les programmes s'en servent aussi.** Une ligne suffit pour demander les fenêtres, un clic, une touche ou une image : les tests et
+  les agents travaillent sur le même bureau que vous.
+- **Il laisse votre système tranquille.** wlroots 0.20 est dans le paquet, et Soul lui-même n'a jamais besoin de root.
+
+## L'essayer
+
+```
+uvx soul-desktop doctor     # nomme les paquets système qui manquent
+uvx soul-desktop run
+```
+
+`uvx` vient avec [uv](https://docs.astral.sh/uv/). Pour garder Soul : `uv tool install soul-desktop` ; la commande est ensuite `soul`.
+
+**Il lui faut** Linux x86_64 avec glibc 2.34 ou plus récent et, depuis votre distribution, GTK 4 avec ses liaisons Python
+(GLib 2.80 ou plus récent) et quelques petits outils :
+
+```
+# Debian 13
+sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
+    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
+```
+
+Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
+
+## Votre bureau partout avec FreeRDP
+
+Soul a une famille : notre [kit FreeRDP](https://github.com/congzhangzh/rdp-release-kit), un même FreeRDP du serveur au navigateur.
+Son **gestionnaire de sessions** démarre Soul quand vous vous connectez et le laisse tourner quand vous partez ; son **serveur shadow**
+vérifie votre mot de passe et affiche le bureau. Vous commencez donc sur un ordinateur et continuez sur un autre, et chaque
+fenêtre est là où vous l'avez laissée.
+
+<table>
+<tr>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="Une connexion démarre Soul, la page est fermée, et la connexion suivante, depuis un écran plus petit, retrouve les deux mêmes fenêtres"></a><br>
+<b>Le gestionnaire de sessions : votre bureau vous attend</b></td>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul dans un navigateur : ouvrir des programmes, écrire, déplacer des fenêtres, regarder une vidéo"></a><br>
+<b>Soul dans un navigateur, rien à installer là où vous êtes</b></td>
+</tr>
+</table>
+
+Cliquez sur une image pour voir le film entier. La même famille montre aussi des ordinateurs Windows et Mac :
+[tous les films et la page web](https://congzhangzh.github.io/freerdp-web/).
+
+Sur l'ordinateur Linux à atteindre, avec les paquets de [L'essayer](#lessayer) :
+
+```
+sudo apt install pipewire wireplumber libxtst6       # absents d'une Debian sans bureau ; le serveur en a besoin
+uv tool install soul-desktop                         # le serveur cherche `soul` dans ~/.local/bin
+uvx rdp-kit-server@latest install --mode headless    # le gestionnaire de sessions, qui démarre un bureau si aucun ne tourne
+uvx rdp-kit-server@latest desktop soul               # désormais, une connexion ouvre Soul
+```
+
+Connectez-vous ensuite au port 3388 avec le mot de passe de votre compte, depuis une application RDP ou la page web. Le serveur
+n'écoute que sur cet ordinateur tant que vous n'en décidez pas autrement :
+[comment l'atteindre en sécurité](https://github.com/congzhangzh/freerdp-web#connect). N'ouvrez jamais ce port sur Internet.
+
+## Ce qu'il fait
+
+### Des fenêtres en moitiés et en quarts
+
+![Une fenêtre est glissée vers le bord et une autre dans un coin, un cadre montre où elle va se poser ; puis les flèches font la même chose](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/tiling.webp)
+
+- Glissez une fenêtre vers le bord gauche ou droit pour une moitié, dans un coin pour un quart, en haut pour tout l'écran. Un cadre
+  montre où elle va se poser. Éloignez-la, et elle reprend sa taille d'avant.
+- Ou appuyez sur `Super` + flèches, pas à pas : moitié gauche, puis quart en haut à gauche, et ainsi de suite.
+- `GAP`, dans `rules.py`, est l'espace autour des fenêtres ; 0 le supprime.
+
+### La barre de titre
+
+![Une fenêtre est réduite puis revient depuis le dock, le menu des dispositions, deux fenêtres côte à côte, le plein écran, et la fermeture](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
+
+- Trois petites tuiles : fermer, réduire, plein écran. C'est la même barre de titre pour tous les programmes qui la laissent au bureau,
+  y compris ceux de X11. (Dans Chrome : Paramètres, Apparence, « Utiliser la barre de titre du système ».)
+- Laissez le pointeur sur la troisième, et un menu de petites images s'ouvre : moitiés, quarts, tout l'écran, ou les deux ou quatre
+  dernières fenêtres côte à côte. Pour un programme qui dessine sa propre barre, elles sont dans son menu, dans la barre de menus.
+
+### Plusieurs bureaux
+
+![La vue d'ensemble avec les bureaux en haut : on en ajoute un, on y glisse une fenêtre, et les touches passent de l'un à l'autre](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/desktops.webp)
+
+- La vue d'ensemble (la touche `Super` seule, ou le premier bouton du dock) montre toutes les fenêtres en petit, avec les bureaux en
+  haut. Cliquez sur l'un d'eux pour y aller, sur + pour en ajouter un, sur X pour en fermer un ; ses fenêtres passent au bureau voisin.
+- Pour déplacer une fenêtre, glissez son image sur un bureau, ou tenez la fenêtre au bord latéral de l'écran pendant une seconde.
+- Le plein écran est un bureau à lui seul.
+- Chaque écran a ses propres bureaux. Quand vous le débranchez, ou quittez un bureau à distance, ils attendent sur l'écran principal.
+  Quand il revient, chaque fenêtre retrouve sa place.
+
+### Le dock et la barre de menus
+
+![Le dock rapetisse, grandit, passe à gauche, à droite, puis revient en bas](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
+
+- Le dock reprend vos favoris de GNOME ou, sans GNOME, une application de chaque sorte installée. Un point marque une application qui
+  tourne ; les autres applications ouvertes se trouvent à droite, après un trait.
+- Cliquez sur une application pour la mettre devant, et encore pour sa fenêtre suivante. Le clic du milieu ouvre une nouvelle fenêtre,
+  le clic droit les liste toutes.
+- Le dock est petit, moyen ou grand, à gauche, en bas ou à droite : un clic pour chaque choix dans le menu du cercle.
+- La barre de menus, en haut, contient le menu de Soul, celui de l'application active, et l'horloge avec le nombre de nouveaux messages.
+- Les messages (notifications) apparaissent en haut à droite ; un clic sur l'horloge les ouvre tous.
+- Une petite icône rouge tout à droite signale qu'un programme enregistre. Cliquez dessus pour voir lesquels, et ce qu'ils prennent :
+  l'écran, le microphone, le son (ce que joue l'ordinateur) ou la caméra. Un serveur RDP compte aussi ; `UNSEEN`, dans `rules.py`,
+  en exclut un.
+
+### Les thèmes
+
+![La liste des thèmes dans le menu du cercle ; tout le bureau change d'aspect avec chacun](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
+
+Dans le menu du cercle : l'aspect propre à Soul, DOS, Windows 3.1, 95, 2000 et XP, et Solaris (CDE).
+
+### Et encore
+
+- **Le cercle**, en haut à droite, concerne Soul lui-même, comme dans la visionneuse d'une machine virtuelle : réduire, agrandir, plein
+  écran, quitter, un Soul dans celui-ci.
+- **Plusieurs écrans :** Monitors… dans le menu de Soul choisit l'écran principal, avec la barre de menus et le dock, et la place des autres.
+- **Un verrou :** votre mot de passe système l'ouvre, vérifié par PAM.
+- **Dans une fenêtre** d'un autre bureau, Soul a sa propre barre de titre, et le cercle commande aussi cette fenêtre.
+  `SOUL_SIZE=1600x900 soul run` fixe sa taille de départ. Cet autre bureau reçoit la touche `Super` en premier : « Take all keys »,
+  dans le cercle, la donne à Soul.
+
+### Les touches
+
+| Touches | Ce qu'elles font |
+|---|---|
+| `Super` seule | la vue d'ensemble : toutes les fenêtres, tous les bureaux ; `Delete` ferme la fenêtre encadrée |
+| `Super` + flèches | moitiés, quarts, tout l'écran, réduire |
+| `Ctrl+Super+Left`, `Right` | le bureau suivant de ce côté ; avec `Shift`, la fenêtre suit |
+| `Super+F`, `M`, `H`, `Q` | la fenêtre active : plein écran, agrandir, réduire, fermer |
+| `Super+Tab` | la fenêtre suivante |
+| `Super+Return` | un terminal |
+| `Super+N` | les messages |
+| `Super+L` | verrouiller |
+| `Super+I` | l'inspecteur |
+| `Super+R` | recharger le code de Soul, vos fenêtres restent |
+| `Ctrl+Alt+0` | le cercle, même quand il est caché |
+
+Ce sont des lignes de `rules.py` : vous pouvez les changer.
+
+## Changer son comportement
+
+Les règles sont en Python et se rechargent quand vous les enregistrez ; vos fenêtres restent ouvertes. Preferences, dans le menu de Soul,
+ouvre votre propre fichier, `~/.config/soul/rules.py`. Il part des règles de Soul (`soul rules` les affiche) et ne contient que ce que
+vous changez.
+
+![Une ligne est ajoutée à rules.py dans un terminal, et le menu de Soul a aussitôt une nouvelle entrée](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
+
+Pour travailler sur Soul lui-même, pas besoin d'un second Soul : enregistrez le code et appuyez sur `Super+R`, ou choisissez Reload dans
+le menu du cercle.
+
+| Vous avez changé | Ce qui l'applique | Vos fenêtres |
+|---|---|---|
+| `rules.py` | l'enregistrer | restent |
+| le dock, les barres, le cercle, les messages, l'inspecteur | l'enregistrer | restent |
+| `compositor.py` : ce que font les fenêtres, les touches et la vue d'ensemble | `Super+R` | restent |
+| `core.c` : le dessin et Wayland | une nouvelle connexion | se ferment |
+
+Un code qui ne se charge pas ne change rien, et un message dit où est l'erreur. Un code qui se charge mais fait autre chose que prévu agit
+aussitôt : essayez donc d'abord un grand changement dans un Soul à l'intérieur de celui-ci. Un agent fait la même chose avec
+`soul ask '{"do": "reload"}'`.
+
+## Sur un vrai écran, depuis l'écran de connexion
+
+```bash
+soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
+```
+
+Choisissez ensuite Soul sur l'écran de connexion (dans GDM : la roue dentée, après avoir choisi votre nom). Ctrl+Alt+F1 à F12 changent de
+terminal comme d'habitude, et vos fenêtres attendent pendant l'absence de Soul. Avec deux cartes graphiques, `soul gpu` les liste, et
+`soul gpu nvidia` choisit celle qui dessine, dès la prochaine connexion. Si vous êtes déjà connecté à un autre bureau, GDM demande
+d'abord de fermer celui-là.
+
+## Regarder à l'intérieur
+
+`Super+I` montre ce que fait Soul, en mots simples, et trace une ligne autour de la fenêtre sous le pointeur. « A Soul inside this one »,
+dans le menu du cercle, ouvre un second bureau dans une fenêtre, pour essayer des choses sans risque pour le vôtre.
+
+![L'inspecteur compte pendant qu'une fenêtre bouge ; puis un second Soul s'ouvre dans le premier](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
+
+## Pour les agents et les tests
+
+```
+soul headless &
+soul ask '{"do": "windows"}'
+soul ask '{"do": "tile", "id": 3, "place": "top left"}'     # ou left, maximized, normal, ...
+soul ask '{"do": "desktops"}'  # et "desktop": {"x": 2} y va, {"id": 5, "x": 2} y amène une fenêtre, {"place": "new"}
+soul ask '{"do": "state"}'     # "watched" : qui enregistre, et quoi
+soul ask '{"do": "stats"}'     # les chiffres de l'inspecteur ; "under" : ce qui est sous le pointeur
+soul shot now.png
+soul key 'hello'
+soul nest                     # un second Soul dans une fenêtre du premier, pour le débogage
+soul in nest shot inner.png   # n'importe quelle commande, pour celui-là
+```
+
+Le socket de contrôle n'est ouvert qu'à votre propre utilisateur. **Un agent qui peut l'atteindre peut agir sans vous demander :** ne le
+donnez qu'à des programmes de confiance. Une application en bac à sable (Flatpak) ne voit pas ce socket.
+
+## Pas encore là
+
+- Une clôture pour les applications en bac à sable : comme tout programme Wayland ici, elles peuvent encore prendre des images de l'écran,
+  lire le presse-papiers et taper du texte.
+- Une méthode de saisie (chinois, japonais).
+- Ses propres sons.
+- Le dessin par le GPU dans une fenêtre ou par RDP ; sur un vrai écran, c'est déjà le cas.
+- D'autres systèmes que Linux x86_64.
+
+## Le construire
+
+Le dépôt tourne tel quel avec `./soul run` (ou `uv run soul run`) dès que les en-têtes de wlroots 0.20 sont là (`build.sh`). Le paquet :
+
+```
+podman run --rm -v .:/soul:ro -v ./dist/core:/out quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
+SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
+```
+
+## Merci
+
+Soul repose sur le travail de beaucoup de gens.
+
+- **La communauté [FreeRDP](https://www.freerdp.com/)** m'a donné la chance d'essayer des idées et a aidé ce projet à naître. Un merci
+  particulier aux mainteneurs, qui prennent soin de toute la communauté. Leurs relectures attentives et leurs conseils m'ont tant appris,
+  surtout sur la complexité constante, O(1).
+- **Python, Wayland et X** font marcher l'ensemble.
+- **[Window Maker](https://www.windowmaker.org/)** : c'est de là que viennent les tuiles carrées du dock. Merci à celles et ceux qui le font vivre.
+- **Red Hat, Solaris, SUSE, FreeBSD, Fedora, Arch Linux, Debian et Mac OS X :** je les ai tous essayés au fil des années, dans cet
+  ordre, et leurs communautés et leurs manuels m'ont tant appris. C'est la documentation d'Arch que je lis la plupart du temps.
+- **KDE et GNOME :** ils débattent, j'écoute, et j'aime les deux, GNOME un peu plus.
+- **DOS, avec QBasic, Turbo C et Turbo Pascal :** mes années de hacker, quand j'écrivais de l'assembleur dans `DEBUG.EXE`.
+- **Windows 3.2, 95, 98, 2000, Me, XP, 7, 8, 10 et 11** ont aussi fait partie du chemin. Mon préféré est Windows 2000.
+
+## Licence
+
+Apache-2.0. Le paquet contient aussi wlroots, wayland, libxkbcommon, pixman, libdrm et libffi, sous leurs propres licences (de type
+MIT), dans `soul_desktop/licenses`.

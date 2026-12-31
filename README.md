@@ -1,5 +1,7 @@
 # Soul
 
+English · [日本語](https://github.com/congzhangzh/soul-desktop/blob/main/README.ja.md) · [Français](https://github.com/congzhangzh/soul-desktop/blob/main/README.fr.md) · [简体中文](https://github.com/congzhangzh/soul-desktop/blob/main/README.zh-Hans.md)
+
 **A Linux desktop small enough to read, that you change while it runs.**
 
 ![Soul in use: apps start from the dock, the menu bar maximizes a window, windows move, and the overview shows them all](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
@@ -10,9 +12,9 @@
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
 ```
 
-It has a dock, one menu bar, one title bar for most programs, tiling and several desktops. And one Python file
-says how windows behave: save it, and the desktop follows at once, with your windows still open. wlroots does the drawing
-and the protocols in C; Python, with asyncio as its only main loop, decides everything else.
+It has a dock, one menu bar, one title bar for most programs, tiling and several desktops. One Python file says how windows
+behave: save it, and the desktop follows at once, with your windows still open. wlroots does the drawing and the protocols
+in C; Python, with asyncio as its only main loop, decides everything else.
 
 **Alpha.** It is made for one daily user and for agents that work beside them, one small step at a time.
 
@@ -77,48 +79,49 @@ Then connect to port 3388 with your account's password, with an RDP app or from 
 that computer until you say otherwise: [how to reach it safely](https://github.com/congzhangzh/freerdp-web#connect). Never
 open the port to the internet.
 
-## What is there
+## What it does
 
 ### Windows in halves and quarters
 
 ![A window is dragged to the edge and another into a corner, a frame shows where it will land; then the arrow keys do the same](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/tiling.webp)
 
-- Drag a window to the left or right edge for a half, into a corner for a quarter, to the top for all of the screen. A frame
-  shows where it will land. Dragged away, it has its old size again.
-- Or `Super` + arrows, from step to step: left half, upper left quarter, ...
-- `GAP` in `rules.py` is the space around them; 0 turns it off.
+- Drag a window to the left or right edge for a half, into a corner for a quarter, to the top for the whole screen. A frame
+  shows where it will land. Drag it away, and it has its old size again.
+- Or press `Super` + arrows, step by step: left half, then upper left quarter, and so on.
+- `GAP` in `rules.py` is the space around the windows; 0 turns it off.
 
 ### The title bar
 
 ![A window is minimized and comes back from the dock, the menu of layouts, two windows side by side, full screen, and close](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
 
-- Three small tiles close, minimize and make full screen: one title bar for all programs that leave it to the desktop,
+- Three small tiles: close, minimize, full screen. It is one title bar for all programs that leave it to the desktop,
   X11 ones too. (In Chrome: Settings, Appearance, "Use system title bar".)
-- Rest the pointer on the third one, and a menu of small pictures opens: halves, quarters, all of the screen, or the last
-  two or four windows side by side. For a program that draws its own title bar, the same pictures are in its menu in the bar.
+- Rest the pointer on the third one, and a menu of small pictures opens: halves, quarters, the whole screen, or the last
+  two or four windows side by side. For a program that draws its own title bar, they are in its menu in the menu bar.
 
 ### Several desktops
 
 ![The overview with the desktops at the top: one is added, a window is dragged onto it, and the keys change between them](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/desktops.webp)
 
-- The overview (the `Super` key alone, or the first button of the dock) shows all windows as small pictures, and the desktops
-  at the top: a click goes there, + adds one, the X closes one and its windows go to the next.
-- Drag a window's picture onto a desktop, or hold a dragged window at the side of the screen for a second.
+- The overview (the `Super` key alone, or the first button of the dock) shows all windows as small pictures, with the
+  desktops at the top. Click one to go there, + to add one, X to close one; its windows move to the next.
+- To move a window, drag its picture onto a desktop, or hold the window at the side of the screen for a second.
 - Full screen is a desktop of its own.
-- Each monitor has its own desktops. When a monitor goes, or the viewer of a remote desktop, they wait on the main one, and
-  go back when it returns, each window to its place.
+- Each monitor has its own desktops. When you unplug it, or leave a remote desktop, they wait on the main monitor. When it
+  is back, so is each window, in its place.
 
 ### The dock and the bar
 
 ![The dock gets smaller, larger, and moves to the left, the right and back to the bottom](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
 
-- The dock has your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app that runs; the
-  windows of other apps stand on the right, after a line. Click: to the front, again: its next window. Middle click: a new
-  window. Right click: all its windows.
-- It is small, medium or large, and at the left, the bottom or the right: one click each in the circle's menu.
+- The dock has your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app that runs; other
+  running apps stand on the right, after a line.
+- Click an app to bring it to the front, and again for its next window. Middle click opens a new window, right click lists
+  them all.
+- The dock is small, medium or large, at the left, the bottom or the right: one click each in the circle's menu.
 - The menu bar at the top has Soul's menu, the active app's, and the clock with the number of new messages.
-- Messages (notifications) show by themselves at the upper right; a click on the clock opens them all on the right side.
-- A small red icon at the far right while a program records. A click lists them, and what each one takes: screen,
+- Messages (notifications) appear at the upper right; a click on the clock opens them all.
+- A small red icon at the far right means that a program records. Click it to see which ones, and what they take: screen,
   microphone, sound (what the computer plays) or camera. An RDP server counts too; `UNSEEN` in `rules.py` leaves one out.
 
 ### Themes
@@ -127,11 +130,11 @@ open the port to the internet.
 
 In the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
 
-### And
+### And more
 
 - **The circle** in the upper right corner is for Soul itself, as in a virtual machine's viewer: minimize, maximize, full
   screen, quit, a Soul inside this one.
-- **Several monitors:** Monitors… in Soul's menu chooses the main one, with the bar and the dock, and the side of the others.
+- **Several monitors:** Monitors… in Soul's menu chooses the main one, with the bar and the dock, and where the others stand.
 - **A lock:** your system password opens it, checked by PAM.
 - **In a window** on another desktop, Soul has a title bar of its own, and the circle controls that window too.
   `SOUL_SIZE=1600x900 soul run` sets its first size. That desktop takes the `Super` key first: the circle's "Take all keys"
@@ -142,8 +145,8 @@ In the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and So
 | Keys | What they do |
 |---|---|
 | `Super` alone | the overview: all windows, all desktops; `Delete` closes the window with the frame |
-| `Super` + arrows | halves, quarters, all of the screen, minimize |
-| `Ctrl+Super+Left`, `Right` | the desktop beside; with `Shift` the window goes along |
+| `Super` + arrows | halves, quarters, the whole screen, minimize |
+| `Ctrl+Super+Left`, `Right` | the next desktop on that side; with `Shift`, the window comes along |
 | `Super+F`, `M`, `H`, `Q` | the active window: full screen, maximize, minimize, close |
 | `Super+Tab` | the next window |
 | `Super+Return` | a terminal |
@@ -153,7 +156,7 @@ In the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and So
 | `Super+R` | reload Soul's code, your windows stay |
 | `Ctrl+Alt+0` | the circle, also while it is hidden |
 
-They are lines in `rules.py`, so yours can be others.
+They are lines in `rules.py`, so you can change them.
 
 ## Change how it behaves
 
@@ -172,7 +175,7 @@ To work on Soul itself, no second Soul is needed: save the code and press `Super
 | `core.c`: drawing and Wayland | a new login | close |
 
 Code that does not load changes nothing, and a message says where the mistake is. Code that loads but does the wrong thing
-is yours at once: for a large change, a Soul inside this one is still the safe place. An agent does the same with
+takes effect at once, so try a large change in a Soul inside this one first. An agent does the same with
 `soul ask '{"do": "reload"}'`.
 
 ## On a real screen, from the login screen
@@ -213,13 +216,16 @@ programs you trust. A sandboxed app (Flatpak) does not see that socket.
 
 ## Not there yet
 
-A fence for sandboxed apps: like any Wayland program here, they can still take pictures of the screen, read the clipboard
-and type. An input method (Chinese, Japanese), sound of its own, drawing on the GPU in a window or over RDP (on a real screen it
-does), other systems than Linux x86_64.
+- A fence for sandboxed apps: like any Wayland program here, they can still take pictures of the screen, read the clipboard
+  and type.
+- An input method (Chinese, Japanese).
+- Sound of its own.
+- Drawing on the GPU in a window or over RDP; on a real screen it already does.
+- Systems other than Linux x86_64.
 
 ## Build it
 
-The repo runs as it is with `./soul run` (or `uv run soul run`) once wlroots 0.20's headers are there (`build.sh`). The package:
+The repository runs as it is with `./soul run` (or `uv run soul run`) once wlroots 0.20's headers are there (`build.sh`). The package:
 
 ```
 podman run --rm -v .:/soul:ro -v ./dist/core:/out quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
@@ -235,9 +241,8 @@ Soul stands on the work of many people.
   me so much, above all about constant complexity, O(1).
 - **Python, Wayland and X** make it all work.
 - **[Window Maker](https://www.windowmaker.org/)** is where the dock's square tiles come from. Thank you to the people who keep it alive.
-- **Red Hat, Solaris, SUSE, FreeBSD, Fedora, Debian and Mac OS X:** I have tried them all over the years, in this order,
-  and their communities and manuals taught me so much.
-- **Arch Linux:** its documentation is what I read most of the time.
+- **Red Hat, Solaris, SUSE, FreeBSD, Fedora, Arch Linux, Debian and Mac OS X:** I have tried them all over the years, in
+  this order, and their communities and manuals taught me so much. Arch's documentation is what I read most of the time.
 - **KDE and GNOME:** they argue, I listen, and I love them both, GNOME a little more.
 - **DOS, with QBasic, Turbo C and Turbo Pascal:** my hacker days, when I wrote assembly in `DEBUG.EXE`.
 - **Windows 3.2, 95, 98, 2000, Me, XP, 7, 8, 10 and 11** were part of the way too. My own favourite is Windows 2000.
