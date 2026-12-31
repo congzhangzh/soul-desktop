@@ -1,5 +1,23 @@
 # Release notes
 
+## 20261231.1
+
+The core changed: log out and in once.
+
+- The sign that something records is now on every monitor, above everything: full screen windows, menus, the overview and the
+  lock too. Red: a program has the screen, the microphone, the sound or a camera. Grey: only the server of your remote desktop
+  does. A click on it in the menu bar lists the programs. No setting hides it: `UNSEEN` in `rules.py` is gone.
+- Known: grey also covers a second viewer of the same RDP server, and an RDP server from before the logout message is shown in
+  red. A program that starts anew for each single picture is not seen. While
+  no remote desktop is connected, a program that poses as its server gets grey instead of red.
+- Two more themes: NeXTSTEP and macOS. As with the others, Soul draws them itself, and nothing is copied.
+- The title bar's buttons are round, in every theme.
+- In a menu only one row is lit, never two.
+- Without GNOME, the dock's terminal is the one that Soul itself opens. On Arch Linux it was one that can't start alone.
+- Tried on Linux x86_64: Debian 13 and testing, Fedora 44, 45 and Rawhide, openSUSE Tumbleweed and Arch Linux run all of
+  Soul. On Debian 12, openSUSE Leap 16 and Red Hat 10 (its rebuilds) it starts, but without the dock and the bar: their
+  packages lack the GTK 4 layer shell. On Red Hat 9 it does not start: its Python is too old.
+
 ## 20261230.1
 
 The core changed: log out and in once.
