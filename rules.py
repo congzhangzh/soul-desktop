@@ -25,6 +25,7 @@ KEYS = {
     (CTRL | SHIFT | SUPER, "Left"): lambda soul: soul.beside(-1, along=True),       # and the active window goes along
     (CTRL | SHIFT | SUPER, "Right"): lambda soul: soul.beside(1, along=True),
     (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
+    (SUPER, "space"): lambda soul: soul.language(),     # letters, Chinese, Japanese, Korean, with IBus
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }
 
@@ -42,6 +43,8 @@ ARROWS = {          # Super + an arrow: what the active window is, and what it b
     "bottom": ("bottom left", "bottom right", "maximized", "minimized"),
 }
 
+IBUS = True         # Chinese, Japanese, Korean, where IBus has them; False: Soul never starts it (from the next login)
+
 # Your own lines in Soul's menu at the top left: ("Words", what to do).
 MENU = []
 
@@ -52,6 +55,7 @@ from soul_rules import *  # all of Soul's own rules; below, only what you want d
 # TERMINAL = "ghostty"
 # KEYS[SUPER, "t"] = lambda soul: soul.launch(TERMINAL)
 # KEYS[SUPER, "b"] = lambda soul: soul.launch("google-chrome")
+# IBUS = False
 # MENU.append(("Update the system", lambda soul: soul.launch(TERMINAL + " -- sudo apt upgrade")))
 '''
 

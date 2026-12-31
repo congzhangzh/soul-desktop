@@ -141,13 +141,16 @@ static struct {
 	struct wl_listener new_capture;
 	struct wl_listener outputs_apply, outputs_test;
 	struct wl_listener motion, motion_abs, button, axis, frame, set_cursor, set_selection, set_primary;
-	/* what writes Japanese: an engine (fcitx5, say) between the keyboard and a program's text field */
+	/* what writes Chinese, Japanese, Korean: an engine (IBus) between the keyboard and a program's text field */
 	struct wlr_input_method_v2 *engine;
 	struct wl_list texts;            /* struct text: the programs that can take its words */
 	struct wl_list lists;            /* struct list: the words to choose from */
 	struct wlr_scene_tree *over;     /* where they are shown: like the picture of a drag in none of the trees, so no click finds them */
 	struct text *writing;            /* the field that has the keyboard, while the engine is on for it */
 	uint8_t engines[96];             /* a bit for each key that went down for the engine: it hears of its end too */
+	int writes;                      /* a language is chosen; with letters the engine rests, and no key goes there */
+	int silent;                      /* keys in a row that it did nothing with, */
+	uint32_t silent_since;           /* the first of them */
 	int unread;                      /* how often in a row the engine had not read what it got */
 	struct wl_event_source *engine_clock;
 	struct wl_listener new_text, new_engine, engine_commit, engine_grab, engine_free, engine_gone, engine_list, focus_change;
@@ -1142,7 +1145,7 @@ static void on_set_primary(struct wl_listener *li, void *data) {
 	wlr_seat_set_primary_selection(S.seat, e->source, e->serial);
 }
 
-/* ---- the engine that writes Japanese ----
+/* ---- the engine that writes Chinese, Japanese, Korean ----
  * A program says that a text field of its own wants words (text-input-v3), the engine gets the keys and gives words back
  * (input-method-v2); both only talk to us. Soul's own fields, the lock's too, are layers, and never go to the engine. */
 enum { HANGS = 10 };
@@ -1164,10 +1167,10 @@ static void stop_writing(void) {
 	wlr_input_method_v2_send_deactivate(S.engine);
 	wlr_input_method_v2_send_done(S.engine);
 }
-/* The keyboard went to another surface, or an engine came or went. Without an engine no program hears of any of this. */
+/* The keyboard went to another surface, or a language was chosen or left. With letters no program hears of any of this. */
 static void words_go_to(struct wlr_surface *to) {
 	struct text *t;
-	if (to && (!S.engine || wlr_layer_surface_v1_try_from_wlr_surface(wlr_surface_get_root_surface(to)))) to = NULL;
+	if (to && (!S.writes || wlr_layer_surface_v1_try_from_wlr_surface(wlr_surface_get_root_surface(to)))) to = NULL;
 	if (S.writing && S.writing->in->focused_surface != to) stop_writing();
 	wl_list_for_each(t, &S.texts, link) {
 		if (t->in->focused_surface == to) continue;
@@ -1180,9 +1183,20 @@ static void focus_changed(struct wl_listener *li, void *data) {
 	struct wlr_seat_keyboard_focus_change_event *e = data;
 	words_go_to(e->new_surface);
 }
+/* A password goes to its field letter by letter, and no engine sees or keeps it: IBus itself would write Chinese there. */
+static bool secret(const struct wlr_text_input_v3 *in) {
+	enum { PASSWORD = 8, PIN = 9, HIDDEN = 0x40, SENSITIVE = 0x80 };        /* text-input-v3's numbers */
+	uint32_t is = in->current.content_type.purpose, hint = in->current.content_type.hint;
+	return in->active_features & WLR_TEXT_INPUT_V3_FEATURE_CONTENT_TYPE &&
+		(is == PASSWORD || is == PIN || hint & (HIDDEN | SENSITIVE));
+}
 static void text_enable(struct wl_listener *li, void *data) {
 	struct text *t = wl_container_of(li, t, enable);
-	if (!S.engine) return;
+	if (!S.writes) return;
+	if (secret(t->in)) {
+		stop_writing();
+		return;
+	}
 	if (S.writing) stop_writing();
 	S.writing = t;
 	wlr_input_method_v2_send_activate(S.engine);
@@ -1190,7 +1204,9 @@ static void text_enable(struct wl_listener *li, void *data) {
 }
 static void text_commit(struct wl_listener *li, void *data) {
 	struct text *t = wl_container_of(li, t, commit);
-	if (t == S.writing) tell_engine();
+	if (t == S.writing && secret(t->in)) stop_writing();
+	else if (t == S.writing) tell_engine();
+	else if (S.writes && t->in->current_enabled && t->in->focused_surface && !secret(t->in)) text_enable(&t->enable, NULL);
 }
 static void text_disable(struct wl_listener *li, void *data) {
 	struct text *t = wl_container_of(li, t, disable);
@@ -1270,6 +1286,7 @@ static void new_list(struct wl_listener *li, void *data) {
 }
 static void engine_commit(struct wl_listener *li, void *data) {     /* its words, those not chosen yet too */
 	const struct wlr_input_method_v2_state *now = &S.engine->current;
+	S.silent = 0;
 	if (!S.writing) return;
 	struct wlr_text_input_v3 *in = S.writing->in;
 	if (now->preedit.text)
@@ -1288,19 +1305,27 @@ static void engine_free(struct wl_listener *li, void *data) {
 	wl_list_remove(&S.engine_free.link);
 	keys_back(S.engine->keyboard_grab->keyboard);
 }
+/* wtype and the like bring a map with only the letters of their own words. Those are written already; and IBus keeps the
+ * first map that it gets for good, so with such a one it would know no key any more. */
+static bool whole(struct wlr_keyboard *kb) {
+	return kb && kb->keymap && xkb_keymap_key_by_name(kb->keymap, "AD01") != XKB_KEYCODE_INVALID;    /* the key of Q */
+}
 static void engine_grab(struct wl_listener *li, void *data) {
 	struct wlr_input_method_keyboard_grab_v2 *grab = data;
 	LISTEN(&grab->events.destroy, S.engine_free, engine_free);
-	wlr_input_method_keyboard_grab_v2_set_keyboard(grab, wlr_seat_get_keyboard(S.seat));
+	struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
+	if (whole(kb)) wlr_input_method_keyboard_grab_v2_set_keyboard(grab, kb);
 }
 static void engine_gone(struct wl_listener *li, void *data) {
 	S.writing = NULL;
 	S.engine = NULL;
+	S.writes = 0;
 	wl_list_remove(&S.engine_commit.link);
 	wl_list_remove(&S.engine_grab.link);
 	wl_list_remove(&S.engine_list.link);
 	wl_list_remove(&S.engine_gone.link);
 	words_go_to(NULL);              /* what was not chosen yet goes with it */
+	S.cb("engine", 0, 0, 0, 0, 0, NULL);
 }
 static void new_engine(struct wl_listener *li, void *data) {
 	struct wlr_input_method_v2 *engine = data;
@@ -1308,11 +1333,12 @@ static void new_engine(struct wl_listener *li, void *data) {
 	S.engine = engine;
 	S.unread = 0;
 	memset(S.engines, 0, sizeof(S.engines));
+	S.writes = S.silent = 0;
 	LISTEN(&engine->events.commit, S.engine_commit, engine_commit);
 	LISTEN(&engine->events.grab_keyboard, S.engine_grab, engine_grab);
 	LISTEN(&engine->events.new_popup_surface, S.engine_list, new_list);
 	LISTEN(&engine->events.destroy, S.engine_gone, engine_gone);
-	words_go_to(S.seat->keyboard_state.focused_surface);
+	S.cb("engine", 0, 1, 0, 0, 0, NULL);
 }
 /* An engine that hangs must not take the keyboard with it. What it did not read stays in its socket: looked at ten times a
  * second from a key on, until it has read everything. Never empty for a second: the keys go to the program until it is. */
@@ -1323,13 +1349,16 @@ static int engine_reads(void *data) {
 		S.unread = 0;
 		return 0;
 	}
-	if (++S.unread == HANGS && S.engine->keyboard_grab) keys_back(S.engine->keyboard_grab->keyboard);
+	if (++S.unread == HANGS) {
+		if (S.engine->keyboard_grab) keys_back(S.engine->keyboard_grab->keyboard);
+		S.cb("engine", 0, 1, 1, 0, 0, NULL);
+	}
 	wl_event_source_timer_update(S.engine_clock, 100);
 	return 0;
 }
 /* The engine has the keyboard, and this is not a key that it passes on itself. */
 static struct wlr_input_method_keyboard_grab_v2 *engine_for(struct keyboard *k) {
-	if (!S.writing || !S.engine || !S.engine->keyboard_grab) return NULL;
+	if (!S.writing || !S.engine || !S.engine->keyboard_grab || !whole(k->kb)) return NULL;
 	return k->from == wl_resource_get_client(S.engine->resource) || S.unread >= HANGS ? NULL : S.engine->keyboard_grab;
 }
 static bool engine_takes(struct keyboard *k, const struct wlr_keyboard_key_event *e) {
@@ -1339,6 +1368,17 @@ static bool engine_takes(struct keyboard *k, const struct wlr_keyboard_key_event
 	if (e->state == WL_KEYBOARD_KEY_STATE_PRESSED) *had |= bit;
 	else if (!(*had & bit)) return false;           /* the program saw it go down, so it sees it come up */
 	else *had &= ~bit;
+	/* It reads the keys, but what is behind it (IBus's daemon, Mozc) may hang: each key brings a word, or comes back. It
+	 * may take a second or two for its first word. */
+	if (e->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
+		if (!S.silent++) S.silent_since = e->time_msec;
+		else if (S.silent > 3 && e->time_msec - S.silent_since > 3000) {
+			S.silent = 0;
+			*had &= ~bit;
+			S.cb("engine", 0, 1, 1, 0, 0, NULL);
+			return false;
+		}
+	}
 	wlr_input_method_keyboard_grab_v2_set_keyboard(grab, k->kb);
 	wlr_input_method_keyboard_grab_v2_send_key(grab, e->time_msec, e->keycode, e->state);
 	if (!S.unread) wl_event_source_timer_update(S.engine_clock, 100);
@@ -1359,6 +1399,7 @@ static void key_key(struct wl_listener *li, void *data) {
 	struct wlr_keyboard_key_event *e = data;
 	const xkb_keysym_t *syms;
 	int n = xkb_state_key_get_syms(k->kb->xkb_state, e->keycode + 8, &syms), taken = 0;
+	if (k->from && S.engine && k->from == wl_resource_get_client(S.engine->resource)) S.silent = 0;
 	bool pressed = e->state == WL_KEYBOARD_KEY_STATE_PRESSED;
 #if WLR_HAS_SESSION
 	/* Ctrl+Alt+F1 to F12: the kernel leaves them to us while we own the keyboard, so no app and no lock may stop them */
@@ -1412,7 +1453,7 @@ static void add_keyboard(struct wlr_keyboard *kb, struct wl_client *from) {
 	LISTEN(&kb->events.key, k->key, key_key);
 	LISTEN(&kb->events.modifiers, k->mods, key_mods);
 	LISTEN(&kb->base.events.destroy, k->destroy, key_destroy);
-	wlr_seat_set_keyboard(S.seat, kb);
+	if (kb->keymap) wlr_seat_set_keyboard(S.seat, kb);     /* a program's own has none yet: with its first key */
 }
 static void plain_keymap(struct wlr_keyboard *kb) {
 	struct xkb_context *ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
@@ -1951,6 +1992,10 @@ void soul_point(int x, int y) {
 void soul_button(int button, int pressed) {
 	press(now_ms(), button, pressed ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
 	wlr_seat_pointer_notify_frame(S.seat);
+}
+void soul_writes(int on) {
+	S.writes = on && S.engine;
+	words_go_to(S.seat->keyboard_state.focused_surface);
 }
 /* a key of a real keyboard, by its evdev code; the agent's keyboard is made at its first key */
 void soul_key(int code, int pressed) {

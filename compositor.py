@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 import desktops
 import drawing
+import languages
 import monitors
 import recording
 import theme
@@ -100,6 +101,8 @@ class Soul:
         # Kept, or C would call freed memory. Looked up at each call, so that reload() can change what it does.
         self.callback = EVENT(lambda *what: self.event(*what))
         self.following = []
+        self.engine, self.switched = False, 0       # the input method is there; how often the user switched it
+        self.groups = {}        # the input method's processes
         self.watched = None     # the programs that take pictures of the screen all the time
         self.leaving = set()    # who wants to hear of a log out: see log_out()
 
@@ -137,6 +140,20 @@ class Soul:
         with open(f"{STATE}/{name}.new", "w", encoding="utf-8") as f:
             f.write(text)
         os.replace(f"{STATE}/{name}.new", f"{STATE}/{name}")
+
+    def on_engine(self, wid, there, hangs, *_):
+        """The input method came or went; or it takes the keys and does nothing: then it ends, and starts again."""
+        if hangs:
+            print("IBus hangs: Soul ends it", flush=True)
+            return self.end_group("ibus")
+        self.engine = bool(there)
+        self.language(False)
+
+    def language(self, switch=True):
+        """The next one: letters, Chinese, Japanese, Korean. The bar does it, it is connected to the input method."""
+        self.switched += switch
+        self.publish("language", json.dumps({"there": self.engine, "switched": self.switched}))
+        return self.engine
 
     def tell(self):
         win = self.focused
@@ -727,8 +744,7 @@ class Soul:
         self.close_menu()
         for (want, name), action in rules.KEYS.items():
             if mods & 0x4D == want and core.soul_keysym(name.encode()) == sym:
-                action(self)
-                return True
+                return action(self) is not False
         if self.looking:        # the windows are away: no key may reach them
             self.overview_key(sym)
             return True
@@ -1124,8 +1140,10 @@ class Soul:
                 self.launch(rules.TERMINAL)
             case "circle":
                 self.circle()
-            case "overview" | "lock" | "preferences":
+            case "overview" | "lock" | "preferences" | "language":
                 getattr(self, do)()
+            case "writes":          # from the bar: 1 while a language is chosen, 0 with letters
+                core.soul_writes(x)
             case "grab":            # all keys for Soul's own window, or back to the desktop outside
                 core.soul_host(ord("k"))
             case "state":
@@ -1300,22 +1318,45 @@ class Soul:
             await self.run_part(name)
             await asyncio.sleep(0.5)
 
-    async def run_part(self, name):
-        env = os.environ | {"LD_PRELOAD": "libgtk4-layer-shell.so.0"}
-        command = sys.executable, f"{HOME}/{name}.py"
+    async def keep_languages(self):
+        """The input method. When it fails it starts again; not after three quick failures, or if the user ended it."""
+        command, quick = languages.command(), 0
+        while quick < 3:
+            began = time.monotonic()
+            if not await self.run_part("ibus", *command):
+                return print("IBus ended: it starts again with the next login", flush=True)
+            quick = 0 if time.monotonic() - began > 60 else quick + 1
+            await asyncio.sleep(5)
+        print("IBus failed three times: no Chinese, Japanese and Korean until the next login", flush=True)
+
+    async def run_part(self, name, *command):
+        """One of Soul's own programs, or a command that brings others along: they end with it, however it ends."""
+        env = os.environ | ({} if command else {"LD_PRELOAD": "libgtk4-layer-shell.so.0"})
         env["SOUL_PART"] = f"{os.path.basename(STATE)}-{name}"      # its name in the journal
+        own = {"env": env, "start_new_session": bool(command)}
+        run = command or (sys.executable, f"{HOME}/{name}.py")
         if in_journal():        # systemd-cat becomes the part itself
-            part = await asyncio.create_subprocess_exec(
-                "systemd-cat", f"--identifier={env['SOUL_PART']}", *command, env=env)
+            part = await asyncio.create_subprocess_exec("systemd-cat", f"--identifier={env['SOUL_PART']}", *run, **own)
         else:
             with open(f"{STATE}/{name}.log", "ab") as log:
-                part = await asyncio.create_subprocess_exec(*command, env=env, stdout=log, stderr=log)
+                part = await asyncio.create_subprocess_exec(*run, stdout=log, stderr=log, **own)
+        if command:
+            self.groups[name] = part.pid
         try:
             return await part.wait()
         except asyncio.CancelledError:      # it is not wanted any more
             if part.returncode is None:
                 part.terminate()
             raise
+        finally:
+            if command:
+                self.end_group(name)
+
+    def end_group(self, name):
+        try:
+            os.killpg(self.groups.pop(name), signal.SIGKILL)        # a frozen one hears nothing else
+        except (KeyError, ProcessLookupError):
+            pass
 
 
 def in_journal():
@@ -1345,7 +1386,7 @@ def code_saved():
 
 
 # What a program that the message bus starts needs to know. Soul's own bus has the rest from Soul, the login's has not.
-FOR_BUS = ("WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP")
+FOR_BUS = ("WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP", "GTK_IM_MODULE")
 FOR_LOGIN_BUS = ("XDG_SESSION_TYPE", "SOUL_STATE", "SOUL_HOME", "SOUL_NAME", "DCONF_PROFILE", "GSK_RENDERER",
                  "GVFS_DISABLE_FUSE")
 
@@ -1410,6 +1451,9 @@ async def main():
         with open(f"{STATE}/token", "w", encoding="utf-8") as f:
             f.write(token)
         soul.task(bridge(tcp, f"{STATE}/control.sock", token))
+    input_method = rules.IBUS and languages.languages() and languages.command()
+    if input_method:        # with ibus-gtk3 or ibus-gtk4 installed, GTK's programs would go past Soul, straight to IBus
+        os.environ["GTK_IM_MODULE"] = "wayland"
     login_bus = os.environ.pop("SOUL_LOGIN_BUS", "")        # not for a Soul inside this one
     await tell_bus(login_bus)
     if login_bus:
@@ -1421,6 +1465,8 @@ async def main():
     soul.task(soul.keep("dock"))
     soul.task(soul.keep("circle"))
     soul.task(soul.keep("messages"))
+    if input_method:
+        soul.task(soul.keep_languages())
     print("Soul is up on", os.environ["WAYLAND_DISPLAY"], flush=True)
     await soul.done.wait()
     server.close()

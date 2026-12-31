@@ -12,6 +12,7 @@ from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
 from apps import DesktopAppInfo, app_info, app_name, new_version_waits, row
 from door import ask
 from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
+from languages import languages
 
 BOOLEAN, STRING = GLib.VariantType.new("b"), GLib.VariantType.new("s")
 SOULS_OWN = "close", "minimize", "maximize", "fullscreen", "leave-fullscreen"      # its rows, for every window
@@ -27,6 +28,7 @@ CSS = """
 .menubar .app button { font-weight: 700; }
 .menubar button:hover, .menubar button:checked { background: #1f1f24; color: #ffffff; }
 .menubar .clock { padding: 0 12px; }
+.menubar .language { min-width: 30px; padding: 0; }
 .menubar .recording button { padding: 0 8px; }
 popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
@@ -144,6 +146,103 @@ def recording():
         button.set_visible(bool(who))
 
     follow_file(button, "watched", changed)
+    return button
+
+
+def language():
+    """What the keys write: A, 中, あ or 한; a click brings the next. Only while the input method is connected to Soul.
+    It has a bus of its own, and tells there when it changes."""
+    button = Gtk.Button(css_classes=["language"], visible=False)
+    button.connect("clicked", lambda _: ask("language"))
+    button.bus, button.now, button.want, button.busy, button.switched, button.all = None, "", "", False, None, {}
+    ibus = "org.freedesktop.IBus", "/org/freedesktop/IBus"
+    flags = Gio.DBusConnectionFlags
+
+    def call(interface, method, then, kind, *what, failed=lambda: None):
+        def came(bus, result):
+            try:
+                answer = bus.call_finish(result).unpack()
+            except GLib.Error:      # it hangs, or it is gone
+                return failed()
+            then(answer)
+
+        if button.bus:
+            button.bus.call(*ibus, interface, method, GLib.Variant(kind, what), None, Gio.DBusCallFlags.NONE,
+                            2000, None, came)
+
+    def look(*_):
+        call("org.freedesktop.DBus.Properties", "Get", show, "(ss)", ibus[0], "GlobalEngine")
+
+    def show(answer):
+        _, _, button.now, *more = answer[0]
+        if not button.busy:
+            button.want = button.now
+        ask("writes", x=int(button.now != "mozc-off" and not button.now.startswith("xkb:")))
+        button.set_label(button.all.get(button.now) or ("A" if button.now.startswith("xkb:") else more[9][:2] or "?"))
+        button.set_visible(True)
+
+    def begin(bus, tries=15):
+        """Letters. By itself it begins with a language of the user's list; not before that, or its daemon may crash."""
+        def start(*_):
+            if button.bus is bus and button.all:
+                choose([*button.all][0])
+
+        def again():
+            GLib.timeout_add(200, lambda: button.bus is bus and begin(bus, tries - 1))
+
+        call("org.freedesktop.DBus.Properties", "Get", start, "(ss)", ibus[0], "GlobalEngine",
+             failed=again if tries else start)
+
+    def choose(name, tries=5):
+        """One at a time: a second wish would cancel the first."""
+        bus, button.want, button.busy = button.bus, name, True
+
+        def then(worked):
+            if button.bus is not bus:
+                return
+            if button.want != name:
+                choose(button.want)
+            elif worked or not tries:
+                button.busy = False
+                look()
+            else:
+                GLib.timeout_add(300, lambda: button.bus is bus and choose(button.want, tries - 1))
+
+        call(ibus[0], "SetGlobalEngine", lambda _: then(True), "(s)", name, failed=lambda: then(False))
+
+    def connected(_, result):
+        try:
+            button.bus = Gio.DBusConnection.new_for_address_finish(result)
+        except GLib.Error:
+            return
+        button.bus.signal_subscribe(None, ibus[0], "GlobalEngineChanged", ibus[1], None, Gio.DBusSignalFlags.NONE,
+                                    look)
+        button.all = languages()
+        begin(button.bus)
+
+    def found(process, result):
+        address = process.communicate_utf8_finish(result)[1].strip()
+        if Gio.dbus_is_supported_address(address):
+            Gio.DBusConnection.new_for_address(
+                address, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION, None, None, connected)
+
+    def changed(now):
+        switched, button.switched = button.switched, now.get("switched")
+        if not now.get("there"):
+            button.bus, button.busy = None, False
+            button.set_visible(False)
+        elif not button.bus:
+            Gio.Subprocess.new(["ibus", "address"], Gio.SubprocessFlags.STDOUT_PIPE).communicate_utf8_async(
+                None, None, found)
+        elif button.all and switched not in (None, now["switched"]):
+            names, steps = [*button.all], now["switched"] - switched
+            name = names[(names.index(button.want) + steps) % len(names) if button.want in names else 0]
+            if button.busy:
+                button.want = name
+            else:
+                choose(name)
+
+    follow_file(button, "language", changed)
     return button
 
 
@@ -285,6 +384,7 @@ def menubar():
     clock = Gtk.Button(css_classes=["clock"], tooltip_text="Messages (Super+N)")
     clock.connect("clicked", lambda _: ask("messages"))
     right = Gtk.Box()
+    right.append(language())
     right.append(clock)
     right.append(recording())
     bar.set_end_widget(right)
