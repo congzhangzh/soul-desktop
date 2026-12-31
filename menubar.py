@@ -1,8 +1,10 @@
 """The bar at the top, as on a Mac: Soul's menu, the active app's, and the clock.
 
 The compositor writes the active window to the file "focus"; the bar watches it."""
+import functools
 import json
 import os
+import re
 import time
 
 from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
@@ -11,7 +13,7 @@ from apps import DesktopAppInfo, app_info, app_name, new_version_waits, row
 from door import ask
 from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
 
-BOOLEAN = GLib.VariantType.new("b")
+BOOLEAN, STRING = GLib.VariantType.new("b"), GLib.VariantType.new("s")
 SOULS_OWN = "close", "minimize", "maximize", "fullscreen", "leave-fullscreen"      # its rows, for every window
 CSS = """
 .menubar { background: linear-gradient(180deg, #d4d4da, #b4b4bc); color: #1f1f24; border-bottom: 1px solid #5c5c66;
@@ -28,6 +30,7 @@ popover.menu button { background: none; border: none; border-radius: 0; box-shad
   min-height: 0; }
 popover.menu button label { color: #1f1f24; font-weight: 400; }
 popover.menu button:hover { background: none; }
+popover.menu button:disabled { opacity: 0.45; }
 popover.menu button:focus { background: #1f1f24; outline: none; }
 popover.menu button:focus label { color: #ffffff; }
 popover.menu separator { background: #7c7c86; min-height: 1px; }
@@ -57,21 +60,21 @@ def layouts(choose):
 
 
 def popover(rows, layouts_for=None, side=Gtk.Align.START):
-    """[(words, call, details)]: call is a word for the compositor's door, a function, or more rows, which come in the
-    menu's place; None in a row's place is a line. layouts_for: the window that gets the small pictures of the layouts
-    below the rows. side: END for a button at the right edge of the screen."""
+    """[(words, call, details)]: call is a word for the compositor's door, a function, more rows, which come in the
+    menu's place (or a Later that brings them), or None: grey. None in a row's place is a line. layouts_for: the window
+    that gets the small pictures of the layouts below the rows. side: END for a button at the right edge of the
+    screen."""
     pop = Gtk.Popover(has_arrow=False, halign=side, css_classes=["menu"])
 
     def chosen(_, call, details):
-        if isinstance(call, list):
-            pop.set_child(Gtk.ScrolledWindow(child=page(call), hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                             propagate_natural_height=True, max_content_height=ask("usable")[3] - 80))
+        if isinstance(call, (list, Later)):
+            pop.set_child(page(call if isinstance(call, list) else call()))
             pop.child_focus(Gtk.DirectionType.TAB_FORWARD)
             return
         pop.popdown()
         call(**details) if callable(call) else ask(call, **details)
 
-    def page(rows):
+    def page(rows, below=None):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         for line in rows:
             if not line:
@@ -79,15 +82,19 @@ def popover(rows, layouts_for=None, side=Gtk.Align.START):
                 continue
             words, call, details = line
             label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-            button = row(label)
+            button = row(label, sensitive=call is not None)
             button.connect("clicked", chosen, call, details)
             box.append(button)
+        if below:
+            box.append(below)
         box.set_size_request(200, -1)
-        return box
+        room = ask("usable")[3] - 20
+        if box.measure(Gtk.Orientation.VERTICAL, -1).natural < room:
+            return box
+        return Gtk.ScrolledWindow(child=box, hscrollbar_policy=Gtk.PolicyType.NEVER, min_content_height=room)
 
-    pop.set_child(page(rows))
-    if layouts_for:
-        pop.get_child().append(layouts(lambda name: chosen(None, "tile", {"id": layouts_for, "place": name})))
+    pop.set_child(page(rows, layouts_for and layouts(
+        lambda name: chosen(None, "tile", {"id": layouts_for, "place": name}))))
 
     # the bar and the dock leave the keyboard to the windows, but not while a menu of theirs is open: arrows, Escape
     def keyboard(pop, mode):
@@ -136,6 +143,48 @@ def recording():
     return button
 
 
+class Later(functools.partial):
+    """Rows that are asked for when somebody wants to see them."""
+
+
+def ticked(state, target):
+    return bool(state) and (state.equal(target) if target else state.is_of_type(BOOLEAN) and state.get_boolean())
+
+
+def menus(model, groups):
+    """The rows of a menu that a GTK program shares: its words, ticks, grey rows, lines, and menus in it."""
+    rows = []
+    for i in range(model.get_n_items()):
+        words, name = (value.get_string() if value and value.is_of_type(STRING) else "" for value in (
+            model.get_item_attribute_value(i, what, None) for what in ("label", "action")))
+        words = re.sub("_(.)", r"\1", words)        # the letter to press with Alt, in the program's window
+        if part := model.get_item_link(i, "section"):
+            inside = menus(part, groups)
+            rows += [*([None] if rows and rows[-1] and inside else []), *inside, *([None] if inside else [])]
+        elif part := model.get_item_link(i, "submenu"):
+            rows.append((words + "  ▸", Later(menus, part, groups), {}))
+        elif words:
+            where, _, name = name.partition(".")
+            there, enabled, _, _, _, state = groups[where].query_action(name) if where in groups else [None] * 6
+            target = model.get_item_attribute_value(i, "target", None)
+            rows.append((("✓ " if ticked(state, target) else "") + words,
+                         groups[where].activate_action if there and enabled else None,
+                         {"action_name": name, "parameter": target}))
+    return rows[:-1] if rows and not rows[-1] else rows
+
+
+def load(model, changed, deep=4):
+    """GTK brings a menu over the bus when somebody looks into it: all of them now, so that they are there in time."""
+    def look(model, *_):
+        model.inside = [load(part, changed, deep - 1) for i in range(model.get_n_items())
+                        for link in ("section", "submenu") if deep and (part := model.get_item_link(i, link))]
+        changed()
+
+    model.connect("items-changed", look)
+    look(model)
+    return model
+
+
 def commands(groups, known):
     """Rows for what a GTK program can do now, first in its window, then all of it: the commands that need no word more.
     They have no names for people, so "new-tab" is "New tab". known: what is in the menu already."""
@@ -146,7 +195,7 @@ def commands(groups, known):
             if there and enabled and not kind and name not in known | rows.keys() and (
                     not state or state.is_of_type(BOOLEAN)):
                 words = name.replace("-", " ").replace("_", " ").strip()
-                tick = "✓ " if state and state.get_boolean() else ""
+                tick = "✓ " if ticked(state, None) else ""
                 rows[name] = (tick + words[:1].upper() + words[1:], group.activate_action,
                               {"action_name": name, "parameter": None})
     rows = list(rows.values())
@@ -156,7 +205,9 @@ def commands(groups, known):
 def menubar():
     bar = Gtk.CenterBox(css_classes=["menubar"])
     left = Gtk.Box()
-    now, groups = {}, []        # the active window; its own commands and its program's, which GTK keeps up to date
+    now, groups = {}, {}        # the active window; its own commands and its program's, which GTK keeps up to date
+    shared = Gtk.Box()          # the menus that its program shares: File, Edit...
+    shared.model, shared.names = None, []
 
     def app_rows():
         win = next((w for w in ask("windows") if w["focused"]), None)
@@ -165,7 +216,8 @@ def menubar():
         info = app_info(win["app"])
         listed = DesktopAppInfo.list_actions(info) if info else []
         own = [(DesktopAppInfo.get_action_name(info, a), start, {"info": info, "action": a}) for a in listed]
-        more = commands(groups, {*listed, *SOULS_OWN}) if win["id"] == now.get("id") else []
+        mine = win["id"] == now.get("id") and not shared.get_first_child()      # else it would be the same twice
+        more = commands(groups.values(), {*listed, *SOULS_OWN}) if mine else []
         return [*own, *([None] if own else []), *more, *([None] if more else []),
                 ("Minimize", "minimize", {"id": win["id"]}),
                 ("Back to normal size" if win["mode"] == "maximized" else "Maximize", "maximize", {"id": win["id"]}),
@@ -217,6 +269,7 @@ def menubar():
     left.append(soul)
     app = menu("", app_rows, "app")
     left.append(app)
+    left.append(shared)
     bar.set_start_widget(left)
 
     clock = Gtk.Button(css_classes=["clock"], tooltip_text="Messages (Super+N)")
@@ -244,6 +297,18 @@ def menubar():
         session = None
     state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/focus")
 
+    def shared_menus():
+        return [r for r in (menus(shared.model, groups) if shared.model else []) if r and isinstance(r[1], Later)]
+
+    def show_shared():
+        names = [words.removesuffix("  ▸")[:40] for words, _, _ in shared_menus()]
+        if names != shared.names:
+            shared.names = names
+            while old := shared.get_first_child():
+                shared.remove(old)
+            for i, name in enumerate(names):
+                shared.append(menu(name, lambda i=i: [shared_menus()[i][1]()]))
+
     def follow(*_):
         before = now.get("bus")
         now.clear()
@@ -251,12 +316,18 @@ def menubar():
             now.update(json.loads(state.load_contents()[1]))
         if now.get("bus") != before:
             groups.clear()
+            shared.model = None
+            show_shared()
             name, *paths = now.get("bus") or [""]
             if session and Gio.dbus_is_name(name):
-                groups.extend(Gio.DBusActionGroup.get(session, name, path) for path in paths[:2]
-                              if GLib.Variant.is_object_path(path))
-            for group in groups:
-                group.list_actions()        # the first question brings nothing yet, but the answer is there in time
+                for where, path in zip(("win", "app", "menus"), paths, strict=True):
+                    if not GLib.Variant.is_object_path(path):
+                        continue
+                    if where == "menus":
+                        shared.model = load(Gio.DBusMenuModel.get(session, name, path), show_shared)
+                    else:
+                        groups[where] = Gio.DBusActionGroup.get(session, name, path)
+                        groups[where].list_actions()    # it brings nothing yet, but the answer is there in time
         app.set_visible(bool(now.get("app")))
         app.set_label(app_name(now["app"]) if now.get("app") else "")
 

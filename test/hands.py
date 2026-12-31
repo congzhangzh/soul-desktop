@@ -130,7 +130,7 @@ def circle_menu(soul, number, by_key=False):
 
 
 def bar_menu(soul, which, number):
-    """Open a menu of the bar at the top (0 Soul, 1 the app); its rows."""
+    """Open a menu of the bar at the top (0 Soul, 1 the app, then those that the app shares); its rows."""
     pixel, width, _ = soul.picture()
     bottom = soul.ask("usable")[1]
     words = [x for x in range(width) if any(max(pixel(x, y)) < 0x60 for y in range(bottom - 24, bottom - 4))]
@@ -138,7 +138,7 @@ def bar_menu(soul, which, number):
     soul.click(starts[which] + 8, bottom - 14)
     time.sleep(0.4)
     # the left margin has no words
-    return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number, LAYOUTS if which else 0)]
+    return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number, LAYOUTS if which == 1 else 0)]
 
 
 def tiles(soul):

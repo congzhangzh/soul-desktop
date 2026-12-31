@@ -9,14 +9,26 @@ import time
 APP = "org.example.Commands"
 DONE = os.path.expanduser("~/done")
 
-if sys.argv[1:] == ["program"]:         # the program itself: this file again
+MENUS = """<interface><menu id="menus">
+<submenu><attribute name="label">_File</attribute>
+ <section><item><attribute name="label">_Open…</attribute><attribute name="action">win.open</attribute></item>
+  <item><attribute name="label">Save</attribute><attribute name="action">win.not-now</attribute></item></section>
+ <section><submenu><attribute name="label">Recent</attribute>
+  <item><attribute name="label">A &lt;b&gt;letter&lt;/b&gt;</attribute><attribute name="action">win.recent</attribute>
+   <attribute name="target">letter</attribute></item></submenu></section></submenu>
+<submenu><attribute name="label">_View</attribute>
+ <item><attribute name="label">Side panel</attribute><attribute name="action">win.side_panel</attribute></item>
+ <item><attribute name="label">Whole program</attribute><attribute name="action">app.reload-config</attribute></item>
+</submenu></menu></interface>"""
+
+if sys.argv[1:2] == ["program"]:        # the program itself: this file again; "menus": it shares some
     import gi
     gi.require_version("Gtk", "4.0")
     from gi.repository import Gio, GLib, Gtk
 
-    def did(action, _, what):
+    def did(action, word, what):
         with open(DONE, "w", encoding="utf-8") as f:
-            f.write(what)
+            f.write(what + (" " + word.get_string() if word else ""))
         if action.get_state():
             action.set_state(GLib.Variant("b", not action.get_state().get_boolean()))
 
@@ -35,14 +47,19 @@ if sys.argv[1:] == ["program"]:         # the program itself: this file again
             add(win, "", "not-now", enabled=False)
             add(win, "", "needs-a-word", kind=GLib.VariantType.new("s"))
             add(win, f"window {number}", "side_panel", state=GLib.Variant("b", True))
+            if "menus" in sys.argv:
+                add(win, f"window {number}", "open")
+                add(win, f"window {number}", "recent", kind=GLib.VariantType.new("s"))
             win.present()
         add(app, "program", "reload-config")
 
     app = Gtk.Application(application_id=APP)
     app.connect("activate", opened)
+    if "menus" in sys.argv:
+        app.connect("startup", lambda app: app.set_menubar(Gtk.Builder.new_from_string(MENUS, -1).get_object("menus")))
     sys.exit(app.run([]))
 
-from hands import Soul, bar_menu, pick, wait  # noqa: E402
+from hands import Soul, bar_menu, pick, rows, wait  # noqa: E402
 
 failed = []
 
@@ -63,6 +80,11 @@ def done():
     if text:
         os.remove(DONE)
     return text
+
+
+def inside(menu, number):
+    """The rows of what is open now, where that menu was."""
+    return rows(soul, menu[0][0] - 40, number)
 
 
 place = os.path.expanduser("~/.local/share/applications")
@@ -118,6 +140,36 @@ time.sleep(0.5)
 
 program.kill()
 program.wait()
+program = subprocess.Popen([sys.executable, __file__, "program", "menus"], env=env)
+check("a program with menus of its own", lambda: len(soul.ask("windows")) == 2, 15)
+time.sleep(1)
+menu = bar_menu(soul, 1, 6)
+soul.shot("program-with-menus")
+pick(soul, menu, 5)             # so there are six rows: its commands are not there twice
+check("Soul's rows without its commands", lambda: len(soul.ask("windows")) == 1)
+time.sleep(1)
+menu = bar_menu(soul, 2, 3)     # File: Open, Save, Recent
+soul.shot("program-file")
+pick(soul, menu, 1)
+check("a grey row does nothing", lambda: not done() and len(inside(menu, 3)) == 3, 1)
+pick(soul, menu, 0)
+check("File, Open", lambda: done() == "window 1 open")
+menu = bar_menu(soul, 2, 3)
+pick(soul, menu, 2)
+soul.shot("program-recent")
+pick(soul, menu, 0)             # its one row comes where the first one was
+check("a menu in a menu, and a command with a word", lambda: done() == "window 1 recent letter")
+pick(soul, bar_menu(soul, 3, 2), 0)
+check("View, a tick", lambda: done() == "window 1 side_panel")
+bar_menu(soul, 3, 2)
+soul.shot("program-view")
+for key in ("Down", "Return"):
+    subprocess.run(["wtype", "-k", key], env=env, check=True)
+    time.sleep(0.3)
+check("by keys: down, Return", lambda: done() == "program reload-config")
+program.kill()
+program.wait()
+check("they go with the program", lambda: not soul.ask("windows"))
 with open(soul.log, encoding="utf-8", errors="replace") as f:
     text = f.read()
 check("no error in the log", lambda: "Traceback" not in text, 0.1)
