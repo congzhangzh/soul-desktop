@@ -94,7 +94,7 @@ open the port to the internet.
 
 ![A window is minimized and comes back from the dock, the menu of layouts, two windows side by side, full screen, and close](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
 
-- Three small tiles: close, minimize, full screen. It is one title bar for all programs that leave it to the desktop,
+- Three round buttons: close, minimize, full screen. It is one title bar for all programs that leave it to the desktop,
   X11 ones too. (In Chrome: Settings, Appearance, "Use system title bar".)
 - Rest the pointer on the third one, and a menu of small pictures opens: halves, quarters, the whole screen, or the last
   two or four windows side by side. For a program that draws its own title bar, they are in its menu in the menu bar.
@@ -121,14 +121,16 @@ open the port to the internet.
 - The dock is small, medium or large, at the left, the bottom or the right: one click each in the circle's menu.
 - The menu bar at the top has Soul's menu, the active app's, and the clock with the number of new messages.
 - Messages (notifications) appear at the upper right; a click on the clock opens them all.
-- A small red icon at the far right means that a program records. Click it to see which ones, and what they take: screen,
-  microphone, sound (what the computer plays) or camera. An RDP server counts too; `UNSEEN` in `rules.py` leaves one out.
+- While something records, a round sign is in the upper right corner of every monitor, above everything: full screen
+  windows, menus and the lock too. Red: a program records. Grey: only the server of your remote desktop does. Click it in
+  the menu bar to see which programs, and what they take: screen, microphone, sound (what the computer plays) or camera.
 
 ### Themes
 
 ![The list of themes in the circle's menu; the whole desktop changes its look with each one](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-In the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, and Solaris (CDE).
+In the circle's menu: Soul's own look, DOS, Windows 3.1, 95, 2000 and XP, Solaris (CDE),
+NeXTSTEP and macOS. Soul draws them all itself, after those systems; nothing is copied from them.
 
 ### And more
 

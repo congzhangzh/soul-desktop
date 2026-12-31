@@ -96,9 +96,9 @@ n'écoute que sur cet ordinateur tant que vous n'en décidez pas autrement :
 
 ![Une fenêtre est réduite puis revient depuis le dock, le menu des dispositions, deux fenêtres côte à côte, le plein écran, et la fermeture](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
 
-- Trois petites tuiles : fermer, réduire, plein écran. C'est la même barre de titre pour tous les programmes qui la laissent au bureau,
+- Trois boutons ronds : fermer, réduire, plein écran. C'est la même barre de titre pour tous les programmes qui la laissent au bureau,
   y compris ceux de X11. (Dans Chrome : Paramètres, Apparence, « Utiliser la barre de titre du système ».)
-- Laissez le pointeur sur la troisième, et un menu de petites images s'ouvre : moitiés, quarts, tout l'écran, ou les deux ou quatre
+- Laissez le pointeur sur le troisième, et un menu de petites images s'ouvre : moitiés, quarts, tout l'écran, ou les deux ou quatre
   dernières fenêtres côte à côte. Pour un programme qui dessine sa propre barre, elles sont dans son menu, dans la barre de menus.
 
 ### Plusieurs bureaux
@@ -123,15 +123,17 @@ n'écoute que sur cet ordinateur tant que vous n'en décidez pas autrement :
 - Le dock est petit, moyen ou grand, à gauche, en bas ou à droite : un clic pour chaque choix dans le menu du cercle.
 - La barre de menus, en haut, contient le menu de Soul, celui de l'application active, et l'horloge avec le nombre de nouveaux messages.
 - Les messages (notifications) apparaissent en haut à droite ; un clic sur l'horloge les ouvre tous.
-- Une petite icône rouge tout à droite signale qu'un programme enregistre. Cliquez dessus pour voir lesquels, et ce qu'ils prennent :
-  l'écran, le microphone, le son (ce que joue l'ordinateur) ou la caméra. Un serveur RDP compte aussi ; `UNSEEN`, dans `rules.py`,
-  en exclut un.
+- Pendant un enregistrement, un signe rond se trouve en haut à droite de chaque écran, au-dessus de tout : des fenêtres en plein écran,
+  des menus et même du verrouillage. Rouge : un programme enregistre. Gris : seul le serveur de votre bureau à distance le fait. Cliquez
+  dessus dans la barre de menus pour voir quels programmes, et ce qu'ils prennent : l'écran, le microphone, le son (ce que joue
+  l'ordinateur) ou la caméra.
 
 ### Les thèmes
 
 ![La liste des thèmes dans le menu du cercle ; tout le bureau change d'aspect avec chacun](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-Dans le menu du cercle : l'aspect propre à Soul, DOS, Windows 3.1, 95, 2000 et XP, et Solaris (CDE).
+Dans le menu du cercle : l'aspect propre à Soul, DOS, Windows 3.1, 95, 2000 et XP, Solaris (CDE), NeXTSTEP et macOS.
+Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 
 ### Et encore
 

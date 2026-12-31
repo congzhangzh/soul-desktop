@@ -12,6 +12,7 @@ from gi.repository import Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # no
 
 import apps  # noqa: E402
 import menubar  # noqa: E402
+import rules  # noqa: E402
 from apps import app_icon, app_id, app_name  # noqa: E402
 from door import ask  # noqa: E402
 from theme import wear  # noqa: E402
@@ -33,7 +34,7 @@ button.tile:active { border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }
 .bar { background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }
 .bar .name { font-weight: 700; }
 .bar button {
-  min-width: 26px; min-height: 22px; padding: 0; margin: 0; border-radius: 0; box-shadow: none;
+  min-width: 22px; min-height: 22px; padding: 0; margin: 0 2px; border-radius: 13px; box-shadow: none;
   border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   background: linear-gradient(135deg, #b9b9c2, #85858f); color: #1f1f24;
 }
@@ -249,12 +250,17 @@ def only_tiles(win):
 
 
 def favourites():
-    """GNOME's favourites; without GNOME, one app of each kind that is installed."""
+    """GNOME's favourites; without GNOME, one app of each kind that is installed: of the terminals the one Soul opens
+    too, else the shortest name, for foot comes with foot-server and footclient, in any order."""
     schemas = Gio.SettingsSchemaSource.get_default()
     if schemas and schemas.lookup("org.gnome.shell", True):
         return Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
+
+    def order(info):
+        return os.path.basename(info.get_executable() or "") != rules.TERMINAL, len(info.get_id()), info.get_id()
+
     found = {}
-    for info in Gio.AppInfo.get_all():
+    for info in sorted(Gio.AppInfo.get_all(), key=order):
         if info.should_show():
             for kind in (info.get_categories() or "").split(";"):
                 found.setdefault(kind, info.get_id())
@@ -284,12 +290,6 @@ def activate(app):
     top.set_child(menubar.menubar())
     top.present()
     title_bar(app)
-
-    sign = layer_window(app, "watched", Layer.Layer.OVERLAY, (E.TOP, E.RIGHT))
-    Layer.set_exclusive_zone(sign, -1)
-    Layer.set_margin(sign, E.TOP, 6)
-    Layer.set_margin(sign, E.RIGHT, 6)
-    menubar.watched(sign)
 
     apps.follow_code(app, __file__, menubar.__file__, apps.__file__)
 

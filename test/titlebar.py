@@ -6,13 +6,12 @@ import time
 from hands import Soul, bar_menu, wait
 
 failed = []
-# A button's face two rows below its upper edge, the same under the pointer, its light and its dark edge; in the title
-# bar of another window all of it is FLAT.
-LOOKS = {"soul": ((0xA6, 0xA6, 0xB0), (0xBB, 0xBB, 0xC4), (0xDC, 0xDC, 0xE2), (0x5C, 0x5C, 0x66)),
-         "dos": ((0xAA, 0xAA, 0xAA), (0x55, 0xFF, 0xFF), (0xFF, 0xFF, 0xFF), (0x55, 0x55, 0x55)),
-         "win95": ((0xC0, 0xC0, 0xC0), (0xCC, 0xCC, 0xCC), (0xFF, 0xFF, 0xFF), (0x80, 0x80, 0x80)),
-         "winxp": ((0xEC, 0xE9, 0xD8), (0xC1, 0xD2, 0xEE), (0xFF, 0xFF, 0xFF), (0xAC, 0xA8, 0x99))}
-FLAT = (0xB1, 0xB1, 0xB9)
+# The three buttons, and the one under the pointer; in the title bar of another window they are PALE.
+LOOKS = {"soul": ("a6a6b0",) * 3 + ("dcdce2",) * 3, "dos": ("aaaaaa",) * 3 + ("55ffff",) * 3,
+         "win95": ("c0c0c0",) * 3 + ("cccccc",) * 3, "winxp": ("ece9d8",) * 3 + ("c1d2ee",) * 3,
+         "next": ("aaaaaa",) * 3 + ("d0d0d0",) * 3,
+         "mac": ("e8604f", "e9b23a", "4db35a", "f59a8d", "f6d27c", "8ad394")}
+PALE = "8a8a94"
 BAR, FACE = (0xCC, 0xCC, 0xD4), (0xB4, 0xB4, 0xBC)      # the active title bar; a menu
 OWN = ("import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk, GLib; w = Gtk.Window(title='own',"
        " default_width=500, default_height=300); w.set_titlebar(Gtk.HeaderBar()) if {} else None; w.present();"
@@ -43,19 +42,21 @@ def opened(command):
 
 
 def lights(number=-1, theme="soul"):
-    """What each of the three buttons is on the screen: a "tile", a "lighter" one, "flat", or its colours."""
+    """What each of the three buttons is on the screen: a "disc", a "lighter" one, "pale", or its colours."""
     x, y = win(number)["box"][:2]
     pixel = soul.picture()[0]
 
-    def like(colours, wanted):
-        return all(abs(a - b) <= 4 for a, b in zip(sum(colours, ()), sum(wanted, ()), strict=True))
+    def like(seen, wanted):
+        return all(abs(a - b) <= 4 for a, b in zip(seen, bytes.fromhex(wanted), strict=True))
 
-    def one(middle):
-        seen = [pixel(middle, y + 9), pixel(middle, y + 7), pixel(middle + 6, y + 14)]      # beside the sign
-        face, over, light, dark = LOOKS[theme]
-        looks = {"tile": (face, light, dark), "lighter": (over, light, dark), "flat": (FLAT,) * 3}
+    def one(i):
+        middle = x + 14 + 20 * i
+        seen = pixel(middle, y + 9)             # above the sign
+        if any(pixel(middle + a, y + b) != pixel(middle + 10, y + b) for a in (-7, 6) for b in (7, 20)):
+            return "not round"                  # there is the bar in the four corners
+        looks = {"disc": LOOKS[theme][i], "lighter": LOOKS[theme][i + 3], "pale": PALE}
         return next((name for name, wanted in looks.items() if like(seen, wanted)), seen)
-    return [one(x + 14 + 20 * i) for i in range(3)]
+    return [one(i) for i in range(3)]
 
 
 def signs():
@@ -96,7 +97,7 @@ def cell(number):
 
 opened("foot -o resize-by-cells=no")
 first = win()["id"]
-check("a terminal leaves its title bar to Soul", lambda: win()["bar"] and lights() == ["tile"] * 3)
+check("a terminal leaves its title bar to Soul", lambda: win()["bar"] and lights() == ["disc"] * 3)
 check("each button has its sign, without the pointer", lambda: max(signs()) < 0x60)
 normal = win()["box"]
 words = [soul.picture()[0](normal[0] + x, normal[1] + 14) for x in range(200, normal[2] - 200)]
@@ -108,7 +109,7 @@ time.sleep(0.5)
 click(300, 14, times=2)
 check("another brings it back", lambda: win()["mode"] == "normal" and win()["box"] == normal)
 point(14, 14)
-check("the button under the pointer is lighter, only that one", lambda: lights() == ["lighter", "tile", "tile"])
+check("the button under the pointer is lighter, only that one", lambda: lights() == ["lighter", "disc", "disc"])
 time.sleep(0.8)
 check("no menu over the red one", lambda: not menu())
 point(54, 14)
@@ -132,12 +133,12 @@ soul.ask("tile", id=first, place="normal")
 wait(lambda: win()["box"] == normal, 2)
 click(54, 14)
 check("a click on the green button is full screen, without a bar", lambda: win()["mode"] == "fullscreen"
-      and win()["box"] == [0, 0, 1280, 720] and lights()[0] != "tile")
+      and win()["box"] == [0, 0, 1280, 720] and lights()[0] != "disc")
 time.sleep(0.6)
 check("and brings no menu", lambda: soul.picture()[0](45, 33) != FACE)
 soul.ask("fullscreen", id=first)
 check("the bar comes back after it, under the pointer", lambda: win()["box"] == normal
-      and lights() == ["tile", "tile", "lighter"])
+      and lights() == ["disc", "disc", "lighter"])
 open_menu()
 click(*cell(9))
 check("the menu has full screen too", lambda: win()["mode"] == "fullscreen")
@@ -149,9 +150,9 @@ soul.ask("focus", id=first)
 opened("foot -o resize-by-cells=no")
 second = win()["id"]
 soul.ask("move", id=second, x=600, y=300)
-check("the pointer raises the buttons of another window", lambda: lights(0) == ["tile", "lighter", "tile"])
+check("the pointer raises the buttons of another window", lambda: lights(0) == ["disc", "lighter", "disc"])
 point(400, 200)
-check("else they are flat", lambda: lights(0) == ["flat"] * 3 and lights() == ["tile"] * 3)
+check("else they are pale", lambda: lights(0) == ["pale"] * 3 and lights() == ["disc"] * 3)
 open_menu()
 click(*cell(10))
 check("left & right: this one and the one used before it", lambda: [(win(i)["id"], win(i)["tile"]) for i in (-1, -2)]
@@ -179,17 +180,17 @@ for header, bar in ((True, False), (False, True)):
     check(f"a GTK program {'with a header bar of its own keeps it' if header else 'without one gets ours'}",
           lambda bar=bar: win()["title"] == "own" and win()["bar"] == bar)
     soul.shot(f"gtk-{'own' if header else 'ours'}")
-for name in ("dos", "win95", "winxp", "soul"):
+for name in ("dos", "win95", "winxp", "next", "mac", "soul"):
     soul.ask("dock", theme=name)
     time.sleep(0.5)
     soul.shot(f"theme-{name}")
-    check(f"the buttons in the colours of {name}", lambda name=name: lights(theme=name) == ["tile"] * 3)
+    check(f"the buttons in the colours of {name}", lambda name=name: lights(theme=name) == ["disc"] * 3)
 soul.ask("overview")
 time.sleep(0.4)
 soul.shot("overview-bars")
 soul.ask("overview")
 soul.ask("reload")
-check("Super+R keeps them", lambda: lights() == ["tile"] * 3)
+check("Super+R keeps them", lambda: lights() == ["disc"] * 3)
 open_menu()
 check("and the menu", menu)
 soul.end()

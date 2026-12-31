@@ -1,13 +1,22 @@
-"""Look at the screen as a recorder does, until killed: python3 watcher.py old|new
+"""Look at the screen as a recorder does, until killed: python3 watcher.py old|new|none [server]
 
 Spoken by hand, so that the tests need no recorder. old: one picture asked for with zwlr_screencopy, never taken;
-new: a session of ext-image-copy-capture, kept open."""
+new: a session of ext-image-copy-capture, kept open. server: first it says to 'soul desktop' that it wants to hear of a
+log out, as a remote desktop's server does; none: only that."""
+import glob
 import os
 import socket
 import struct
 import sys
 import time
 
+if sys.argv[2:] == ["server"]:
+    place, = glob.glob(f"{os.environ['XDG_RUNTIME_DIR']}/sway-ipc.{os.getuid()}.*.sock")
+    stays, words = socket.socket(socket.AF_UNIX), b'["shutdown"]'
+    stays.connect(place)
+    stays.sendall(struct.pack("<6sII", b"i3-ipc", len(words), 2) + words)
+if sys.argv[1] == "none":
+    time.sleep(120)
 display = socket.socket(socket.AF_UNIX)
 display.connect(f"{os.environ['XDG_RUNTIME_DIR']}/{os.environ['WAYLAND_DISPLAY']}")
 
@@ -53,4 +62,4 @@ else:
     bind("ext_image_copy_capture_manager_v1", 6)
     send(5, 0, 7, 4)        # create_source
     send(6, 0, 8, 7, 0)     # create_session
-time.sleep(60)
+time.sleep(120)

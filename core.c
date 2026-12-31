@@ -90,7 +90,7 @@ struct layer {
 /* a program that asked who draws its title bar */
 struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_server_decoration *kde; struct wl_listener mode, destroy; };
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, reposition, destroy; };
-struct output { struct wlr_output *out; struct wl_listener frame, state, destroy, commit; };
+struct output { struct wlr_output *out; struct wlr_scene_buffer *sign; struct wl_listener frame, state, destroy, commit; };
 struct keyboard { struct wlr_keyboard *kb; struct wl_listener key, mods, destroy; };
 
 static struct {
@@ -104,6 +104,8 @@ static struct {
 	struct wlr_scene *scene;
 	struct wlr_scene_output_layout *scene_layout;
 	struct wlr_scene_tree *trees[TREES];
+	struct wlr_scene_tree *signs;    /* above all trees and in none of them: nothing covers it, clicks go through */
+	struct wlr_buffer *sign;         /* as Python drew it, while something records */
 	struct wlr_output_layout *layout;
 	struct wlr_seat *seat;
 	struct wlr_cursor *cursor;
@@ -123,7 +125,7 @@ static struct {
 	bool tap;                /* the Super key went down, and nothing else since */
 	struct wlr_keyboard_shortcuts_inhibit_manager_v1 *inhibit;
 	double from_x, from_y;   /* where the surface under the pointer began when it was entered */
-	struct wl_listener new_output, new_input, new_top, new_popup, new_layer, new_vkbd, new_vptr, new_inhibitor;
+	struct wl_listener layout_change, new_output, new_input, new_top, new_popup, new_layer, new_vkbd, new_vptr, new_inhibitor;
 	struct wlr_output_manager_v1 *outputs;
 	struct wlr_screencopy_manager_v1 *screencopy;
 	struct wl_list captures;         /* struct capture: the open sessions of the newer protocol */
@@ -279,8 +281,23 @@ static struct wlr_output *main_output(void) {
 	}
 	return first ? first->output : NULL;
 }
-/* The bar, the dock and the rest of Soul are on the main monitor; the backdrop is behind all of them. */
 static struct wlr_box usable;    /* of the main monitor: without the bar and the dock */
+/* The sign that something records: in the upper right corner of every monitor, on the main one over its place in the bar. */
+static void place_signs(void) {
+	struct wlr_output *first = main_output();
+	struct wlr_output_layout_output *lo;
+	wl_list_for_each(lo, &S.layout->outputs, link) {
+		struct output *o = lo->output->data;
+		if (!o) continue;
+		struct wlr_box box;
+		wlr_output_layout_get_box(S.layout, lo->output, &box);
+		int bar = lo->output == first ? usable.y - box.y : 0;
+		if (!o->sign) o->sign = wlr_scene_buffer_create(S.signs, S.sign);
+		if (o->sign) wlr_scene_node_set_position(&o->sign->node, box.x + box.width - 24, box.y + (bar > BAR ? bar - BAR : 0) + 6);
+	}
+}
+static void layout_changed(struct wl_listener *li, void *data) { place_signs(); }
+/* The bar, the dock and the rest of Soul are on the main monitor; the backdrop is behind all of them. */
 static void arrange(void) {
 	struct wlr_box all, full, use;
 	wlr_output_layout_get_box(S.layout, NULL, &all);
@@ -294,13 +311,15 @@ static void arrange(void) {
 				wlr_scene_layer_surface_v1_configure(l->scene,
 					l->surface->current.layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND ? &all : &full, &use);
 	usable = use;
+	place_signs();
 	S.cb("screen", 0, full.x, full.y, full.width, full.height, NULL);
 	S.cb("usable", 0, use.x, use.y, use.width, use.height, NULL);
 }
 /* ---- who takes pictures of the screen ----
  * A recorder of the older protocol asks for each picture anew, one of the newer keeps a session open. */
 struct capture { struct wl_list link; struct wl_client *client; struct wl_listener destroy; };
-static struct { pid_t pid; int64_t since, last; } watchers[16];
+enum { WATCHERS = 256 };        /* many: each single picture has a place here for 3 s, and must not keep a recorder out */
+static struct { pid_t pid; int64_t since, last; } watchers[WATCHERS];
 static int64_t monotonic(void) {
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
@@ -311,7 +330,7 @@ static void takes_pictures(struct wl_client *client) {
 	int64_t now = monotonic();
 	int free = -1;
 	wl_client_get_credentials(client, &pid, NULL, NULL);
-	for (int i = 0; i < 16; i++) {
+	for (int i = 0; i < WATCHERS; i++) {
 		bool gone = now - watchers[i].last > 3000;
 		if (watchers[i].pid == pid && !gone) { watchers[i].last = now; return; }
 		if (gone) free = i;
@@ -344,7 +363,7 @@ int soul_watchers(int *pids, int max) {
 	int count = 0;
 	int64_t now = monotonic();
 	look_who();
-	for (int i = 0; i < 16 && count < max; i++)
+	for (int i = 0; i < WATCHERS && count < max; i++)
 		if (now - watchers[i].last <= 3000 && watchers[i].last - watchers[i].since >= 1000) pids[count++] = watchers[i].pid;
 	return count;
 }
@@ -448,6 +467,8 @@ static void output_destroy(struct wl_listener *li, void *data) {
 	wl_list_remove(&o->commit.link);
 	wl_list_remove(&o->state.link);
 	wl_list_remove(&o->destroy.link);
+	if (o->sign) wlr_scene_node_destroy(&o->sign->node);
+	o->out->data = NULL;
 	/* On a real screen every monitor goes when another terminal is shown, and comes back later: all stays as it is. */
 	struct layer *l;
 	wl_list_for_each(l, &S.layers, link) if (l->surface->output == o->out) l->surface->output = NULL;
@@ -469,6 +490,7 @@ static void new_output(struct wl_listener *li, void *data) {
 	fix_refresh(out);
 	struct output *o = calloc(1, sizeof(*o));
 	o->out = out;
+	out->data = o;
 	LISTEN(&out->events.frame, o->frame, output_frame);
 	LISTEN(&out->events.request_state, o->state, output_state);
 	LISTEN(&out->events.destroy, o->destroy, output_destroy);
@@ -1377,6 +1399,8 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.scene = wlr_scene_create();
 	S.scene_layout = wlr_scene_attach_output_layout(S.scene, S.layout);
 	for (int i = 0; i < TREES; i++) S.trees[i] = wlr_scene_tree_create(&S.scene->tree);
+	S.signs = wlr_scene_tree_create(&S.scene->tree);
+	LISTEN(&S.layout->events.change, S.layout_change, layout_changed);
 	show_trees();
 
 	S.cursor = wlr_cursor_create();
@@ -1512,6 +1536,13 @@ void soul_picture(int x, int y, const void *pixels, int width, int height) {
 	wlr_buffer_drop(b);
 	if (shown) wlr_scene_node_set_position(&shown->node, x, y);
 }
+/* the sign that something records, on every monitor, above the lock too; no width: none */
+void soul_sign(const void *pixels, int width, int height) {
+	keep_picture(&S.sign, width > 0 ? picture(pixels, width, height) : NULL);
+	place_signs();
+	struct wlr_scene_node *n;
+	wl_list_for_each(n, &S.signs->children, link) wlr_scene_buffer_set_buffer(wlr_scene_buffer_from_node(n), S.sign);
+}
 void soul_grab(int id) { S.grab = id; }   /* until the button is let go */
 /* The monitors, one by one: the name, the model and the box; 0: no more. */
 int soul_monitor_info(int i, char *name, char *model, int size, int *box) {
@@ -1625,7 +1656,7 @@ int soul_under(int *at, char *part, int size) {
 	snprintf(part, size, "%s", l ? l->namespace : "");
 	return l || !w ? 0 : w->id;
 }
-/* a frame around this box, above everything and never clicked; no width: none */
+/* a frame around this box, above everything but the sign, and never clicked; no width: none */
 void soul_outline(int x, int y, int width, int height) {
 	static struct wlr_scene_tree *tree;
 	static int is[4];
@@ -1637,6 +1668,7 @@ void soul_outline(int x, int y, int width, int height) {
 	if (width <= 0) return;
 	static const float color[] = { 1, 0.62, 0.10, 1 };
 	tree = wlr_scene_tree_create(&S.scene->tree);
+	wlr_scene_node_place_below(&tree->node, &S.signs->node);
 	int sides[4][4] = { { 0, 0, width, 2 }, { 0, height - 2, width, 2 }, { 0, 0, 2, height }, { width - 2, 0, 2, height } };
 	for (int i = 0; i < 4; i++) wlr_scene_node_set_position(
 		&wlr_scene_rect_create(tree, sides[i][2], sides[i][3], color)->node, x + sides[i][0], y + sides[i][1]);

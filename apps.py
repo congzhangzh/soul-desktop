@@ -1,8 +1,8 @@
-"""What Soul's parts share: which installed app a window belongs to, and when a part starts again."""
+"""What Soul's parts share: an app's name and icon, a menu's row, and when a part starts again."""
 import functools
 import os
 
-from gi.repository import Gio, GioUnix, GLib
+from gi.repository import Gio, GioUnix, GLib, Gtk
 
 
 @functools.lru_cache(maxsize=None)
@@ -46,6 +46,15 @@ def new_version_waits():
         return "log out"
     with open(f"{state}/code", encoding="utf-8") as f:
         return "" if f.read() == str(os.stat(f"{home}/compositor.py").st_mtime_ns) else "reload"
+
+
+def row(child, **more):
+    """A button in a menu. The pointer takes the keyboard's place along, so one row is lit, never two."""
+    button, pointer = Gtk.Button(child=child, **more), Gtk.EventControllerMotion()
+    for signal in ("enter", "motion"):
+        pointer.connect(signal, lambda *_: button.has_focus() or button.grab_focus())
+    button.add_controller(pointer)
+    return button
 
 
 def follow_code(app, *files):

@@ -23,6 +23,7 @@ class Soul:
             self.process = subprocess.Popen([SOUL, mode], env=env, stdout=log, stderr=log)
         atexit.register(self.end)
         wait(lambda: self.ask("windows") is not None, 15)
+        wait(lambda: os.path.exists(f"{self.state}/pid"), 15)       # it answers a moment before it writes this
 
     def end(self):
         if self.process.poll() is None:

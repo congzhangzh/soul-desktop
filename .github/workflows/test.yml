@@ -59,6 +59,9 @@ jobs:
       - name: The icon in the bar while something records
         run: |
           docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh recorders
+      - name: The sign that something records lies above everything, on every monitor
+        run: |
+          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh sign
       - name: Several desktops, and the viewer of a remote desktop that goes and comes
         run: |
           python3 test/desktops_alone.py

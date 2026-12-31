@@ -7,7 +7,8 @@ import subprocess
 import sys
 import time
 
-from hands import GREY, RUN, Soul, bar_buttons, bar_menu, circle, circle_menu, crosses, dots, pick, rows, tiles, wait
+from hands import (DARK, GREY, RUN, Soul, bar_buttons, bar_menu, circle, circle_menu, crosses, dots, pick, rows, tiles,
+                   wait)
 
 failed = []
 
@@ -59,7 +60,7 @@ if len(buttons) == 4:
     inner.shot("menu-full-screen")
     pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
-    time.sleep(0.5)
+    wait(lambda: len(bar_buttons(inner)) == 4)
     outside(bar_buttons(inner)[0])
     check("the bar's minimize button", lambda: host()["minimized"])
     outer.ask("focus", id=host()["id"])
@@ -111,7 +112,28 @@ time.sleep(0.5)
 inner.ask("terminal")
 wait(lambda: len(inner.ask("windows")) == 2, 10)
 time.sleep(0.5)
-pick(inner, bar_menu(inner, 0, 4), 3)
+
+
+def lit(beside):
+    """Which of the menu's rows are lit, seen where they have no words."""
+    pixel = inner.picture()[0]
+    return [i for i, (x, y) in enumerate(menu) if pixel(x + beside, y) == DARK]
+
+
+menu = circle_menu(inner, 12)
+inner.ask("point", x=menu[1][0], y=menu[1][1])
+check("the pointer lights a row of the circle's menu, only that one", lambda: lit(20) == [1])
+subprocess.run(["wtype", "-k", "Down"], env=os.environ | {"WAYLAND_DISPLAY": inner.display()}, check=True)
+check("a key goes on from there", lambda: lit(20) == [2])
+inner.ask("point", x=menu[1][0] + 3, y=menu[1][1])
+check("and the pointer takes it back when it moves", lambda: lit(20) == [1])
+inner.shot("menu-circle-one-row")
+subprocess.run(["wtype", "-k", "Escape"], env=os.environ | {"WAYLAND_DISPLAY": inner.display()}, check=True)
+time.sleep(0.5)
+menu = bar_menu(inner, 0, 4)
+inner.ask("point", x=menu[2][0], y=menu[2][1])
+check("so it is in a menu of the bar", lambda: lit(-40) == [2])
+pick(inner, menu, 3)
 inner.shot("log-out")
 check("Log out asks first", lambda: len(inner.ask("windows")) == 2 and inner.process.poll() is None)
 inner.click(500, 300)
@@ -280,8 +302,8 @@ menu = circle_menu(inner, 12)
 if menu:
     inner.click(*menu[11])          # the row "Theme": the list of them comes in the menu's place
     time.sleep(0.7)
-    menu = rows(inner, right + 22 - 6, 8)[1:]
-check("the row Theme brings a list of seven", lambda: len(menu) == 7)
+    menu = rows(inner, right + 22 - 6, 10)[1:]
+check("the row Theme brings a list of nine", lambda: len(menu) == 9)
 if menu:
     inner.click(*menu[1])
 check("a click in the circle's list of themes brings DOS",
@@ -293,6 +315,7 @@ check("the list stays open for the next one", lambda: inner.ask("dock")["theme"]
 inner.click(300, 500)
 for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
                         ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),
+                        ("next", (0xAA, 0xAA, 0xAA), (0x54, 0x54, 0x6C)), ("mac", None, None),
                         ("solaris", (0xAE, 0xB2, 0xC3), (0x4D, 0x70, 0x88))):
     inner.ask("dock", theme=name)
     check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back) if bar else colours()[0][2] > 0xA0)
