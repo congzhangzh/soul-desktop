@@ -1451,7 +1451,8 @@ async def main():
         with open(f"{STATE}/token", "w", encoding="utf-8") as f:
             f.write(token)
         soul.task(bridge(tcp, f"{STATE}/control.sock", token))
-    input_method = rules.IBUS and languages.languages() and languages.command()
+    # your rules.py may be a whole copy from before IBus
+    input_method = getattr(rules, "IBUS", True) and languages.languages() and languages.command()
     if input_method:        # with ibus-gtk3 or ibus-gtk4 installed, GTK's programs would go past Soul, straight to IBus
         os.environ["GTK_IM_MODULE"] = "wayland"
     login_bus = os.environ.pop("SOUL_LOGIN_BUS", "")        # not for a Soul inside this one
