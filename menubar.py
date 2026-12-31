@@ -7,7 +7,7 @@ import time
 
 from gi.repository import Gio, GLib, Gtk, Pango
 
-from apps import app_name, new_version_waits
+from apps import app_name, new_version_waits, row
 from door import ask
 from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
 
@@ -25,11 +25,11 @@ popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: 
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
   min-height: 0; }
 popover.menu button label { color: #1f1f24; font-weight: 400; }
-popover.menu button:hover, popover.menu button:focus { background: #1f1f24; outline: none; }
-popover.menu button:hover label, popover.menu button:focus label { color: #ffffff; }
+popover.menu button:focus { background: #1f1f24; outline: none; }
+popover.menu button:focus label { color: #ffffff; }
 popover.menu .layouts { padding: 4px; }
 popover.menu .layouts button { padding: 6px 7px; color: #1f1f24; }
-popover.menu .layouts button:hover, popover.menu .layouts button:focus { color: #ffffff; }
+popover.menu .layouts button:focus { color: #ffffff; }
 """
 
 
@@ -45,7 +45,7 @@ def layouts(choose):
     for i, name in enumerate(LAYOUTS):
         area = Gtk.DrawingArea(content_width=36, content_height=26)
         area.set_draw_func(draw, name)
-        button = Gtk.Button(child=area, tooltip_text=name)
+        button = row(area, tooltip_text=name)
         button.connect("clicked", lambda _, name=name: choose(name))
         button.connect("state-flags-changed", lambda button, _: button.get_child().queue_draw())
         grid.attach(button, i % COLUMNS, i // COLUMNS, 1, 1)
@@ -64,9 +64,9 @@ def popover(rows, layouts_for=None, side=Gtk.Align.START):
 
     for words, call, details in rows:
         label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-        row = Gtk.Button(child=label)
-        row.connect("clicked", chosen, call, details)
-        box.append(row)
+        button = row(label)
+        button.connect("clicked", chosen, call, details)
+        box.append(button)
     if layouts_for:
         box.append(layouts(lambda name: chosen(None, "tile", {"id": layouts_for, "place": name})))
     box.set_size_request(200, -1)

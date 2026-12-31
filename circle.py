@@ -9,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, Gtk, Gtk4LayerShell as Layer, Pango  # noqa: E402
 
-from apps import follow_code, new_version_waits  # noqa: E402
+from apps import follow_code, new_version_waits, row  # noqa: E402
 from door import ask  # noqa: E402
 from theme import THEMES, wear  # noqa: E402
 
@@ -26,8 +26,8 @@ window {{ background: transparent; }}
 .menu label {{ color: #1f1f24; }}
 .menu .head {{ background: #1f1f24; color: #ffffff; font-weight: 700; padding: 6px 10px; }}
 .menu button {{ background: none; border: none; border-radius: 0; box-shadow: none; padding: 7px 10px; min-height: 0; }}
-.menu button:hover, .menu button:focus {{ background: #1f1f24; outline: none; }}
-.menu button:hover label, .menu button:focus label {{ color: #ffffff; }}
+.menu button:focus {{ background: #1f1f24; outline: none; }}
+.menu button:focus label {{ color: #ffffff; }}
 .menu .choice {{ padding-left: 10px; padding-right: 22px; }}
 .menu .choice button {{ padding: 7px 0; min-width: 34px; }}
 .menu .choice button.now {{ background: #7c7c86; }}
@@ -122,7 +122,7 @@ class Circle:
             return Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=30, **more)
 
         def item(words, do, **what):
-            button = Gtk.Button(child=text(words))
+            button = row(text(words))
             button.connect("clicked", lambda _: (self.close(), ask(do, **what)))
             box.append(button)
 
@@ -131,24 +131,24 @@ class Circle:
 
         def choice(words, key, options):
             """A row of small buttons; the menu stays open, to try them."""
-            row, buttons = Gtk.Box(css_classes=["choice"]), {}
-            row.append(Gtk.Label(label=words, xalign=0, hexpand=True))
+            line, buttons = Gtk.Box(css_classes=["choice"]), {}
+            line.append(Gtk.Label(label=words, xalign=0, hexpand=True))
 
             def show(now):
                 for value, button in buttons.items():
                     button.set_css_classes(["now"] if value == now[key] else [])
 
             for value, sign in options:
-                buttons[value] = button = Gtk.Button(label=sign, tooltip_text=value.capitalize())
+                buttons[value] = button = row(Gtk.Label(label=sign), tooltip_text=value.capitalize())
                 button.connect("clicked", lambda _, value=value: show(ask("dock", **{key: value})))
-                row.append(button)
+                line.append(button)
             show(ask("dock"))
-            box.append(row)
+            box.append(line)
 
         def themes(_):
             """The list of them in the menu's place; it stays open, to look at one after the other."""
-            while row := box.get_first_child():
-                box.remove(row)
+            while old := box.get_first_child():
+                box.remove(old)
             head("Theme")
             names = {}
 
@@ -158,7 +158,7 @@ class Circle:
 
             for key in THEMES:
                 names[key] = text("")
-                button = Gtk.Button(child=names[key])
+                button = row(names[key])
                 button.connect("clicked", lambda _, key=key: show(ask("dock", theme=key)))
                 box.append(button)
             now = ask("dock")
@@ -187,15 +187,15 @@ class Circle:
             item("Quit Soul", "host", command="close")
             box.append(Gtk.Separator())
         item("A Soul inside this one", "nest")
-        hide = Gtk.Button(child=text("Hide the circle" if self.win.get_visible() else "Show the circle"),
-                          tooltip_text="Ctrl+Alt+0 opens this menu either way")
+        hide = row(text("Hide the circle" if self.win.get_visible() else "Show the circle"),
+                   tooltip_text="Ctrl+Alt+0 opens this menu either way")
         hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
         box.append(hide)
         item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
         item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
         choice("Dock icons", "size", (("small", "S"), ("medium", "M"), ("large", "L")))
         choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
-        look = Gtk.Button(child=text(f"Theme: {THEMES[ask('dock')['theme']]['name']}  ▸"))
+        look = row(text(f"Theme: {THEMES[ask('dock')['theme']]['name']}  ▸"))
         look.connect("clicked", themes)
         box.append(look)
         place()

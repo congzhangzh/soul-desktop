@@ -293,8 +293,10 @@ def themes():
     scene("themes-menu", 900)
     click(*menu[6])
     glide(at[0] - 330, at[1])
+    for _ in range(9):
+        key("Up")           # the pointer took the lit row along on its way out
     scene("themes-list", 900)
-    for name in ("dos", "win31", "win95", "win2000", "winxp", "solaris"):
+    for name in ("dos", "win31", "win95", "win2000", "winxp", "solaris", "next", "mac"):
         key("Down")
         key("Return")
         if not wait(lambda name=name: soul.ask("dock")["theme"] == name, 5):

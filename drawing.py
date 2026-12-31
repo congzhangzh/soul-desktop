@@ -8,7 +8,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Pango, PangoCairo  # noqa: E402
 
 BAR, BUTTONS = 28, 68       # as in core.c
-TILE = 14                   # a button: close, minimize, full screen, from the left
+DISC = 7                    # half a button: close, minimize, full screen, from the left
 # The parts of a layout's picture: what windows get, in 12 columns and 8 rows.
 LAYOUTS = {
     "left": [(0, 0, 6, 8)], "right": [(6, 0, 6, 8)], "top": [(0, 0, 12, 4)], "bottom": [(0, 4, 12, 4)],
@@ -31,31 +31,21 @@ def surface(width, height):
     return made, cairo.Context(made)
 
 
-def buttons(under, face, over, light, dark, sign):
-    """Three rows: of the active title bar, small tiles as in the dock; of the others, flat and pale; and with the
-    pointer on them, when the tile under it (1 to 3, or 0) is lighter. A tile's face is two colours, from the upper left
-    to the lower right."""
+def buttons(under, faces, overs, edge, sign):
+    """Three rows of round buttons: of the active title bar; of the others, pale; and with the pointer on them, when the
+    one under it (1 to 3, or 0) is lighter. A colour for each of the three, or the same three times."""
     made, c = surface(BUTTONS, 3 * BAR)
     for row in range(3):
         for i in range(3):
-            x, y = 14 + 20 * i, row * BAR + BAR // 2
-            left, top = x - TILE // 2, y - TILE // 2
-            if row == 1:
-                ink(c, light, 0.3)
-                c.rectangle(left, top, TILE, TILE)
+            x, y, pale = 14 + 20 * i, row * BAR + BAR // 2, row == 1
+            ink(c, edge, 0.3 if pale else 1)
+            c.arc(x, y, DISC, 0, 7)
+            c.fill()
+            if not pale:
+                ink(c, overs[i] if row == 2 and i + 1 == under else faces[i])
+                c.arc(x, y, DISC - 1, 0, 7)
                 c.fill()
-            else:
-                for colour, box in ((dark, (0, 0, TILE, TILE)), (light, (0, 0, TILE - 1, TILE - 1))):
-                    ink(c, colour)
-                    c.rectangle(left + box[0], top + box[1], *box[2:])
-                    c.fill()
-                shade = cairo.LinearGradient(left, top, left + TILE, top + TILE)
-                for at, colour in enumerate(over if row == 2 and i + 1 == under else face):
-                    shade.add_color_stop_rgb(at, *((colour >> shift & 255) / 255 for shift in (16, 8, 0)))
-                c.set_source(shade)
-                c.rectangle(left + 1, top + 1, TILE - 2, TILE - 2)
-                c.fill()
-            ink(c, sign, 0.4 if row == 1 else 1)
+            ink(c, sign, 0.4 if pale else 1)
             c.set_line_width(1.6)
             for x1, y1, x2, y2 in (((-3, -3, 3, 3), (-3, 3, 3, -3)), ((-3.5, 0, 3.5, 0),), ())[i]:
                 c.move_to(x + x1, y + y1)
@@ -63,9 +53,9 @@ def buttons(under, face, over, light, dark, sign):
             c.stroke()
             if i == 2:          # two corners that point away from each other
                 for s in (-1, 1):
-                    c.move_to(x + 4 * s, y - 4 * s)
-                    c.line_to(x + 4 * s, y + 1 * s)
-                    c.line_to(x - 1 * s, y - 4 * s)
+                    c.move_to(x + 3.5 * s, y - 3.5 * s)
+                    c.line_to(x + 3.5 * s, y + 1 * s)
+                    c.line_to(x - 1 * s, y - 3.5 * s)
                     c.close_path()
                 c.fill()
     return made
