@@ -15,6 +15,10 @@ from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
 
 BOOLEAN, STRING = GLib.VariantType.new("b"), GLib.VariantType.new("s")
 SOULS_OWN = "close", "minimize", "maximize", "fullscreen", "leave-fullscreen"      # its rows, for every window
+# A program's commands: these words before the alphabet, and after it.
+FIRST, LAST = ("new", "open", "save", "find", "copy", "paste", "split"), ("preferences", "about", "quit")
+# One click does harm, and only the program's own menu has the words around it.
+HARM = "kill", "delete", "erase", "destroy", "power-off", "shutdown"
 CSS = """
 .menubar { background: linear-gradient(180deg, #d4d4da, #b4b4bc); color: #1f1f24; border-bottom: 1px solid #5c5c66;
   min-height: 27px; }
@@ -186,11 +190,17 @@ def load(model, changed, deep=4):
 
 
 def commands(groups, known):
-    """Rows for what a GTK program can do now, first in its window, then all of it: the commands that need no word more.
-    They have no names for people, so "new-tab" is "New tab". known: what is in the menu already."""
+    """Rows for what a GTK program can do now, in its window and as a whole: the commands that need no word more. They
+    have no names for people, so "new-tab" is "New tab". known: what is in the menu already."""
+    def order(name):
+        word = re.split("[-_]", name)[0]
+        return FIRST.index(word) if word in FIRST else len(FIRST) + (LAST.index(word) + 1 if word in LAST else 0), name
+
     rows = {}
     for group in groups:
-        for name in sorted(group.list_actions()):
+        for name in group.list_actions():
+            if any(word in name.replace("_", "-") for word in HARM):
+                continue
             there, enabled, kind, _, _, state = group.query_action(name)
             if there and enabled and not kind and name not in known | rows.keys() and (
                     not state or state.is_of_type(BOOLEAN)):
@@ -198,7 +208,7 @@ def commands(groups, known):
                 tick = "✓ " if ticked(state, None) else ""
                 rows[name] = (tick + words[:1].upper() + words[1:], group.activate_action,
                               {"action_name": name, "parameter": None})
-    rows = list(rows.values())
+    rows = [rows[name] for name in sorted(rows, key=order)]
     return rows if len(rows) <= 12 else [*rows[:8], ("More  ▸", rows[8:], {})]
 
 
@@ -318,7 +328,8 @@ def menubar():
             groups.clear()
             shared.model = None
             show_shared()
-            name, *paths = now.get("bus") or [""]
+            bus = now.get("bus") or []
+            name, *paths = bus if len(bus) == 4 else [""]       # else a line break or a cut in what the program said
             if session and Gio.dbus_is_name(name):
                 for where, path in zip(("win", "app", "menus"), paths, strict=True):
                     if not GLib.Variant.is_object_path(path):

@@ -125,6 +125,7 @@ def circle_menu(soul, number, by_key=False):
         time.sleep(0.4)
     else:
         soul.click(*circle(soul))
+    wait(lambda: rows(soul, circle(soul)[0] + 22 - 6, number + 1), 2)
     time.sleep(0.3)
     return rows(soul, circle(soul)[0] + 22 - 6, number + 1)[1:]
 

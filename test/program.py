@@ -1,5 +1,6 @@
 """The active program's own commands in the menu at the top.
   python3 test/program.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
+import json
 import os
 import signal
 import subprocess
@@ -45,6 +46,8 @@ if sys.argv[1:2] == ["program"]:        # the program itself: this file again; "
             for name in ("new-tab", "close", "first"):      # Soul has a row "Close", the icon lists "first"
                 add(win, f"window {number}", name)
             add(win, "", "not-now", enabled=False)
+            add(win, "", "a-kill")
+            add(win, "", "power_off")
             add(win, "", "needs-a-word", kind=GLib.VariantType.new("s"))
             add(win, f"window {number}", "side_panel", state=GLib.Variant("b", True))
             if "menus" in sys.argv:
@@ -123,10 +126,10 @@ for title in ("Window 1", "Window 2"):
     time.sleep(1)
     pick(soul, bar_menu(soul, 1, 9), 2)
     check(f"New tab, in the active window: {title}", lambda title=title: done() == f"{title.lower()} new-tab")
-pick(soul, bar_menu(soul, 1, 9), 3)
-check("a command with a tick", lambda: done() == "window 2 side_panel")
 pick(soul, bar_menu(soul, 1, 9), 4)
-check("a command of the whole program", lambda: done() == "program reload-config")
+check("a command with a tick", lambda: done() == "window 2 side_panel")
+pick(soul, bar_menu(soul, 1, 9), 3)
+check("a command of the whole program, by the alphabet", lambda: done() == "program reload-config")
 
 os.kill(program.pid, signal.SIGSTOP)
 start = time.monotonic()
@@ -147,26 +150,40 @@ menu = bar_menu(soul, 1, 6)
 soul.shot("program-with-menus")
 pick(soul, menu, 5)             # so there are six rows: its commands are not there twice
 check("Soul's rows without its commands", lambda: len(soul.ask("windows")) == 1)
+left = soul.ask("windows")[0]["title"].lower()
 time.sleep(1)
 menu = bar_menu(soul, 2, 3)     # File: Open, Save, Recent
 soul.shot("program-file")
 pick(soul, menu, 1)
 check("a grey row does nothing", lambda: not done() and len(inside(menu, 3)) == 3, 1)
 pick(soul, menu, 0)
-check("File, Open", lambda: done() == "window 1 open")
+check("File, Open", lambda: done() == f"{left} open")
 menu = bar_menu(soul, 2, 3)
 pick(soul, menu, 2)
 soul.shot("program-recent")
 pick(soul, menu, 0)             # its one row comes where the first one was
-check("a menu in a menu, and a command with a word", lambda: done() == "window 1 recent letter")
+check("a menu in a menu, and a command with a word", lambda: done() == f"{left} recent letter")
 pick(soul, bar_menu(soul, 3, 2), 0)
-check("View, a tick", lambda: done() == "window 1 side_panel")
+check("View, a tick", lambda: done() == f"{left} side_panel")
 bar_menu(soul, 3, 2)
 soul.shot("program-view")
 for key in ("Down", "Return"):
     subprocess.run(["wtype", "-k", key], env=env, check=True)
     time.sleep(0.3)
 check("by keys: down, Return", lambda: done() == "program reload-config")
+
+
+def words_end():
+    """Where the words at the left of the bar end."""
+    pixel, width, _ = soul.picture()
+    return max(x for x in range(width // 2) if max(pixel(x, 13)) < 0x60)
+
+
+before = words_end()
+with open(f"{soul.state}/focus.new", "w", encoding="utf-8") as f:       # as after a program with a line break in a path
+    json.dump({"id": 0, "app": "A name that is longer than that of the program", "bus": [":1.1", "/a", "/b"]}, f)
+os.replace(f"{soul.state}/focus.new", f"{soul.state}/focus")
+check("a program that says nonsense: its name, no commands", lambda: words_end() > before)
 program.kill()
 program.wait()
 check("they go with the program", lambda: not soul.ask("windows"))
