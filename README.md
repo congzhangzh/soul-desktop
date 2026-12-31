@@ -120,6 +120,8 @@ open the port to the internet.
 - A small red icon at the far right while a program records. A click lists them, and what each one takes: screen,
   microphone, sound (what the computer plays) or camera. An RDP server counts too; `UNSEEN` in `rules.py` leaves one out.
 
+The dock's square tiles follow [Window Maker](https://www.windowmaker.org/). Thank you to the people who keep it alive.
+
 ### Themes
 
 ![The list of themes in the circle's menu; the whole desktop changes its look with each one](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
