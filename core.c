@@ -97,6 +97,7 @@ struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_serve
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, reposition, destroy; };
 struct output { struct wlr_output *out; struct wlr_scene_buffer *sign; struct wl_listener frame, state, destroy, commit; };
 struct keyboard { struct wlr_keyboard *kb; struct wl_client *from; struct wl_listener key, mods, destroy; };   /* from: a program's */
+struct list { struct wlr_input_popup_surface_v2 *popup; struct wlr_scene_tree *tree; struct wl_list link; struct wl_listener map, unmap, destroy; };
 struct text { struct wlr_text_input_v3 *in; struct wl_list link; struct wl_listener enable, commit, disable, destroy; };
 
 static struct {
@@ -143,11 +144,13 @@ static struct {
 	/* what writes Japanese: an engine (fcitx5, say) between the keyboard and a program's text field */
 	struct wlr_input_method_v2 *engine;
 	struct wl_list texts;            /* struct text: the programs that can take its words */
+	struct wl_list lists;            /* struct list: the words to choose from */
+	struct wlr_scene_tree *over;     /* where they are shown: like the picture of a drag in none of the trees, so no click finds them */
 	struct text *writing;            /* the field that has the keyboard, while the engine is on for it */
 	uint8_t engines[96];             /* a bit for each key that went down for the engine: it hears of its end too */
 	int unread;                      /* how often in a row the engine had not read what it got */
 	struct wl_event_source *engine_clock;
-	struct wl_listener new_text, new_engine, engine_commit, engine_grab, engine_free, engine_gone, focus_change;
+	struct wl_listener new_text, new_engine, engine_commit, engine_grab, engine_free, engine_gone, engine_list, focus_change;
 } S;
 
 /* Soul's own window on another desktop, see host_start */
@@ -406,12 +409,14 @@ static void output_commit(struct wl_listener *li, void *data) {
 	const pixman_box32_t *r = pixman_region32_rectangles(&e->state->damage, &count);
 	for (int i = 0; i < count; i++) N.pixels += (long long)(r[i].x2 - r[i].x1) * (r[i].y2 - r[i].y1);
 }
+static void place_lists(void);
 static void output_frame(struct wl_listener *li, void *data) {
 	struct output *o = wl_container_of(li, o, frame);
 	struct wlr_scene_output *so = wlr_scene_get_scene_output(S.scene, o->out);
 	struct timespec from, t;
 	long long before = N.frames;
 	clock_gettime(CLOCK_MONOTONIC, &from);
+	place_lists();
 	wlr_scene_output_commit(so, NULL);
 	clock_gettime(CLOCK_MONOTONIC, &t);
 	if (N.frames != before) {
@@ -1211,6 +1216,58 @@ static void new_text(struct wl_listener *li, void *data) {
 	LISTEN(&t->in->events.destroy, t->destroy, text_destroy);
 	words_go_to(S.seat->keyboard_state.focused_surface);
 }
+/* The list of words stands under the cursor, or above it at the lower edge, whole on its monitor. The field may be anywhere:
+ * its window moves, is hidden or in the overview, so this is looked at before each picture. */
+struct field { const struct wlr_surface *surface; int x, y; bool seen; };
+static void find_field(struct wlr_scene_buffer *b, int x, int y, void *data) {
+	struct field *f = data;
+	struct wlr_scene_surface *part = wlr_scene_surface_try_from_buffer(b);
+	if (part && part->surface == f->surface) { f->x = x; f->y = y; f->seen = true; }
+}
+static void place_lists(void) {
+	struct list *l;
+	bool any = false;
+	wl_list_for_each(l, &S.lists, link) any |= l->popup->surface->mapped || l->tree->node.enabled;
+	if (!any) return;
+	struct field f = { .surface = S.writing ? S.writing->in->focused_surface : NULL };
+	struct wlr_box room;
+	for (int i = 0; f.surface && i < TREES; i++)
+		if (S.trees[i]->node.enabled) wlr_scene_node_for_each_buffer(&S.trees[i]->node, find_field, &f);
+	const struct wlr_box *at = f.seen ? &S.writing->in->current.cursor_rectangle : NULL;
+	bool on = f.seen && room_at(f.x + at->x, f.y + at->y + at->height / 2, true, &room);
+	wl_list_for_each(l, &S.lists, link) {
+		const struct wlr_surface *words = l->popup->surface;
+		wlr_scene_node_set_enabled(&l->tree->node, on && words->mapped);
+		if (!on || !words->mapped) continue;
+		int w = words->current.width, h = words->current.height, x = f.x + at->x, y = f.y + at->y + at->height;
+		if (y + h > room.y + room.height) y = f.y + at->y - h;
+		if (x + w > room.x + room.width) x = room.x + room.width - w;
+		if (x < room.x) x = room.x;
+		if (y < room.y) y = room.y;
+		wlr_scene_node_set_position(&l->tree->node, x, y);
+	}
+}
+static void list_map(struct wl_listener *li, void *data) { place_lists(); }
+static void list_unmap(struct wl_listener *li, void *data) { place_lists(); }
+static void list_destroy(struct wl_listener *li, void *data) {
+	struct list *l = wl_container_of(li, l, destroy);
+	wl_list_remove(&l->map.link);
+	wl_list_remove(&l->unmap.link);
+	wl_list_remove(&l->destroy.link);
+	wl_list_remove(&l->link);
+	wlr_scene_node_destroy(&l->tree->node);
+	free(l);
+}
+static void new_list(struct wl_listener *li, void *data) {
+	struct list *l = calloc(1, sizeof(*l));
+	l->popup = data;
+	l->tree = wlr_scene_subsurface_tree_create(S.over, l->popup->surface);
+	wl_list_insert(&S.lists, &l->link);
+	LISTEN(&l->popup->surface->events.map, l->map, list_map);
+	LISTEN(&l->popup->surface->events.unmap, l->unmap, list_unmap);
+	LISTEN(&l->popup->events.destroy, l->destroy, list_destroy);
+	place_lists();
+}
 static void engine_commit(struct wl_listener *li, void *data) {     /* its words, those not chosen yet too */
 	const struct wlr_input_method_v2_state *now = &S.engine->current;
 	if (!S.writing) return;
@@ -1241,6 +1298,7 @@ static void engine_gone(struct wl_listener *li, void *data) {
 	S.engine = NULL;
 	wl_list_remove(&S.engine_commit.link);
 	wl_list_remove(&S.engine_grab.link);
+	wl_list_remove(&S.engine_list.link);
 	wl_list_remove(&S.engine_gone.link);
 	words_go_to(NULL);              /* what was not chosen yet goes with it */
 }
@@ -1252,6 +1310,7 @@ static void new_engine(struct wl_listener *li, void *data) {
 	memset(S.engines, 0, sizeof(S.engines));
 	LISTEN(&engine->events.commit, S.engine_commit, engine_commit);
 	LISTEN(&engine->events.grab_keyboard, S.engine_grab, engine_grab);
+	LISTEN(&engine->events.new_popup_surface, S.engine_list, new_list);
 	LISTEN(&engine->events.destroy, S.engine_gone, engine_gone);
 	words_go_to(S.seat->keyboard_state.focused_surface);
 }
@@ -1668,6 +1727,9 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.signs = wlr_scene_tree_create(&S.scene->tree);
 	S.dragged = wlr_scene_tree_create(&S.scene->tree);
 	wlr_scene_node_place_below(&S.dragged->node, &S.trees[LOCK]->node);
+	S.over = wlr_scene_tree_create(&S.scene->tree);
+	wlr_scene_node_place_below(&S.over->node, &S.trees[LOCK]->node);
+	wl_list_init(&S.lists);
 	LISTEN(&S.layout->events.change, S.layout_change, layout_changed);
 	show_trees();
 
