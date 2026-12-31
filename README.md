@@ -232,6 +232,8 @@ SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
 
 To Python, Wayland and X, which make it all work.
 
+To the [FreeRDP](https://www.freerdp.com/) community: they gave me the chance to try ideas, and helped this project come to life.
+
 To Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE: not only for the daily use, their manuals taught me a lot.
 
 ## License
