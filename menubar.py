@@ -5,7 +5,7 @@ import json
 import os
 import time
 
-from gi.repository import Gio, GLib, Gtk, Pango
+from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
 
 from apps import app_name, new_version_waits, row
 from door import ask
@@ -25,6 +25,7 @@ popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: 
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
   min-height: 0; }
 popover.menu button label { color: #1f1f24; font-weight: 400; }
+popover.menu button:hover { background: none; }
 popover.menu button:focus { background: #1f1f24; outline: none; }
 popover.menu button:focus label { color: #ffffff; }
 popover.menu .layouts { padding: 4px; }
@@ -70,6 +71,14 @@ def popover(rows, layouts_for=None, side=Gtk.Align.START):
     if layouts_for:
         box.append(layouts(lambda name: chosen(None, "tile", {"id": layouts_for, "place": name})))
     box.set_size_request(200, -1)
+
+    # the bar and the dock leave the keyboard to the windows, but not while a menu of theirs is open: arrows, Escape
+    def keyboard(pop, mode):
+        Layer.set_keyboard_mode(pop.get_root(), mode)
+        pop.get_root().queue_draw()     # the wish goes out with the next picture
+
+    pop.connect("map", keyboard, Layer.KeyboardMode.EXCLUSIVE)
+    pop.connect("unmap", keyboard, Layer.KeyboardMode.NONE)
     return pop
 
 

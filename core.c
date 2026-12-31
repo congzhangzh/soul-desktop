@@ -570,21 +570,26 @@ static void new_popup(struct wl_listener *li, void *data) {
 }
 
 /* ---- layers ---- */
-static void layer_commit(struct wl_listener *li, void *data) {
-	struct layer *l = wl_container_of(li, l, commit);
-	if (l->surface->initial_commit || l->surface->current.committed) arrange();
-}
-/* The one place that says who has the keyboard: a layer that wants it (the circle's menu), else the active window. */
+/* The one place that says who has the keyboard: a layer that wants it (the circle's menu, the bar while its menu is
+ * open), else the active window. */
 static void give_keyboard(void) {
 	struct wlr_surface *to = S.focused && !S.locked ? win_surface(S.focused) : NULL;
+	/* a program's open menu keeps the keyboard where it is; a layer gets it all the same, for the menu is its own */
+	void (*enter)(struct wlr_seat *, struct wlr_surface *, const uint32_t[], size_t, const struct wlr_keyboard_modifiers *) =
+		wlr_seat_keyboard_notify_enter;
 	struct layer *l;
 	wl_list_for_each(l, &S.layers, link)
 		if (l->surface->surface->mapped && (!S.locked || l->scene->tree->node.parent == S.trees[LOCK]) && l->surface->current.keyboard_interactive ==
-				ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE) { to = l->surface->surface; break; }
+				ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE) { to = l->surface->surface; enter = wlr_seat_keyboard_enter; break; }
 	struct wlr_keyboard *kb = wlr_seat_get_keyboard(S.seat);
 	if (!to) wlr_seat_keyboard_notify_clear_focus(S.seat);
-	else if (kb) wlr_seat_keyboard_notify_enter(S.seat, to, kb->keycodes, kb->num_keycodes, &kb->modifiers);
-	else wlr_seat_keyboard_notify_enter(S.seat, to, NULL, 0, NULL);
+	else if (kb) enter(S.seat, to, kb->keycodes, kb->num_keycodes, &kb->modifiers);
+	else enter(S.seat, to, NULL, 0, NULL);
+}
+static void layer_commit(struct wl_listener *li, void *data) {
+	struct layer *l = wl_container_of(li, l, commit);
+	if (l->surface->initial_commit || l->surface->current.committed) arrange();
+	if (l->surface->current.committed & WLR_LAYER_SURFACE_V1_STATE_KEYBOARD_INTERACTIVITY) give_keyboard();
 }
 static void layer_mapped(struct wl_listener *li, void *data) { arrange(); give_keyboard(); }
 static void layer_popup(struct wl_listener *li, void *data) {
