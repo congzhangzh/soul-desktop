@@ -237,6 +237,8 @@ Soul stands on the work of many people.
 - **[Window Maker](https://www.windowmaker.org/)** is where the dock's square tiles come from. Thank you to the people who keep it alive.
 - **Red Hat, Solaris, SUSE, FreeBSD, Fedora, Debian and Mac OS X:** I have tried them all over the years, in this order,
   and their communities and manuals taught me so much.
+- **Arch Linux:** its documentation is what I read most of the time.
+- **KDE and GNOME:** they argue, I listen, and I love them both, GNOME a little more.
 - **DOS, with QBasic, Turbo C and Turbo Pascal:** my hacker days, when I wrote assembly in `DEBUG.EXE`.
 - **Windows 3.2, 95, 98, 2000, Me, XP, 7, 8, 10 and 11** were part of the way too. My own favourite is Windows 2000.
 
