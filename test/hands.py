@@ -49,9 +49,16 @@ class Soul:
         time.sleep(0.4)
 
     def looks(self):
-        """Its screen as it is, to compare."""
-        env = os.environ | {"WAYLAND_DISPLAY": self.display()}
-        return subprocess.run(["grim", "-t", "ppm", "-"], env=env, capture_output=True, check=True).stdout
+        """Its screen as it is, to compare. No picture can be made while the screen changes its size: try again."""
+        env, said = os.environ | {"WAYLAND_DISPLAY": self.display()}, []
+        for _ in range(40):
+            grim = subprocess.run(["grim", "-t", "ppm", "-"], env=env, capture_output=True)
+            if grim.returncode == 0:
+                return grim.stdout
+            said.append(grim.stderr.decode("utf-8", "replace").strip())
+            print("no picture:", said[-1], flush=True)
+            time.sleep(0.05)
+        raise RuntimeError(f"no picture of the screen: {said[-1]}")
 
     def picture(self):
         """pixel(x, y) -> (r, g, b), width, height"""
