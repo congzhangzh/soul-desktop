@@ -1,0 +1,35 @@
+#!/bin/bash
+# For a system whose packages lack something that Soul needs: what works there all the same, and is it still missing?
+# The words are what "soul doctor" must name as missing, exactly: red on the day the system brings it, and then the
+# system moves up to the whole test, smoke.sh.
+#   docker run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] IMAGE /soul/test/system-part.sh "Gtk4LayerShell 1.0" ...
+set -uo pipefail
+if [ "$(id -u)" = 0 ]; then
+    mkdir -p /run/user/1000 /out; chown tester: /run/user/1000 /out; chmod 700 /run/user/1000
+    printf '%s\n' "$@" | sort > /run/user/1000/lacks
+    exec su tester -s /bin/bash -c "XDG_RUNTIME_DIR=/run/user/1000 LANG=C.UTF-8 bash $0"
+fi
+fails=0; cd ~ || exit 1
+check() { local what=$1; shift; if "$@"; then echo "PASS $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi; }
+within() { for _ in $(seq 100); do eval "$1" >/dev/null 2>&1 && return 0; sleep 0.1; done; return 1; }
+soul() { bash ~/package/soul_desktop/soul "$@"; }
+windows() { soul ask '{"do":"windows"}'; }
+
+check "the package unpacks" python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" /dist/*.whl ~/package
+soul doctor > ~/doctor; cat ~/doctor
+sed -n 's/^missing //p' ~/doctor | sort > ~/missing
+check "what is missing is what we know, no more and no less" [ "$(cat "$XDG_RUNTIME_DIR/lacks")" = "$(cat ~/missing)" ]
+soul headless > ~/soul.log 2>&1 &
+check "Soul's core is up" within "windows | grep -q '^\['"
+WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") GSK_RENDERER=cairo python3 /soul/test/system_app.py ~/typed > ~/app.log 2>&1 &
+check "a program opens" within "windows | grep -q org.example.typing"
+sleep 0.5
+for code in 31 24 22 38 28; do      # s o u l Return, as a keyboard sends them
+    soul ask "{\"do\":\"key\",\"x\":$code}" > /dev/null
+done
+check "typing reaches it" within "grep -qx soul ~/typed"
+cp "$XDG_RUNTIME_DIR"/soul/*.log ~/soul.log /out/ 2>/dev/null
+soul stop
+check "it stops, and nothing stays" within "! pgrep -f 'compositor\.py|system_app\.py'"
+[ $fails = 0 ] || { echo "--- program"; tail -20 ~/app.log; echo "--- soul.log"; tail -30 ~/soul.log; }
+echo "$fails failed"; exit $((fails > 0))

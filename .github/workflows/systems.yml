@@ -1,0 +1,128 @@
+# On which systems does Soul start? It only reports: test.yml is the one test that a release waits for, and nothing
+# waits for this file. Three levels, over system and processor together:
+#   1  must have    Linux x64
+#   2  wanted       Linux arm64
+#   3  if possible  (nothing yet)
+# A system whose packages lack something runs the smaller test, system-part.sh, and its name says so. That test turns
+# red on the day the system brings what was missing; then "lacks" goes, and the whole test runs there too.
+# Not here, because Soul does not start there: Red Hat 9 and its rebuilds (their Python is 3.9, Soul needs 3.10).
+# Known: until its repair is on main, test/tiling.py reads the free area too early now and then, and "a frame at the
+# edge" fails on any system. Red for another reason on Arch Linux: the dock may take footclient for the terminal.
+# Not here for arm64: Arch Linux (it is made for x64 only).
+name: systems
+
+on:
+  push:
+    branches: [feature-ci-systems]
+  workflow_dispatch:
+
+concurrency:
+  group: systems-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  wheel-x64:
+    name: "1 · Linux x64 · the package"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps: &wheel
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0      # the version is the git tag
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v5
+        with:
+          path: dist/sources
+          key: sources-${{ hashFiles('packaging/sources.lock') }}
+      - run: test/system-wheel.sh "$PWD/dist/wheel"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.job }}
+          path: dist/wheel/
+          retention-days: 7
+
+  wheel-arm64:
+    name: "2 · Linux arm64 · the package"
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps: *wheel
+
+  linux-x64:
+    name: "1 · Linux x64 · ${{ matrix.system }}"
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - &oldstable
+            system: "Debian oldstable: no dock (no GTK 4 layer shell, GLib without GioUnix)"
+            image: docker.io/library/debian:oldstable
+            lacks: |-
+              Gtk4LayerShell 1.0
+              GioUnix 2.0
+          - &stable {system: Debian stable, image: "docker.io/library/debian:stable"}
+          - &testing {system: Debian testing, image: "docker.io/library/debian:testing"}
+          - &f44 {system: Fedora 44, image: "registry.fedoraproject.org/fedora:44"}
+          - &f45 {system: Fedora 45, image: "registry.fedoraproject.org/fedora:45"}
+          - &rawhide {system: Fedora Rawhide, image: "registry.fedoraproject.org/fedora:rawhide"}
+          - &rh10
+            system: "Red Hat 10, as AlmaLinux: no dock (no GTK 4 layer shell)"
+            image: docker.io/library/almalinux:10
+            lacks: &el10 |-
+              Gtk4LayerShell 1.0
+              grim
+              wtype
+          - &stream10
+            system: "CentOS Stream 10: no dock (no GTK 4 layer shell)"
+            image: quay.io/centos/centos:stream10
+            lacks: *el10
+          - &leap160
+            system: "openSUSE Leap 16.0: no dock (no GTK 4 layer shell)"
+            image: docker.io/opensuse/leap:16.0
+            lacks: Gtk4LayerShell 1.0
+          - &leap161
+            system: "openSUSE Leap 16.1: no dock (no GTK 4 layer shell)"
+            image: docker.io/opensuse/leap:16.1
+            lacks: Gtk4LayerShell 1.0
+          - &tumbleweed {system: openSUSE Tumbleweed, image: "docker.io/opensuse/tumbleweed:latest"}
+          - {system: Arch Linux, image: "docker.io/library/archlinux:latest"}
+    steps: &try
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: ${{ env.WHEEL }}
+          path: dist/wheel/
+      - name: Try Soul there
+        env:
+          IMAGE: ${{ matrix.image }}
+          LACKS: ${{ matrix.lacks }}
+        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" "$IMAGE" "$LACKS"
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-${{ github.job }}-${{ strategy.job-index }}
+          path: shots/
+          retention-days: 7
+
+  linux-arm64:
+    name: "2 · Linux arm64 · ${{ matrix.system }}"
+    needs: wheel-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-arm64
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [*oldstable, *stable, *testing, *f44, *f45, *rawhide, *rh10, *stream10, *leap160, *leap161, *tumbleweed]
+    steps: *try
