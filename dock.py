@@ -12,6 +12,7 @@ from gi.repository import Gio, GioUnix, GLib, Gtk, Gtk4LayerShell as Layer  # no
 
 import apps  # noqa: E402
 import menubar  # noqa: E402
+import rules  # noqa: E402
 from apps import app_icon, app_id, app_name  # noqa: E402
 from door import ask  # noqa: E402
 from theme import wear  # noqa: E402
@@ -249,12 +250,17 @@ def only_tiles(win):
 
 
 def favourites():
-    """GNOME's favourites; without GNOME, one app of each kind that is installed."""
+    """GNOME's favourites; without GNOME, one app of each kind that is installed: of the terminals the one Soul opens
+    too, else the shortest name, for foot comes with foot-server and footclient, in any order."""
     schemas = Gio.SettingsSchemaSource.get_default()
     if schemas and schemas.lookup("org.gnome.shell", True):
         return Gio.Settings.new("org.gnome.shell").get_strv("favorite-apps")
+
+    def order(info):
+        return os.path.basename(info.get_executable() or "") != rules.TERMINAL, len(info.get_id()), info.get_id()
+
     found = {}
-    for info in Gio.AppInfo.get_all():
+    for info in sorted(Gio.AppInfo.get_all(), key=order):
         if info.should_show():
             for kind in (info.get_categories() or "").split(";"):
                 found.setdefault(kind, info.get_id())
