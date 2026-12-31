@@ -76,14 +76,17 @@ os.chmod(f"{RUN}/sign-fake/pw-dump", 0o755)
 os.environ["PATH"] = f"{RUN}/sign-fake:{os.environ['PATH']}"
 os.environ["WLR_HEADLESS_OUTPUTS"] = "2"
 soul = Soul("sign", "desktop")
-wait(lambda: soul.ask("usable")[1] == 28 and soul.ask("usable")[3] < 690, 10)
+wait(lambda: soul.ask("usable")[1] >= 28 and soul.ask("usable")[3] < 690, 10)
+TOP = soul.ask("usable")[1]      # 28, or more with a taller font: then the sign in the bar is as much lower
 
 
 def sign(monitor, pixel):
     """What the corner of this monitor shows: the dot's colour with its light ring around it, else None."""
-    x, y = WIDE * monitor + WIDE - 16, 14
-    ring = all(pixel(x + a, y + b) == WHITE for a, b in ((-6, 0), (5, 0), (0, -6), (0, 5)))
-    return {RED: "red", GREY: "grey"}.get(pixel(x, y)) if ring else None
+    x = WIDE * monitor + WIDE - 16
+    for y in {14, TOP - 14}:
+        if all(pixel(x + a, y + b) == WHITE for a, b in ((-6, 0), (5, 0), (0, -6), (0, 5))):
+            return {RED: "red", GREY: "grey"}.get(pixel(x, y))
+    return None
 
 
 def signs():
@@ -180,7 +183,7 @@ def there(how):
 def cover(how, what):
     before = len(soul.ask("windows"))
     program = subprocess.Popen([sys.executable, COVER, how], env=os.environ | {
-        "WAYLAND_DISPLAY": soul.display(), "LD_PRELOAD": "libgtk4-layer-shell.so.0"})
+        "WAYLAND_DISPLAY": soul.display(), "LD_PRELOAD": "libgtk4-layer-shell.so.0", "GSK_RENDERER": "cairo"})
     check(f"{what} is there", lambda: there(how), 8)
     time.sleep(0.5)
     check(f"{what}: red above it", lambda: there(how) and both("red")())
@@ -217,13 +220,13 @@ check("the inspector's frame: red", both("red"))
 soul.ask("fullscreen")
 soul.ask("inspect")
 for _ in range(8):          # Soul starts it again after half a second: a picture from between
-    wait(lambda: soul.ask("usable")[1] == 28, 10)
+    wait(lambda: soul.ask("usable")[1] == TOP, 10)
     subprocess.run(["pkill", "-KILL", "-f", "/dock[.]py"])
     seen = soul.picture()[0]
     if bare := min(seen(WIDE - 60, 4)) < 0x90:
         break
 check("the dock was ended, the bar is gone: red", lambda: bare and [sign(i, seen) for i in (0, 1)] == ["red"] * 2, 0.1)
-check("the dock is back: red over its bar", lambda: soul.ask("usable")[1] == 28 and both("red")(), 10)
+check("the dock is back: red over its bar", lambda: soul.ask("usable")[1] == TOP and both("red")(), 10)
 soul.ask("lock")
 wait(lambda: subprocess.run(["pgrep", "-f", "/lock[.]py"], capture_output=True).returncode == 0)
 time.sleep(1)
