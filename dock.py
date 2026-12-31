@@ -34,7 +34,7 @@ button.tile:active { border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }
 .bar { background: #1f1f24; color: #ffffff; border: 2px solid; border-color: #5c5c66 #000000 #000000 #5c5c66; }
 .bar .name { font-weight: 700; }
 .bar button {
-  min-width: 26px; min-height: 22px; padding: 0; margin: 0; border-radius: 0; box-shadow: none;
+  min-width: 22px; min-height: 22px; padding: 0; margin: 0 2px; border-radius: 13px; box-shadow: none;
   border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   background: linear-gradient(135deg, #b9b9c2, #85858f); color: #1f1f24;
 }
