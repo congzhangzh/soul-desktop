@@ -90,10 +90,25 @@ window.desk { background: linear-gradient(180deg, #3f7fdc, #a9cbf5 62%, #7db53c 
 .front .dot { background: #ffffff; }
 .menu, popover.menu > contents { background: #ffffff; border-color: #aca899; }
 """},
+    "motif": {"name": "Motif", "face": "#c4c4c4", "light": "#ffffff", "dark": "#6b6b6b", "title": "#5f9ea0",
+              "on_title": "#000000", "over": "#d6d6d6", "panel": "#c4c4c4", "mark": "#6b6b6b", "back": "#2f4f4f",
+              "dim": "#182828", "font": SANS, "line": True, "more": """
+box.menu, popover.menu > contents, .panel, .card, .bar { border: 3px solid;
+  border-color: #ffffff #6b6b6b #6b6b6b #ffffff; }
+.menu button, popover.menu button { border: 2px solid #c4c4c4; padding: 4px 10px; }
+.menubar button { border: 2px solid transparent; padding: 0 8px; }
+.menu button:focus, popover.menu button:focus, .menubar button:hover, .menubar button:checked { background: #d6d6d6;
+  border-color: #ffffff #6b6b6b #6b6b6b #ffffff; }
+.menubar button:hover, .menubar button:checked { color: #000000; }
+.menu .choice button, popover.menu .layouts button { padding: 4px 5px; }
+.menubar { border-bottom: 2px solid #6b6b6b; }
+.panel .head button, .panel .head button label { color: #000000; }
+.dot { border-radius: 0; background: #5f9ea0; border: 1px solid #6b6b6b; }
+"""},
     "solaris": {"name": "Solaris", "face": "#aeb2c3", "light": "#e4e7f0", "dark": "#5b5f70", "title": "#b24d7a",
                 "on_title": "#ffffff", "over": "#c3c7d6", "panel": "#959ab0", "mark": "#7a7f94", "back": "#4d7088",
                 "dim": "#2f4656", "font": '"Lucida Sans", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif',
-                "line": True, "more": """
+                "more": """
 .front { background: #aeb2c3; border: 3px solid; border-color: #e4e7f0 #5b5f70 #5b5f70 #e4e7f0; padding: 4px; }
 .front .line { background: #5b5f70; }
 .inspector { background: #3c5a6e; }

@@ -11,7 +11,8 @@ failed = []
 # The three buttons, and the one under the pointer; in the title bar of another window they are PALE.
 LOOKS = {"soul": ("a6a6b0",) * 3 + ("dcdce2",) * 3, "dos": ("aaaaaa",) * 3 + ("55ffff",) * 3,
          "win95": ("c0c0c0",) * 3 + ("cccccc",) * 3, "winxp": ("ece9d8",) * 3 + ("c1d2ee",) * 3,
-         "next": ("aaaaaa",) * 3 + ("d0d0d0",) * 3, "wmaker": ("aaaaaa",) * 3 + ("c4c4cc",) * 3,
+         "next": ("aaaaaa",) * 3 + ("d0d0d0",) * 3, "motif": ("c4c4c4",) * 3 + ("d6d6d6",) * 3,
+         "wmaker": ("aaaaaa",) * 3 + ("c4c4cc",) * 3,
          "gnome": ("d6d6da",) * 3 + ("f8f8fa",) * 3,
          "mac": ("e8604f", "e9b23a", "4db35a", "f59a8d", "f6d27c", "8ad394")}
 PALE = "8a8a94"
@@ -239,7 +240,7 @@ def answers():
 
 check("GTK hears that Soul draws the bar, and a program that asks itself, as Ghostty does, keeps its own",
       lambda: answers() == {4: 2, 5: 1})
-for name in ("dos", "win95", "winxp", "next", "mac", "gnome", "wmaker", "soul"):
+for name in ("dos", "win95", "winxp", "motif", "next", "mac", "gnome", "wmaker", "soul"):
     soul.ask("dock", theme=name)
     time.sleep(0.5)
     soul.shot(f"theme-{name}")

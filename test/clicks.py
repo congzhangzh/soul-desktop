@@ -307,8 +307,8 @@ menu = circle_menu(inner, 12)
 if menu:
     inner.click(*menu[11])          # the row "Theme": the list of them comes in the menu's place
     time.sleep(0.7)
-    menu = rows(inner, right + 22 - 6, 12)[1:]
-check("the row Theme brings a list of eleven", lambda: len(menu) == 11)
+    menu = rows(inner, right + 22 - 6, 13)[1:]
+check("the row Theme brings a list of twelve", lambda: len(menu) == 12)
 inner.shot("themes-list")
 if menu:
     inner.click(*menu[3])
@@ -318,12 +318,13 @@ inner.shot("theme-dos")
 keys("-k Down", "-k Return")            # not a click: with DOS's font the rows are at other places
 check("the list stays open for the next one", lambda: inner.ask("dock")["theme"] == "win31")
 keys(*["-k Down"] * 4, "-k Return")
-check("the keys go over the line to the next group", lambda: inner.ask("dock")["theme"] == "solaris")
+check("the keys go over the line to the next group", lambda: inner.ask("dock")["theme"] == "motif")
 inner.click(300, 500)
 for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
                         ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),
                         ("next", (0xAA, 0xAA, 0xAA), (0x55, 0x55, 0x55)), ("mac", None, None),
                         ("gnome", (0, 0, 0), (0x3B, 0x6D, 0x9C)), ("wmaker", None, (0x50, 0x50, 0x75)),
+                        ("motif", (0xC4, 0xC4, 0xC4), (0x2F, 0x4F, 0x4F)),
                         ("solaris", (0xAE, 0xB2, 0xC3), (0x4D, 0x70, 0x88))):
     inner.ask("dock", theme=name)
     check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back) if bar else
