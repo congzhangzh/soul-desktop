@@ -23,7 +23,8 @@ case $(uname -s) in
             tar -xpf $set.tar.xz -C /
         done
         pkg_add -u bash python312 py312-gobject3 py312-cairo gtk4 gtk4-layer-shell gobject-introspection \
-            dbus dconf grim wtype adwaita-icon-theme dejavu-ttf xkeyboard-config wlroots wayland-protocols pkgconf ;;
+            dbus dconf grim wtype adwaita-icon-theme dejavu-ttf xkeyboard-config wlroots xcb-util-wm \
+            wayland-protocols pkgconf ;;
     *) echo "this is for FreeBSD and NetBSD"; exit 1 ;;
 esac
 dbus-uuidgen --ensure
@@ -39,7 +40,7 @@ mkdir -p $build/sys $home/run; chmod 700 $home/run; : > $home/run/lacks
 # as it is. This goes when core.c no longer needs it.
 printf '#define PR_SET_NAME 15\n#define prctl(what, name) ((void)(name))\n' > $build/sys/prctl.h
 
-# as in build.sh, with this system's own compiler
+# as in build.sh, with this system's own compiler; the packages' headers first: NetBSD's own xcb_icccm.h is an older one
 protocols=$prefix/share/wayland-protocols
 xdg=$protocols/stable/xdg-shell/xdg-shell.xml
 inhibit=$protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml
@@ -49,7 +50,7 @@ wayland-scanner client-header $inhibit $build/keyboard-shortcuts-inhibit-client-
 wayland-scanner private-code $inhibit $build/keyboard-shortcuts-inhibit-protocol.c
 wayland-scanner server-header "$here/protocol/wlr-layer-shell-unstable-v1.xml" $build/wlr-layer-shell-unstable-v1-protocol.h
 # shellcheck disable=SC2046
-if cc -g -O2 -Wall -Wno-unused-parameter -shared -fPIC -o $build/libsoul.so "$here/core.c" $build/*-protocol.c -I$build \
+if cc -g -O2 -Wall -Wno-unused-parameter -shared -fPIC -o $build/libsoul.so "$here/core.c" $build/*-protocol.c -I$build -I$prefix/include \
     $(pkgconf --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1 xcb) -Wl,-rpath,$prefix/lib -Wl,-rpath,/usr/X11R7/lib
 then echo "PASS the core builds"; else echo "FAIL the core builds"; exit 1; fi
 

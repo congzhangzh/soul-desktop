@@ -17,7 +17,7 @@ if [ -n "${4:-}" ]; then
     run part /soul/test/system-part.sh "${lacks[@]}"
 else
     run clicks /soul/test/smoke.sh clicks &         # three at a time: this one takes as long as the others together
-    { run smoke /soul/test/smoke.sh; for suite in tiling titlebar recorders; do run $suite /soul/test/smoke.sh $suite; done; } &
+    { run smoke /soul/test/smoke.sh; for suite in tiling titlebar recorders sign; do run $suite /soul/test/smoke.sh $suite; done; } &
     for suite in desks menus logout; do run $suite /soul/test/smoke.sh $suite; done
     wait
 fi

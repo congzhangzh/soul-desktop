@@ -6,9 +6,6 @@
 # A system whose packages lack something runs the smaller test, system-part.sh, and its name says so. That test turns
 # red on the day the system brings what was missing; then "lacks" goes, and the whole test runs there too.
 # Not here, because Soul does not start there: Red Hat 9 and its rebuilds (their Python is 3.9, Soul needs 3.10).
-# Known: until its repair is on main, test/tiling.py reads the free area too early now and then, and "a frame at the
-# edge" fails on any system; test/logout.py may look for Soul's pid file before it is written.
-# Red for another reason on Arch Linux: the dock may take footclient for the terminal.
 # GNU Hurd: does not start, Debian's hurd-amd64 has no Wayland library and no wlroots (its package index, 2026-12-31).
 # NetBSD 10: does not start, its packages have no wlroots.
 # Not here for arm64: Arch Linux (it is made for x64 only).
@@ -186,7 +183,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user-static
+      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user qemu-user-binfmt
       - run: docker build --platform linux/riscv64 -t soul-own -f test/system-own.Containerfile test
       - run: >
           docker run --rm --init --network none --platform linux/riscv64 -e SOUL_PATIENCE=600 -v "$PWD:/soul:ro"
