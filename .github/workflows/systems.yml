@@ -154,8 +154,11 @@ jobs:
           path: shots/
           retention-days: 7
 
+  # NetBSD: the core starts, and that is all this tests. No program opens: GTK 4 itself stops there ("mmap'ping shared
+  # memory file failed"). For the dock, NetBSD also wants the full path of a library in LD_PRELOAD (compositor.py gives
+  # the bare name), and recording.py looks for inotify, which its C library does not have.
   netbsd-x64:
-    name: "2 · NetBSD 11.1 x64 · with a stand-in for one Linux call"
+    name: "2 · NetBSD 11.1 x64 · only the core starts, with a stand-in for one Linux call"
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

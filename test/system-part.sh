@@ -2,7 +2,9 @@
 # For a system whose packages lack something that Soul needs: what works there all the same, and is it still missing?
 # The words are what "soul doctor" must name as missing, exactly: red on the day the system brings it, and then the
 # system moves up to the whole test, smoke.sh.
-# SOUL_PATIENCE=600 waits 60 s for each thing in place of 10. SOUL_TREE=folder tries the checkout there in place of a package, as system-bsd.sh does.
+# SOUL_CORE_ONLY=1 is for a system where the core starts and programs do not open.
+# SOUL_PATIENCE=600 waits 60 s for each thing in place of 10.
+# SOUL_TREE=folder tries the checkout there in place of a package, as system-bsd.sh does.
 #   docker run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] IMAGE /soul/test/system-part.sh "Gtk4LayerShell 1.0" ...
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
@@ -25,16 +27,22 @@ check "what is missing is what we know, no more and no less" [ "$(cat "$XDG_RUNT
 soul headless > ~/soul.log 2>&1 &
 check "Soul's core is up" within "windows | grep -q '^\['"
 WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") GSK_RENDERER=cairo "$python" "$here/system_app.py" ~/typed > ~/app.log 2>&1 &
-check "a program opens" within "windows | grep -q org.example.typing"
-sleep 0.5
-for code in 31 24 22 38 28; do      # s o u l Return, as a keyboard sends them
-    soul ask "{\"do\":\"key\",\"x\":$code}" > /dev/null
-done
-check "typing reaches it" within "grep -qx soul ~/typed"
-if ! grep -q Gtk4LayerShell ~/missing; then
-    check "dock, circle and messages run" within "[ \$(pgrep -f '(dock|circle|messages)\.py' | wc -l) -eq 3 ]"
-    sleep 1; soul shot "$out/desktop.png"
-    check "a picture of the desktop" [ "$(wc -c < "$out/desktop.png" 2>/dev/null || echo 0)" -gt 20000 ]
+opens() { within "windows | grep -q org.example.typing"; }
+if [ -n "${SOUL_CORE_ONLY:-}" ]; then       # red on the day it does: then the rest is tested there too
+    not_yet() { ! opens; }
+    check "a program does not open yet, as we know" not_yet
+else
+    check "a program opens" opens
+    sleep 0.5
+    for code in 31 24 22 38 28; do      # s o u l Return, as a keyboard sends them
+        soul ask "{\"do\":\"key\",\"x\":$code}" > /dev/null
+    done
+    check "typing reaches it" within "grep -qx soul ~/typed"
+    if ! grep -q Gtk4LayerShell ~/missing; then
+        check "dock, circle and messages run" within "[ \$(pgrep -f '(dock|circle|messages)\.py' | wc -l) -eq 3 ]"
+        sleep 1; soul shot "$out/desktop.png"
+        check "a picture of the desktop" [ "$(wc -c < "$out/desktop.png" 2>/dev/null || echo 0)" -gt 20000 ]
+    fi
 fi
 cp "$XDG_RUNTIME_DIR"/soul/*.log ~/soul.log "$out"/ 2>/dev/null
 soul stop

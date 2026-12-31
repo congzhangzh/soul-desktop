@@ -1,7 +1,7 @@
 #!/bin/bash
 # One system of .github/workflows/systems.yml: its container, then the tests. All of them run, also after a red one.
 #   test/system-run.sh DIST OUT IMAGE [what the system lacks, one line each, as "soul doctor" names it]
-# With something lacking, only system-part.sh runs. ENGINE=podman uses podman in place of docker.
+# With something lacking, only system-part.sh runs, else that one too. ENGINE=podman uses podman in place of docker.
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd); engine=${ENGINE:-docker}; dist=$1 out=$2 image=$3; mkdir -p "$out"
 "$engine" build -t soul-system --build-arg "IMAGE=$image" -f "$here/test/system.Containerfile" "$here/test" > "$out/image.log" 2>&1 ||
@@ -18,6 +18,7 @@ if [ -n "${4:-}" ]; then
 else
     run clicks /soul/test/smoke.sh clicks &         # three at a time: this one takes as long as the others together
     { run smoke /soul/test/smoke.sh; for suite in tiling titlebar recorders sign; do run $suite /soul/test/smoke.sh $suite; done; } &
+    run part /soul/test/system-part.sh ""        # it shows what a GTK program says when it does not open
     for suite in desks menus logout; do run $suite /soul/test/smoke.sh $suite; done
     wait
 fi

@@ -12,6 +12,7 @@ case $(uname -s) in
             gobject-introspection dbus dconf grim wtype adwaita-icon-theme dejavu xkeyboard-config \
             wlroots020 wayland-protocols pkgconf ;;
     NetBSD)
+        core_only=1       # see the job's comment in systems.yml
         prefix=/usr/pkg; PATH=/usr/pkg/bin:/usr/pkg/sbin:/usr/X11R7/bin:$PATH; export PATH
         export PKG_CONFIG_PATH=/usr/X11R7/lib/pkgconfig
         sets=https://cdn.netbsd.org/pub/NetBSD/NetBSD-$(uname -r)/$(uname -m)/binary/sets
@@ -58,7 +59,7 @@ then echo "PASS the core builds"; else echo "FAIL the core builds"; exit 1; fi
 cp -R "$here" $home/tree; mkdir $home/shots; touch $build/libsoul.so       # newer than core.c, so Soul takes it
 chown -R tester $home
 result=0
-su tester -c "cd $home && PATH=$PATH HOME=$home LANG=C.UTF-8 XDG_RUNTIME_DIR=$home/run SOUL_TREE=$home/tree SOUL_BUILD=$build \
+su tester -c "cd $home && PATH=$PATH HOME=$home LANG=C.UTF-8 XDG_RUNTIME_DIR=$home/run SOUL_CORE_ONLY=${core_only:-} SOUL_TREE=$home/tree SOUL_BUILD=$build \
     SOUL_OUT=$home/shots SOUL_PYTHON=$prefix/bin/python3.12 XDG_DATA_DIRS=$prefix/share bash $home/tree/test/system-part.sh" || result=$?
 cp -R $home/shots/. "$out"
 exit $result
