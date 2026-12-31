@@ -1,5 +1,13 @@
 # Release notes
 
+## 20261231.4
+
+The core did not change: no log out is needed.
+
+- The lines between the groups in the menus of the GNOME theme are grey, as in GNOME, no longer blue.
+- Only Debian 13 on x86_64 can hold a release now. The other systems are tried after each one, and the README's table says
+  how they do.
+
 ## 20261231.3
 
 The core changed: log out and in once.
