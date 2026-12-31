@@ -50,26 +50,26 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 
 **Where Soul runs**, tested on 2026-12-31:
 
-| Family | System | x86_64 | arm64 |
-|---|---|:-:|:-:|
-| Debian | 13, testing | ✅ | ✅ |
-| Debian | 12 | 🟡 | 🟡 |
-| Fedora | 44, 45 | ✅ | ✅ |
-| Fedora | Rawhide | ✅ | ❌ |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
-| Red Hat | 9 | ❌ | ❌ |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
-| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
-| Arch | Arch Linux | ✅ | – |
-| BSD | FreeBSD 14.5 | 🔧 | – |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
-| BSD | NetBSD 11.1 | ❌ | – |
-| GNU | Hurd | ❌ | ❌ |
+| Family | System | x86_64 | arm64 | Remarks |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 unsupported: GTK programs end there, cause unknown |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Red Hat | 9 | ⛔ | ⛔ | Unsupported: its Python, 3.9, is too old |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | a small change to the source is needed, which is not in it |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | a small change to the source is needed, which is not in it |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | Unsupported: GTK 4 stops there, only Soul's core starts |
+| GNU | Hurd | ⛔ | ⛔ | Unsupported: it has no Wayland library |
 
-✅ all of Soul · 🟡 starts, but without dock and bar: the system has no package of the GTK 4 layer shell · 🔧 programs, typing and
-the dock work after a small change to the source, which is not in it · ❌ does not run · – not tested
+✅ all of Soul · 🔧 programs, typing and the dock work, after the change named · ⛔ unsupported, for the reason named: not planned, and no
+longer tested · – not tested
 
-- Linux on x86_64 is the must: only it can hold a release, and only it has a package to install.
+- The supported Linux systems on x86_64 are the must: only they can hold a release, and only x86_64 has a package to install.
 - On riscv64, Debian testing starts Soul, with programs, typing and the dock.
 - All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
 

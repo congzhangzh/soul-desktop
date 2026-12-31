@@ -51,27 +51,26 @@ Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 
 **Où Soul fonctionne**, testé le 2026-12-31 :
 
-| Famille | Système | x86_64 | arm64 |
-|---|---|:-:|:-:|
-| Debian | 13, testing | ✅ | ✅ |
-| Debian | 12 | 🟡 | 🟡 |
-| Fedora | 44, 45 | ✅ | ✅ |
-| Fedora | Rawhide | ✅ | ❌ |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
-| Red Hat | 9 | ❌ | ❌ |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
-| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
-| Arch | Arch Linux | ✅ | – |
-| BSD | FreeBSD 14.5 | 🔧 | – |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
-| BSD | NetBSD 11.1 | ❌ | – |
-| GNU | Hurd | ❌ | ❌ |
+| Famille | Système | x86_64 | arm64 | Remarques |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Red Hat | 9 | ⛔ | ⛔ | Non pris en charge : son Python, 3.9, est trop ancien |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | il faut une petite modification du code, qui n'y figure pas |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | il faut une petite modification du code, qui n'y figure pas |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | Non pris en charge : GTK 4 s'y arrête, seul le cœur de Soul démarre |
+| GNU | Hurd | ⛔ | ⛔ | Non pris en charge : il n'a pas de bibliothèque Wayland |
 
-✅ Soul au complet · 🟡 démarre, mais sans dock ni barre : le système n'a pas de paquet pour le « layer shell » de GTK 4 ·
-🔧 les programmes, la saisie et le dock marchent après une petite modification du code, qui n'y figure pas · ❌ ne fonctionne pas ·
-– non testé
+✅ Soul au complet · 🔧 les programmes, la saisie et le dock marchent, après la modification indiquée · ⛔ non pris en charge, pour la
+raison indiquée : pas prévu, et plus testé · – non testé
 
-- Linux sur x86_64 est indispensable : lui seul peut retenir une version, et lui seul a un paquet à installer.
+- Les Linux pris en charge sur x86_64 sont indispensables : eux seuls peuvent retenir une version, et seul x86_64 a un paquet à installer.
 - Sur riscv64, Debian testing démarre Soul, avec les programmes, la saisie et le dock.
 - Tout cela a tourné dans des conteneurs, des machines virtuelles ou des émulateurs, sans vrai écran, ni carte graphique, ni son.
 

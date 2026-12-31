@@ -45,25 +45,25 @@ X11 のプログラムには Xwayland も必要です：`sudo apt install xwayla
 
 **Soul が動くシステム**（2026-12-31 にテスト）：
 
-| 系統 | システム | x86_64 | arm64 |
-|---|---|:-:|:-:|
-| Debian | 13, testing | ✅ | ✅ |
-| Debian | 12 | 🟡 | 🟡 |
-| Fedora | 44, 45 | ✅ | ✅ |
-| Fedora | Rawhide | ✅ | ❌ |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
-| Red Hat | 9 | ❌ | ❌ |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
-| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
-| Arch | Arch Linux | ✅ | – |
-| BSD | FreeBSD 14.5 | 🔧 | – |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
-| BSD | NetBSD 11.1 | ❌ | – |
-| GNU | Hurd | ❌ | ❌ |
+| 系統 | システム | x86_64 | arm64 | 備考 |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Red Hat | 9 | ⛔ | ⛔ | サポート対象外：Python が 3.9 で古すぎる |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | ソースに小さな変更が必要（その変更は入っていない） |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | ソースに小さな変更が必要（その変更は入っていない） |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | サポート対象外：GTK 4 が止まり、Soul のコアだけが起動する |
+| GNU | Hurd | ⛔ | ⛔ | サポート対象外：Wayland のライブラリがない |
 
-✅ Soul のすべてが動く · 🟡 起動するが、ドックとバーはない（GTK 4 の layer shell のパッケージがないため） · 🔧 ソースを少し変えると、プログラム、文字入力、ドックが動く（その変更は入っていない） · ❌ 動かない · – テストしていない
+✅ Soul のすべてが動く · 🔧 備考の変更をすると、プログラム、文字入力、ドックが動く · ⛔ 備考の理由でサポート対象外。対応の予定はなく、テストももうしない · – テストしていない
 
-- x86_64 の Linux は必須です。リリースを止められるのも、インストールできるパッケージがあるのも、これだけです。
+- x86_64 では、サポート対象の Linux が必須です。リリースを止められるのはこれだけで、インストールできるパッケージがあるのも x86_64 だけです。
 - riscv64 では、Debian testing で Soul が起動し、プログラム、文字入力、ドックが動きます。
 - どれもコンテナー、仮想マシン、エミュレーターでのテストです。実際の画面、グラフィックカード、音は含みません。
 

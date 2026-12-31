@@ -45,25 +45,25 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
 **Soul 能在哪些系统上运行**（2026-12-31 测试）：
 
-| 家族 | 系统 | x86_64 | arm64 |
-|---|---|:-:|:-:|
-| Debian | 13, testing | ✅ | ✅ |
-| Debian | 12 | 🟡 | 🟡 |
-| Fedora | 44, 45 | ✅ | ✅ |
-| Fedora | Rawhide | ✅ | ❌ |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
-| Red Hat | 9 | ❌ | ❌ |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
-| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
-| Arch | Arch Linux | ✅ | – |
-| BSD | FreeBSD 14.5 | 🔧 | – |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
-| BSD | NetBSD 11.1 | ❌ | – |
-| GNU | Hurd | ❌ | ❌ |
+| 家族 | 系统 | x86_64 | arm64 | 说明 |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Red Hat | 9 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | 需要对源码做一处小改动，这个改动没有加入 |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | 需要对源码做一处小改动，这个改动没有加入 |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
+| GNU | Hurd | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
 
-✅ Soul 的全部功能 · 🟡 能启动，但没有程序坞和菜单栏（系统没有 GTK 4 layer shell 的软件包） · 🔧 对源码做一处小改动后，程序、打字和程序坞都能用（这个改动没有加入） · ❌ 不能运行 · – 没有测试
+✅ Soul 的全部功能 · 🔧 做了说明里的改动后，程序、打字和程序坞都能用 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
 
-- x86_64 上的 Linux 是必须的：只有它能拦住发布，也只有它有可安装的软件包。
+- x86_64 上受支持的 Linux 是必须的：只有它们能拦住发布，也只有 x86_64 有可安装的软件包。
 - 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。
 - 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
 
