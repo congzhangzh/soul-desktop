@@ -745,7 +745,9 @@ static void win_map(struct wl_listener *li, void *data) {
 	bar_set(w, wants_bar(w));
 	S.cb("title", w->id, 0, 0, 0, 0, w->top->title);
 	S.cb("map", w->id, win_width(w), win_height(w), 0, 0, w->top->app_id);
-	if (w->top->requested.fullscreen) wants_fullscreen(w);          /* asked before it was open */
+	/* asked before it was open */
+	if (w->top->requested.maximized) S.cb("maximize", w->id, true, 0, 0, 0, NULL);
+	if (w->top->requested.fullscreen) wants_fullscreen(w);
 }
 static void win_unmap(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, unmap);
@@ -786,12 +788,12 @@ static void win_resize(struct wl_listener *li, void *data) {
 static void win_maximize(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, maximize);
 	if (!w->top->base->initialized) return;
-	S.cb("maximize", w->id, w->top->requested.maximized, 0, 0, 0, NULL);
+	if (w->top->base->surface->mapped) S.cb("maximize", w->id, w->top->requested.maximized, 0, 0, 0, NULL);
 	wlr_xdg_surface_schedule_configure(w->top->base);
 }
 static void win_minimize(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, minimize);
-	if (w->top->requested.minimized) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
+	if (w->top->requested.minimized && w->top->base->surface->mapped) S.cb("minimize", w->id, 0, 0, 0, 0, NULL);
 }
 static void win_fullscreen(struct wl_listener *li, void *data) {
 	struct window *w = wl_container_of(li, w, fullscreened);

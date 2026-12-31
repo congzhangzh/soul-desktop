@@ -200,6 +200,14 @@ for header, bar in ((True, False), (False, True)):
     soul.shot(f"gtk-{'own' if header else 'ours'}")
     check("and the screen shows one bar, not two and not none", lambda bar=bar: bars() == (1 if bar else 0, 1))
 
+for wish, mode in (("maximize", "maximized"), ("fullscreen", "fullscreen")):        # before its window is open
+    opened(f'/usr/bin/python3 -c "{OWN.format(False).replace("w.present()", f"w.{wish}(); w.present()")}"')
+    check(f"a program that opens with the wish {wish}", lambda mode=mode: win()["mode"] == mode)
+    soul.ask(wish, id=win()["id"])
+    check("and it has a size to come back to", lambda: win()["mode"] == "normal" and 100 < win()["box"][2] < 900)
+    soul.ask("close", id=win()["id"])
+    time.sleep(0.5)
+
 
 def answers():
     """"Who draws the bar here?", asked twice by one program: 2 is Soul, 1 the program. In Wayland's own words."""
