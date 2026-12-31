@@ -157,6 +157,29 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 - **锁屏：** 用你的系统密码解锁，由 PAM 检查。
 - **在窗口里**运行于另一个桌面时，Soul 有自己的标题栏，圆钮也能控制那个窗口。`SOUL_SIZE=1600x900 soul run` 设定初始大小。那个桌面会先拿到 `Super` 键：圆钮里的“Take all keys”把它交给 Soul。
 
+### 中文、日文和韩文
+
+Soul 使用你的发行版自带的输入法 IBus。安装你要用的语言，然后注销并重新登录一次：
+
+```
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+```
+
+| 语言 | 软件包 | 菜单栏里的标记 | 输入 | 得到 | GTK 4 | foot | Chromium |
+|---|---|:-:|---|---|:-:|:-:|:-:|
+| 中文 | `ibus-libpinyin` | 中 | nihao | 你好 | ✅ | ✅ | ✅ |
+| 日文 | `ibus-mozc` | あ | nihongo | 日本語 | ✅ | ✅ | ✅ |
+| 韩文 | `ibus-hangul` | 한 | gksrmf | 한글 | ✅ | ✅ | ✅ |
+
+✅ 已在 Debian 13 的容器中测试
+
+- 按 `Super+Space`，或点一下标记，就切换到下一个已安装的语言，最后回到 A，即普通字母；在 A 时，没有任何按键会交给 IBus。
+- 候选词显示在光标旁边。请用按键选择：候选列表不接受点击。
+- 韩文：切换过去之后，先按一次 `Shift+Space`；IBus 就是这样开始的。
+- 只装一种，或者三种都装。如果只有日文和韩文而没有中文，在这两者之间切换时 IBus 自己可能会崩溃。
+- Soul 不把密码交给 IBus：自己的锁屏如此，程序标明为密码的输入框也如此。没有标明的，它认不出来。
+- 在你自己的 `rules.py` 里写 `IBUS = False`，从下次登录起就全部关闭。
+
 ### 按键
 
 | 按键 | 作用 |
@@ -167,6 +190,7 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 | `Super+F`、`M`、`H`、`Q` | 当前窗口：全屏、最大化、最小化、关闭 |
 | `Super+Tab` | 下一个窗口 |
 | `Super+Return` | 终端 |
+| `Super+Space` | 下一种语言：字母、中文、日文、韩文 |
 | `Super+N` | 消息 |
 | `Super+L` | 锁屏 |
 | `Super+I` | 检查器 |
@@ -217,6 +241,7 @@ soul ask '{"do": "state"}'     # "watched"：谁在录制，录什么
 soul ask '{"do": "stats"}'     # 检查器的数字；"under"：指针下面是什么
 soul shot now.png
 soul key 'hello'
+soul log -f                   # Soul 和它的各部分写了什么；-a：还包括别人让它做的事
 soul nest                     # 在第一个 Soul 的窗口里再开一个，用于调试
 soul in nest shot inner.png   # 任何命令都可以这样发给里面那个
 ```
@@ -226,7 +251,7 @@ soul in nest shot inner.png   # 任何命令都可以这样发给里面那个
 ## 还没有的
 
 - 沙盒应用的围栏：和这里的任何 Wayland 程序一样，它们仍然可以截屏、读剪贴板和输入文字。
-- 输入法（中文、日文）。
+- 在 X11 程序里输入中文、日文和韩文：文字会错乱，所以不支持。Qt 程序：还没有试过。
 - 自己的声音。
 - 在窗口里或通过 RDP 时用 GPU 绘图；在真实屏幕上已经可以。
 - 面向 Linux x86_64 以外系统的软件包。

@@ -183,6 +183,32 @@ Soul draws them all itself, after those systems; nothing is copied from them.
   `SOUL_SIZE=1600x900 soul run` sets its first size. That desktop takes the `Super` key first: the circle's "Take all keys"
   gives it to Soul.
 
+### Chinese, Japanese and Korean
+
+Soul uses IBus, your distribution's own input method. Install what you write, then log out and in once:
+
+```
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+```
+
+| Language | Package | Sign in the bar | You type | You get | GTK 4 | foot | Chromium |
+|---|---|:-:|---|---|:-:|:-:|:-:|
+| Chinese | `ibus-libpinyin` | 中 | nihao | 你好 | ✅ | ✅ | ✅ |
+| Japanese | `ibus-mozc` | あ | nihongo | 日本語 | ✅ | ✅ | ✅ |
+| Korean | `ibus-hangul` | 한 | gksrmf | 한글 | ✅ | ✅ | ✅ |
+
+✅ tested on Debian 13, in a container
+
+- `Super+Space`, or a click on the sign, goes to the next language that is installed, and back to A, plain letters;
+  with A no key goes to IBus.
+- The words to choose from stand at the cursor. Choose with the keys: the list takes no click.
+- For Korean, press `Shift+Space` once after you switched to it; that is how IBus begins.
+- Install one language, or all three. With Japanese and Korean but not Chinese, IBus itself crashes when you go from one to
+  the other.
+- Soul keeps passwords away from IBus: in its own lock, and in every field that a program marks as a password. It can't know an
+  unmarked one.
+- `IBUS = False` in your `rules.py` switches all of it off, from the next login.
+
 ### Keys
 
 | Keys | What they do |
@@ -193,6 +219,7 @@ Soul draws them all itself, after those systems; nothing is copied from them.
 | `Super+F`, `M`, `H`, `Q` | the active window: full screen, maximize, minimize, close |
 | `Super+Tab` | the next window |
 | `Super+Return` | a terminal |
+| `Super+Space` | the next language: letters, Chinese, Japanese, Korean |
 | `Super+N` | the messages |
 | `Super+L` | lock |
 | `Super+I` | the inspector |
@@ -250,6 +277,7 @@ soul ask '{"do": "state"}'     # "watched": who records, and what
 soul ask '{"do": "stats"}'     # the inspector's numbers; "under": what the pointer is on
 soul shot now.png
 soul key 'hello'
+soul log -f                   # what Soul and its parts write; -a: what it was asked, too
 soul nest                     # a second Soul in a window of the first, for debugging
 soul in nest shot inner.png   # any command, for that one
 ```
@@ -261,7 +289,7 @@ programs you trust. A sandboxed app (Flatpak) does not see that socket.
 
 - A fence for sandboxed apps: like any Wayland program here, they can still take pictures of the screen, read the clipboard
   and type.
-- An input method (Chinese, Japanese).
+- Chinese, Japanese and Korean in X11 programs: words come out broken, so it is not supported. Qt programs: not tried yet.
 - Sound of its own.
 - Drawing on the GPU in a window or over RDP; on a real screen it already does.
 - A package for systems other than Linux x86_64.

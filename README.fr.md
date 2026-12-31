@@ -188,6 +188,32 @@ Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
   `SOUL_SIZE=1600x900 soul run` fixe sa taille de départ. Cet autre bureau reçoit la touche `Super` en premier : « Take all keys »,
   dans le cercle, la donne à Soul.
 
+### Chinois, japonais et coréen
+
+Soul utilise IBus, la méthode de saisie de votre distribution. Installez ce que vous écrivez, puis fermez la session et rouvrez-la une fois :
+
+```
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+```
+
+| Langue | Paquet | Signe dans la barre | Vous tapez | Vous obtenez | GTK 4 | foot | Chromium |
+|---|---|:-:|---|---|:-:|:-:|:-:|
+| Chinois | `ibus-libpinyin` | 中 | nihao | 你好 | ✅ | ✅ | ✅ |
+| Japonais | `ibus-mozc` | あ | nihongo | 日本語 | ✅ | ✅ | ✅ |
+| Coréen | `ibus-hangul` | 한 | gksrmf | 한글 | ✅ | ✅ | ✅ |
+
+✅ testé sur Debian 13, dans un conteneur
+
+- `Super+Space`, ou un clic sur le signe, passe à la langue installée suivante, puis revient à A, les lettres simples ;
+  avec A, aucune touche ne va à IBus.
+- Les mots à choisir s'affichent près du curseur. Choisissez avec les touches : la liste ne reçoit aucun clic.
+- Pour le coréen, appuyez une fois sur `Shift+Space` après être passé à cette langue ; c'est ainsi qu'IBus commence.
+- Installez une langue, ou les trois. Avec le japonais et le coréen mais sans le chinois, IBus lui-même peut planter quand vous passez de
+  l'un à l'autre.
+- Soul tient les mots de passe à l'écart d'IBus : dans son propre verrou, et dans tout champ qu'un programme marque comme mot de passe. Il
+  ne peut pas reconnaître un champ qui n'est pas marqué.
+- `IBUS = False` dans votre `rules.py` désactive tout cela, dès la prochaine session.
+
 ### Les touches
 
 | Touches | Ce qu'elles font |
@@ -198,6 +224,7 @@ Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 | `Super+F`, `M`, `H`, `Q` | la fenêtre active : plein écran, agrandir, réduire, fermer |
 | `Super+Tab` | la fenêtre suivante |
 | `Super+Return` | un terminal |
+| `Super+Space` | la langue suivante : lettres, chinois, japonais, coréen |
 | `Super+N` | les messages |
 | `Super+L` | verrouiller |
 | `Super+I` | l'inspecteur |
@@ -257,6 +284,7 @@ soul ask '{"do": "state"}'     # "watched" : qui enregistre, et quoi
 soul ask '{"do": "stats"}'     # les chiffres de l'inspecteur ; "under" : ce qui est sous le pointeur
 soul shot now.png
 soul key 'hello'
+soul log -f                   # ce que Soul et ses parties écrivent ; -a : aussi ce qu'on lui a demandé
 soul nest                     # un second Soul dans une fenêtre du premier, pour le débogage
 soul in nest shot inner.png   # n'importe quelle commande, pour celui-là
 ```
@@ -268,7 +296,8 @@ donnez qu'à des programmes de confiance. Une application en bac à sable (Flatp
 
 - Une clôture pour les applications en bac à sable : comme tout programme Wayland ici, elles peuvent encore prendre des images de l'écran,
   lire le presse-papiers et taper du texte.
-- Une méthode de saisie (chinois, japonais).
+- Le chinois, le japonais et le coréen dans les programmes X11 : les mots arrivent abîmés, ce n'est donc pas pris en charge. Programmes Qt :
+  pas encore essayé.
 - Ses propres sons.
 - Le dessin par le GPU dans une fenêtre ou par RDP ; sur un vrai écran, c'est déjà le cas.
 - Un paquet pour d'autres systèmes que Linux x86_64.
