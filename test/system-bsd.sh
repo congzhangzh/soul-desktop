@@ -50,6 +50,8 @@ wayland-scanner private-code $xdg $build/xdg-shell-protocol.c
 wayland-scanner client-header $inhibit $build/keyboard-shortcuts-inhibit-client-protocol.h
 wayland-scanner private-code $inhibit $build/keyboard-shortcuts-inhibit-protocol.c
 wayland-scanner server-header "$here/protocol/wlr-layer-shell-unstable-v1.xml" $build/wlr-layer-shell-unstable-v1-protocol.h
+wayland-scanner server-header "$here/protocol/gtk-shell.xml" $build/gtk-shell-protocol.h
+wayland-scanner private-code "$here/protocol/gtk-shell.xml" $build/gtk-shell-protocol.c
 # shellcheck disable=SC2046
 if cc -g -O2 -Wall -Wno-unused-parameter -shared -fPIC -o $build/libsoul.so "$here/core.c" $build/*-protocol.c -I$build -I$prefix/include \
     $(pkgconf --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1 xcb) -Wl,-rpath,$prefix/lib -Wl,-rpath,/usr/X11R7/lib
