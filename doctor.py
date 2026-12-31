@@ -1,6 +1,7 @@
 """soul doctor: is everything here that Soul takes from the system? Exit 1 names what to install.
 Then, does the desktop that runs work? Hints about what people miss without knowing why; they don't change the exit
-code. It only looks: nothing is started, unlocked, installed or written."""
+code. It only looks: nothing is started, unlocked, installed or written. With --json: for the circle's menu."""
+import json
 import os
 import shutil
 import socket
@@ -202,12 +203,8 @@ HINTS = {"Keychain": keychain, "Screen sharing": screen, "Sound": sound, "X11 pr
          "Soul's code": code}
 
 
-def hints():
-    env = running()
-    if not env:
-        print("\nNo Soul runs now. Run this again while it does: it then looks at the desktop too.")
-        return
-    print("\nThe desktop that runs:")
+def hints(env):
+    """For each of them: its name, what was seen, and what repairs it, a line or two, when it needs a look."""
     try:
         bus = Bus(env.get("DBUS_SESSION_BUS_ADDRESS", ""))
     except Exception:
@@ -217,19 +214,37 @@ def hints():
             words, *repair = look(env, bus)
         except Exception:       # one broken answer is one line, never the end
             words, repair = "no answer", ["it hangs, or Soul's session bus does; log out and in"]
-        print(f"{'look' if repair else 'ok':8}{name}: {words}")
-        for line in repair:
-            print(f"{'':10}{line}")
+        yield name, words, repair
 
 
-missing = [what for what in NEEDS if not there(what)]
+def for_menu(name, words, repair):
+    """A line for the circle's menu: a first line of the repair that is a command is one to copy."""
+    command = repair[0] if repair and repair[0].startswith(("sudo ", "systemctl ", "echo ")) else None
+    print(json.dumps({"name": name, "ok": not repair, "words": words, "command": command,
+                      "then": repair[1:] if command else repair}), flush=True)
+
+
+missing, menu, env = [], "--json" in sys.argv, running()
 for what in NEEDS:
-    print("missing" if what in missing else "ok     ", what)
+    if not there(what):
+        missing.append(what)
+    if not menu:
+        print("missing" if what in missing else "ok     ", what)
+packages = " ".join(dict.fromkeys(NEEDS[what][KIND or 0] for what in missing))
+how = "" if KIND is None else [*INSTALL.values()][KIND]
+if menu:
+    for_menu("Packages", f"missing: {', '.join(missing)}" if missing else "all are here", missing and [
+        f"{how} {packages}" if how else f"install them; Debian's names for them: {packages}"])
+    for hint in hints(env) if env else ():
+        for_menu(*hint)
+    sys.exit(bool(missing))
 if missing:
-    packages = " ".join(dict.fromkeys(NEEDS[what][KIND or 0] for what in missing))
-    if KIND is None:
-        print(f"\ninstall them; Debian's names for them:\n  {packages}")
-    else:
-        print(f"\ninstall them with:\n  {[*INSTALL.values()][KIND]} {packages}")
-hints()
+    print(f"\ninstall them with:\n  {how} {packages}" if how else
+          f"\ninstall them; Debian's names for them:\n  {packages}")
+print("\nThe desktop that runs:" if env else
+      "\nNo Soul runs now. Run this again while it does: it then looks at the desktop too.")
+for name, words, repair in hints(env) if env else ():
+    print(f"{'look' if repair else 'ok':8}{name}: {words}")
+    for line in repair:
+        print(f"{'':10}{line}")
 sys.exit(bool(missing))

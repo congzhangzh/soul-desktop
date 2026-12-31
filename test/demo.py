@@ -289,7 +289,7 @@ def rules():
 def themes():
     """The circle's list of them, with the keys."""
     two_apps()
-    menu = circle_rows(7)
+    menu = circle_rows(8)
     scene("themes-menu", 900)
     click(*menu[2])
     glide(at[0] - 330, at[1])
@@ -310,7 +310,7 @@ def themes():
 def dock():
     """Small, large, left, right, and back; the menu stays open."""
     two_apps()
-    menu = circle_rows(7)
+    menu = circle_rows(8)
     scene("dock-menu", 700)
     for row, number, name in ((0, 0, "small"), (0, 2, "large"), (0, 1, "medium"), (1, 0, "left"), (1, 2, "right"),
                               (1, 1, "bottom")):
@@ -329,7 +329,7 @@ def debug():
     time.sleep(1)
     scene("debug-drag", 1500)
     before = len(windows())
-    click(*circle_rows(7)[5])
+    click(*circle_rows(8)[6])
     opened(before + 1)
     scene("debug-nest", 3000)
     soul.ask("inspect")

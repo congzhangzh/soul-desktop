@@ -1,6 +1,8 @@
 """The circle: always on top, over full screen windows too, like AssistiveTouch on an iPhone.
 Click it for the menu; drag it anywhere, and it goes to the nearest side."""
+import json
 import os
+import sys
 
 import gi
 
@@ -28,11 +30,14 @@ window {{ background: transparent; }}
 .menu button {{ background: none; border: none; border-radius: 0; box-shadow: none; padding: 7px 10px; min-height: 0; }}
 .menu button:focus {{ background: #1f1f24; outline: none; }}
 .menu button:focus label {{ color: #ffffff; }}
+.menu .line {{ padding: 7px 10px; }}
 .menu .choice {{ padding-left: 10px; padding-right: 22px; }}
 .menu .choice button {{ padding: 7px 0; min-width: 34px; }}
 .menu .choice button.now {{ background: #7c7c86; }}
 .menu .choice button.now label {{ color: #ffffff; }}
-.menu.tight button, .menu.tight .choice button, .menu.tight .head {{ padding-top: 2px; padding-bottom: 2px; }}
+.menu.tight button, .menu.tight .choice button, .menu.tight .head, .menu.tight .line {{
+  padding-top: 1px; padding-bottom: 1px; }}
+.menu .note {{ font-size: 85%; }}
 .menu separator {{ background: #7c7c86; min-height: 1px; }}
 """
 E = Layer.Edge
@@ -50,7 +55,7 @@ def overlay(app, edges):
 
 class Circle:
     def __init__(self, app):
-        self.app, self.menu = app, None
+        self.app, self.menu, self.doctor = app, None, None
         self.right, self.top = GAP, TOP
         self.win = overlay(app, (E.RIGHT, E.TOP))
         dot = Gtk.Box(css_classes=["circle"])
@@ -104,6 +109,9 @@ class Circle:
         if self.menu:
             self.menu.destroy()
             self.menu = None
+        if self.doctor:         # it may hang: nobody waits for it
+            self.doctor.force_exit()
+            self.doctor = None
 
     def open(self):
         """The menu's window fills the screen, so a click beside the menu closes it."""
@@ -168,9 +176,68 @@ class Circle:
             place()
             names[now["theme"]].get_parent().grab_focus()
 
+        def well(_):
+            """What the doctor says, in the menu's place, as it comes. A click copies a command, and nothing runs."""
+            while old := box.get_first_child():
+                box.remove(old)
+            head("Is all well?")
+            waits, looks = text("Looking…", css_classes=["line"]), []
+            box.append(waits)
+            place()
+            self.menu.grab_focus()
+            self.doctor = doctor = Gio.Subprocess.new(
+                [sys.executable, f"{os.environ['SOUL_HOME']}/doctor.py", "--json"],
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+            lines = Gio.DataInputStream.new(doctor.get_stdout_pipe())
+
+            def line(name, ok, words, command, then):
+                if ok:
+                    good = text(f"✓  {name}: ok", css_classes=["line"], tooltip_text=words)
+                    box.insert_child_after(good, waits.get_prev_sibling())
+                    return
+                part = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+                note = Gtk.Label(label="\n".join([words] if command else [words, *then]), xalign=0, wrap=True,
+                                 max_width_chars=34, margin_start=18, css_classes=["note"])
+                part.append(text(f"!  {name}: look"))
+                part.append(note)
+                if command:
+                    part.append(hint := Gtk.Label(label="click: copy the repair", xalign=0, margin_start=18,
+                                                  css_classes=["note"]))
+                    part = row(part, tooltip_text=command)
+
+                    def copy(button):
+                        button.get_clipboard().set(command)
+                        hint.set_visible(False)
+                        note.set_label(", ".join(["copied: paste it in a terminal", *then]))
+                        place()
+
+                    part.connect("clicked", copy)
+                else:
+                    part.add_css_class("line")
+                box.insert_child_after(part, looks[-1] if looks else box.get_first_child())
+                looks.append(part)
+
+            def came(_, result):
+                words = lines.read_line_finish_utf8(result)[0]
+                if self.doctor is not doctor:       # the menu is closed
+                    return
+                if words is None:
+                    waits.set_label("It gave no answer.")
+                    waits.set_visible(waits.get_prev_sibling() == box.get_first_child())
+                else:
+                    line(**json.loads(words))
+                    lines.read_line_async(0, None, came)
+                place()
+                if isinstance(self.menu.get_focus(), Gtk.Button):
+                    return
+                if first := next((part for part in looks if isinstance(part, Gtk.Button)), None):
+                    first.grab_focus()
+
+            lines.read_line_async(0, None, came)
+
         def place():
             """Below the circle when that is high on the screen, else above it; always all of it on the screen."""
-            wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).minimum)
+            wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).natural)
             tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
             y = self.top + SIZE + 6 if self.top < self.room[1] / 2 else self.top - 6 - tall
             box.props.valign, box.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
@@ -195,6 +262,9 @@ class Circle:
         box.append(look)
         box.append(Gtk.Separator())
         item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
+        look = row(text("Is all well?  ▸"))
+        look.connect("clicked", well)
+        box.append(look)
         item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
         item("A Soul inside this one", "nest")
         box.append(Gtk.Separator())

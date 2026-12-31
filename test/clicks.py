@@ -56,7 +56,7 @@ if len(buttons) == 4:
     time.sleep(0.5)
     check("full screen hides the title bar", lambda: inner.ask("usable")[1] < 30)
     inner.shot("full-screen")
-    controls = circle_menu(inner, 12)
+    controls = circle_menu(inner, 13)
     inner.shot("menu-full-screen")
     pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
@@ -106,7 +106,7 @@ for number, what, now in ((1, "maximize", "maximized"), (1, "back to normal", "n
     pick(inner, choices, number)
     check(f"the menu bar, for the app: {what}", lambda now=now: app()["mode"] == now)
 time.sleep(0.5)
-pick(inner, circle_menu(inner, 13), 0)
+pick(inner, circle_menu(inner, 14), 0)
 check("the circle leaves the app's full screen", lambda: app()["mode"] == "normal")
 time.sleep(0.5)
 inner.ask("terminal")
@@ -120,7 +120,7 @@ def lit(beside):
     return [i for i, (x, y) in enumerate(menu) if pixel(x + beside, y) == DARK]
 
 
-menu = circle_menu(inner, 12)
+menu = circle_menu(inner, 13)
 inner.ask("point", x=menu[1][0], y=menu[1][1])
 check("the pointer lights a row of the circle's menu, only that one", lambda: lit(20) == [1])
 subprocess.run(["wtype", "-k", "Down"], env=os.environ | {"WAYLAND_DISPLAY": inner.display()}, check=True)
@@ -188,7 +188,7 @@ check("a click beside the pictures closes it", lambda: not state()["overview"] a
 outer.ask("key", x=125)
 check("without the grab, the desktop outside takes Super", lambda: state(outer)["overview"] and not state()["overview"])
 outer.ask("key", x=1)
-pick(inner, circle_menu(inner, 12), 3)
+pick(inner, circle_menu(inner, 13), 3)
 check("the circle takes all keys", lambda: state()["grab"])
 outer.ask("key", x=125)
 check("then Super comes to Soul", lambda: state()["overview"] and not state(outer)["overview"])
@@ -198,7 +198,7 @@ inner.ask("grab")
 check("and it gives them back", lambda: not state()["grab"])
 
 # the inspector
-pick(inner, circle_menu(inner, 12), 8)
+pick(inner, circle_menu(inner, 13), 8)
 check("the circle opens the inspector", lambda: state()["inspect"])
 top = inner.ask("usable")[1]
 
@@ -265,7 +265,7 @@ check("and none beside them", lambda: "soul-dock" not in [
     part(x) for x in (20, first_tile - 40, last_tile + 40, 980)])
 
 # the dock's size and side, from the circle: three small buttons in a row, and the menu stays open
-menu = circle_menu(inner, 12)
+menu = circle_menu(inner, 13)
 right = circle(inner)[0]
 
 
@@ -303,7 +303,7 @@ def colours():
 
 
 before = colours()
-menu = circle_menu(inner, 12)
+menu = circle_menu(inner, 13)
 if menu:
     inner.click(*menu[7])          # the row "Theme": the list of them comes in the menu's place
     time.sleep(0.7)
@@ -434,6 +434,53 @@ if password:            # only where the user is made for this test: never try p
     check("then Soul's menu says that a new version waits", lambda: len(menu) == 5 and menu[4][1] - menu[0][1] > 100)
     inner.click(500, 400)
 
+    # the doctor in the circle's menu
+    with open(f"{folder}/doctor.py", encoding="utf-8") as f:
+        doctor = f.read()
+
+    def doctors():
+        return subprocess.run(["pgrep", "-f", f"{folder}/doctor.py"], stdout=subprocess.DEVNULL).returncode == 0
+
+    def is_well(picture, code=doctor):
+        """Open its page; is a row lit, so one that copies a command?"""
+        with open(f"{folder}/doctor.py", "w", encoding="utf-8") as f:
+            f.write(code)
+        pick(inner, circle_menu(inner, 13), 9)
+        time.sleep(0.5)
+        hangs = doctors()
+        wait(lambda: not doctors(), 12 if code is not HANGS else 1)
+        time.sleep(0.5)
+        inner.shot(picture)
+        pixel, _, height = inner.picture()
+        x = circle(inner)[0] + 16
+        dark = [y for y in range(inner.ask("usable")[1], height) if pixel(x, y) == DARK]
+        return hangs, len(dark) > 45        # the heading alone, or with a lit row under it
+
+    HANGS = "import time\ntime.sleep(60)\n"
+    check("the doctor in the menu: something needs a look", lambda: is_well("doctor-look")[1], 0.1)
+    keys("-k Return")
+    time.sleep(0.4)
+    inner.shot("doctor-copied")
+    keys("-k Escape")
+    check("Escape closes its page", lambda: not rows(inner, circle(inner)[0] + 16, 8))
+    pasted, windows = f"{RUN}/pasted", len(inner.ask("windows"))
+    inner.ask("launch", command=f"foot sh -c 'cat > {pasted}'")
+    wait(lambda: len(inner.ask("windows")) > windows)
+    time.sleep(1)
+    keys("-M ctrl -M shift -k v -m shift -m ctrl", "-k Return")
+    time.sleep(0.3)
+    keys("-M ctrl -k d -m ctrl")
+    check("Return copied its command", lambda: "sudo apt install" in open(pasted, encoding="utf-8").read())
+    check("and ran nothing", lambda: len(inner.ask("windows")) == windows)
+    well = doctor.replace("\nmissing, menu", "\nHINTS = {'Keychain': lambda *_: ('open',)}\nmissing, menu")
+    check("all is well: no row to copy", lambda: not is_well("doctor-well", well)[1], 0.1)
+    keys("-k Escape")
+    check("a doctor that hangs", lambda: is_well("doctor-hangs", HANGS)[0], 0.1)
+    keys("-k Escape")
+    check("leaves the menu usable, and ends with it", lambda: not doctors())
+    with open(f"{folder}/doctor.py", "w", encoding="utf-8") as f:
+        f.write(doctor)
+
     # new code in a Soul that runs
     def door(do):
         """The answer, or the error."""
@@ -454,7 +501,7 @@ if password:            # only where the user is made for this test: never try p
         pid = f.read()
     save(code.replace("cannot do", "never heard of"))
     check("saved code waits", lambda: "cannot do" in door("nothing"))
-    pick(inner, circle_menu(inner, 12), 9)
+    pick(inner, circle_menu(inner, 13), 10)
     check("the circle loads it", lambda: "never heard of" in door("nothing"))
     check("the windows are the same, in the same process", lambda: windows and inner.ask("state") == own
           and [(w["id"], w["box"]) for w in inner.ask("windows")] == windows and os.path.exists(f"/proc/{pid}"))
@@ -525,7 +572,7 @@ def nested():
 
 def nest(soul):
     before = nested()
-    pick(soul, circle_menu(soul, 12), 10)
+    pick(soul, circle_menu(soul, 13), 11)
     if not wait(lambda: nested() - before, 10):
         return None
     time.sleep(1.5)
@@ -544,18 +591,18 @@ for soul in filter(None, (deepest, deeper, first)):
     time.sleep(0.5)
 check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
 
-pick(inner, circle_menu(inner, 12), 11)
+pick(inner, circle_menu(inner, 13), 12)
 time.sleep(0.4)
 inner.shot("circle-hidden")
-check("the circle can be hidden", lambda: not circle_menu(inner, 12))
-hidden = circle_menu(inner, 12, by_key=True)
-check("and its menu still opens by key", lambda: len(hidden) == 12)
-pick(inner, hidden, 11)
+check("the circle can be hidden", lambda: not circle_menu(inner, 13))
+hidden = circle_menu(inner, 13, by_key=True)
+check("and its menu still opens by key", lambda: len(hidden) == 13)
+pick(inner, hidden, 12)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 time.sleep(0.5)
 inner.click(300, 300)
 time.sleep(0.3)
-check("after a double click no menu stays", lambda: len(circle_menu(inner, 12)) == 12)
+check("after a double click no menu stays", lambda: len(circle_menu(inner, 13)) == 13)
 
 keys("-k Escape")
 check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 8))
