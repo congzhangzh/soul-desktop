@@ -49,6 +49,20 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 
+**Les familles Linux sur x86_64**, chacune testée dans un conteneur :
+
+| Famille | Soul au complet | Démarre, encore sans dock ni barre | Ne démarre pas |
+|---|---|---|---|
+| Debian | 13, testing | 12 |  |
+| Fedora | 44, 45, Rawhide |  |  |
+| Red Hat (avec AlmaLinux et CentOS) |  | 10, Stream 10 | 9 |
+| SUSE | openSUSE Tumbleweed | openSUSE Leap 16.0, 16.1 |  |
+| Arch | Arch Linux |  |  |
+
+Là où le dock et la barre manquent, le système n'a pas de paquet pour le « layer shell » de GTK 4. Sur Red Hat 9, Python est trop ancien.
+Les noms de paquets ci-dessus sont ceux de Debian ; `soul doctor` indique ce qui manque sur le vôtre.
+Sur Fedora, installez aussi `gobject-introspection` : `soul doctor` ne le signale pas encore.
+
 ## Votre bureau partout avec FreeRDP
 
 Soul a une famille : notre [kit FreeRDP](https://github.com/congzhangzh/rdp-release-kit), un même FreeRDP du serveur au navigateur.
@@ -132,7 +146,14 @@ n'écoute que sur cet ordinateur tant que vous n'en décidez pas autrement :
 
 ![La liste des thèmes dans le menu du cercle ; tout le bureau change d'aspect avec chacun](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-Dans le menu du cercle : l'aspect propre à Soul, DOS, Windows 3.1, 95, 2000 et XP, Solaris (CDE), NeXTSTEP et macOS.
+Choisissez-en un dans le menu du cercle. Il y a trois familles :
+
+| Famille | Thèmes |
+|---|---|
+| Soul et les bureaux d'aujourd'hui | l'aspect propre à Soul, macOS |
+| Microsoft | DOS, Windows 3.1, 95, 2000, XP |
+| Stations de travail Unix | NeXTSTEP, Solaris (CDE) |
+
 Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 
 ### Et encore

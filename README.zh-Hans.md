@@ -43,6 +43,18 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
+**x86_64 上的 Linux 家族**，每一个都在容器里测试过：
+
+| 家族 | Soul 的全部功能 | 能启动，暂时没有程序坞和菜单栏 | 不能启动 |
+|---|---|---|---|
+| Debian | 13, testing | 12 |  |
+| Fedora | 44, 45, Rawhide |  |  |
+| Red Hat（用 AlmaLinux 和 CentOS 测试） |  | 10, Stream 10 | 9 |
+| SUSE | openSUSE Tumbleweed | openSUSE Leap 16.0, 16.1 |  |
+| Arch | Arch Linux |  |  |
+
+没有程序坞和菜单栏的系统，是因为它没有 GTK 4 layer shell 的软件包。Red Hat 9 的 Python 太旧。上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你。在 Fedora 上还要安装 `gobject-introspection`，`soul doctor` 目前还不会提示它。
+
 ## 用 FreeRDP 随处使用你的桌面
 
 Soul 有一个大家庭：我们的 [FreeRDP 套件](https://github.com/congzhangzh/rdp-release-kit)，从服务器到浏览器都是同一个 FreeRDP。其中的**会话管理器**在你登录时启动 Soul，你离开后让它继续运行；**shadow 服务器**检查你的密码并显示桌面。于是你可以在一台电脑上开始，到另一台上接着做，每个窗口都还在原来的位置。
@@ -110,7 +122,15 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 
 ![圆钮菜单里的主题列表；每换一个主题，整个桌面都变样](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-在圆钮的菜单里：Soul 自己的外观、DOS、Windows 3.1、95、2000 和 XP、Solaris（CDE）、NeXTSTEP 和 macOS。它们都是 Soul 参照这些系统自己画的，没有复制任何东西。
+在圆钮的菜单里选择。共有三个家族：
+
+| 家族 | 主题 |
+|---|---|
+| Soul 和今天的桌面 | Soul 自己的外观、macOS |
+| 微软 | DOS、Windows 3.1、95、2000、XP |
+| Unix 工作站 | NeXTSTEP、Solaris（CDE） |
+
+它们都是 Soul 参照这些系统自己画的，没有复制任何东西。
 
 ### 还有
 

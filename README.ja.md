@@ -43,6 +43,18 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 X11 のプログラムには Xwayland も必要です：`sudo apt install xwayland`。
 
+**x86_64 の Linux の系統**（それぞれコンテナーでテスト済み）：
+
+| 系統 | Soul のすべて | 起動するが、ドックとバーはまだない | 起動しない |
+|---|---|---|---|
+| Debian | 13, testing | 12 |  |
+| Fedora | 44, 45, Rawhide |  |  |
+| Red Hat（AlmaLinux と CentOS でテスト） |  | 10, Stream 10 | 9 |
+| SUSE | openSUSE Tumbleweed | openSUSE Leap 16.0, 16.1 |  |
+| Arch | Arch Linux |  |  |
+
+ドックとバーがないシステムには、GTK 4 の layer shell のパッケージがありません。Red Hat 9 は Python が古すぎます。上のパッケージ名は Debian のものです。お使いのシステムで足りないものは `soul doctor` が教えます。Fedora では `gobject-introspection` も入れてください。`soul doctor` はまだこれを表示しません。
+
 ## FreeRDP でどこからでも自分のデスクトップ
 
 Soul には家族がいます。サーバーからブラウザーまで 1 つの FreeRDP でまとめた、私たちの [FreeRDP キット](https://github.com/congzhangzh/rdp-release-kit)です。その**セッションマネージャー**は、ログインすると Soul を起動し、離れても動かし続けます。**シャドウサーバー**はパスワードを確認し、デスクトップを表示します。だから、あるコンピューターで始めて、次のコンピューターで続けられます。どのウィンドウも元の場所にあります。
@@ -110,7 +122,15 @@ uvx rdp-kit-server@latest desktop soul               # これ以降、ログイ�
 
 ![丸ボタンのメニューにあるテーマの一覧。選ぶたびにデスクトップ全体の見た目が変わる](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-丸ボタンのメニューから：Soul 独自の見た目、DOS、Windows 3.1、95、2000、XP、Solaris（CDE）、NeXTSTEP、macOS。どれもそれらのシステムにならって Soul が自分で描いたもので、コピーしたものはありません。
+丸ボタンのメニューから選びます。系統は 3 つです：
+
+| 系統 | テーマ |
+|---|---|
+| Soul と今のデスクトップ | Soul 独自の見た目、macOS |
+| Microsoft | DOS、Windows 3.1、95、2000、XP |
+| Unix ワークステーション | NeXTSTEP、Solaris（CDE） |
+
+どれもそれらのシステムにならって Soul が自分で描いたもので、コピーしたものはありません。
 
 ### ほかにも
 
