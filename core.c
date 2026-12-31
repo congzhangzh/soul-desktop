@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <time.h>
 #include <unistd.h>
@@ -29,6 +30,7 @@
 #include <wlr/types/wlr_ext_data_control_v1.h>
 #include <wlr/types/wlr_ext_image_capture_source_v1.h>
 #include <wlr/types/wlr_ext_image_copy_capture_v1.h>
+#include <wlr/types/wlr_input_method_v2.h>
 #include <wlr/types/wlr_keyboard.h>
 #include <wlr/types/wlr_keyboard_shortcuts_inhibit_v1.h>
 #include <wlr/types/wlr_layer_shell_v1.h>
@@ -43,6 +45,7 @@
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_server_decoration.h>
 #include <wlr/types/wlr_subcompositor.h>
+#include <wlr/types/wlr_text_input_v3.h>
 #include <wlr/types/wlr_viewporter.h>
 #include <wlr/types/wlr_virtual_keyboard_v1.h>
 #include <wlr/types/wlr_virtual_pointer_v1.h>
@@ -93,7 +96,8 @@ struct client { struct wl_listener made, gone; bool asked; };       /* a program
 struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_server_decoration *kde; struct wl_listener mode, destroy; };
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, reposition, destroy; };
 struct output { struct wlr_output *out; struct wlr_scene_buffer *sign; struct wl_listener frame, state, destroy, commit; };
-struct keyboard { struct wlr_keyboard *kb; struct wl_listener key, mods, destroy; };
+struct keyboard { struct wlr_keyboard *kb; struct wl_client *from; struct wl_listener key, mods, destroy; };   /* from: a program's */
+struct text { struct wlr_text_input_v3 *in; struct wl_list link; struct wl_listener enable, commit, disable, destroy; };
 
 static struct {
 	soul_cb cb;
@@ -136,6 +140,14 @@ static struct {
 	struct wl_listener new_capture;
 	struct wl_listener outputs_apply, outputs_test;
 	struct wl_listener motion, motion_abs, button, axis, frame, set_cursor, set_selection, set_primary;
+	/* what writes Japanese: an engine (fcitx5, say) between the keyboard and a program's text field */
+	struct wlr_input_method_v2 *engine;
+	struct wl_list texts;            /* struct text: the programs that can take its words */
+	struct text *writing;            /* the field that has the keyboard, while the engine is on for it */
+	uint8_t engines[96];             /* a bit for each key that went down for the engine: it hears of its end too */
+	int unread;                      /* how often in a row the engine had not read what it got */
+	struct wl_event_source *engine_clock;
+	struct wl_listener new_text, new_engine, engine_commit, engine_grab, engine_free, engine_gone, focus_change;
 } S;
 
 /* Soul's own window on another desktop, see host_start */
@@ -1125,6 +1137,155 @@ static void on_set_primary(struct wl_listener *li, void *data) {
 	wlr_seat_set_primary_selection(S.seat, e->source, e->serial);
 }
 
+/* ---- the engine that writes Japanese ----
+ * A program says that a text field of its own wants words (text-input-v3), the engine gets the keys and gives words back
+ * (input-method-v2); both only talk to us. Soul's own fields, the lock's too, are layers, and never go to the engine. */
+enum { HANGS = 10 };
+static void tell_engine(void) {         /* what the field says of itself: the words around, what it is for */
+	const struct wlr_text_input_v3 *in = S.writing->in;
+	if (in->active_features & WLR_TEXT_INPUT_V3_FEATURE_SURROUNDING_TEXT) {
+		wlr_input_method_v2_send_surrounding_text(S.engine, in->current.surrounding.text,
+			in->current.surrounding.cursor, in->current.surrounding.anchor);
+		wlr_input_method_v2_send_text_change_cause(S.engine, in->current.text_change_cause);
+	}
+	if (in->active_features & WLR_TEXT_INPUT_V3_FEATURE_CONTENT_TYPE)
+		wlr_input_method_v2_send_content_type(S.engine, in->current.content_type.hint, in->current.content_type.purpose);
+	wlr_input_method_v2_send_done(S.engine);
+}
+static void stop_writing(void) {
+	if (!S.writing) return;
+	S.writing = NULL;
+	if (!S.engine) return;
+	wlr_input_method_v2_send_deactivate(S.engine);
+	wlr_input_method_v2_send_done(S.engine);
+}
+/* The keyboard went to another surface, or an engine came or went. Without an engine no program hears of any of this. */
+static void words_go_to(struct wlr_surface *to) {
+	struct text *t;
+	if (to && (!S.engine || wlr_layer_surface_v1_try_from_wlr_surface(wlr_surface_get_root_surface(to)))) to = NULL;
+	if (S.writing && S.writing->in->focused_surface != to) stop_writing();
+	wl_list_for_each(t, &S.texts, link) {
+		if (t->in->focused_surface == to) continue;
+		if (t->in->focused_surface) wlr_text_input_v3_send_leave(t->in);
+		if (to && wl_resource_get_client(t->in->resource) == wl_resource_get_client(to->resource))
+			wlr_text_input_v3_send_enter(t->in, to);
+	}
+}
+static void focus_changed(struct wl_listener *li, void *data) {
+	struct wlr_seat_keyboard_focus_change_event *e = data;
+	words_go_to(e->new_surface);
+}
+static void text_enable(struct wl_listener *li, void *data) {
+	struct text *t = wl_container_of(li, t, enable);
+	if (!S.engine) return;
+	if (S.writing) stop_writing();
+	S.writing = t;
+	wlr_input_method_v2_send_activate(S.engine);
+	tell_engine();
+}
+static void text_commit(struct wl_listener *li, void *data) {
+	struct text *t = wl_container_of(li, t, commit);
+	if (t == S.writing) tell_engine();
+}
+static void text_disable(struct wl_listener *li, void *data) {
+	struct text *t = wl_container_of(li, t, disable);
+	if (t == S.writing) stop_writing();
+}
+static void text_destroy(struct wl_listener *li, void *data) {
+	struct text *t = wl_container_of(li, t, destroy);
+	if (t == S.writing) stop_writing();
+	wl_list_remove(&t->enable.link);
+	wl_list_remove(&t->commit.link);
+	wl_list_remove(&t->disable.link);
+	wl_list_remove(&t->destroy.link);
+	wl_list_remove(&t->link);
+	free(t);
+}
+static void new_text(struct wl_listener *li, void *data) {
+	struct text *t = calloc(1, sizeof(*t));
+	t->in = data;
+	wl_list_insert(&S.texts, &t->link);
+	LISTEN(&t->in->events.enable, t->enable, text_enable);
+	LISTEN(&t->in->events.commit, t->commit, text_commit);
+	LISTEN(&t->in->events.disable, t->disable, text_disable);
+	LISTEN(&t->in->events.destroy, t->destroy, text_destroy);
+	words_go_to(S.seat->keyboard_state.focused_surface);
+}
+static void engine_commit(struct wl_listener *li, void *data) {     /* its words, those not chosen yet too */
+	const struct wlr_input_method_v2_state *now = &S.engine->current;
+	if (!S.writing) return;
+	struct wlr_text_input_v3 *in = S.writing->in;
+	if (now->preedit.text)
+		wlr_text_input_v3_send_preedit_string(in, now->preedit.text, now->preedit.cursor_begin, now->preedit.cursor_end);
+	if (now->delete.before_length || now->delete.after_length)
+		wlr_text_input_v3_send_delete_surrounding_text(in, now->delete.before_length, now->delete.after_length);
+	if (now->commit_text) wlr_text_input_v3_send_commit_string(in, now->commit_text);
+	wlr_text_input_v3_send_done(in);
+}
+static void keys_back(struct wlr_keyboard *kb) {        /* from the engine to the program: Shift may be down */
+	if (!kb) return;
+	wlr_seat_set_keyboard(S.seat, kb);
+	wlr_seat_keyboard_notify_modifiers(S.seat, &kb->modifiers);
+}
+static void engine_free(struct wl_listener *li, void *data) {
+	wl_list_remove(&S.engine_free.link);
+	keys_back(S.engine->keyboard_grab->keyboard);
+}
+static void engine_grab(struct wl_listener *li, void *data) {
+	struct wlr_input_method_keyboard_grab_v2 *grab = data;
+	LISTEN(&grab->events.destroy, S.engine_free, engine_free);
+	wlr_input_method_keyboard_grab_v2_set_keyboard(grab, wlr_seat_get_keyboard(S.seat));
+}
+static void engine_gone(struct wl_listener *li, void *data) {
+	S.writing = NULL;
+	S.engine = NULL;
+	wl_list_remove(&S.engine_commit.link);
+	wl_list_remove(&S.engine_grab.link);
+	wl_list_remove(&S.engine_gone.link);
+	words_go_to(NULL);              /* what was not chosen yet goes with it */
+}
+static void new_engine(struct wl_listener *li, void *data) {
+	struct wlr_input_method_v2 *engine = data;
+	if (S.engine) { wlr_input_method_v2_send_unavailable(engine); return; }         /* one at a time */
+	S.engine = engine;
+	S.unread = 0;
+	memset(S.engines, 0, sizeof(S.engines));
+	LISTEN(&engine->events.commit, S.engine_commit, engine_commit);
+	LISTEN(&engine->events.grab_keyboard, S.engine_grab, engine_grab);
+	LISTEN(&engine->events.destroy, S.engine_gone, engine_gone);
+	words_go_to(S.seat->keyboard_state.focused_surface);
+}
+/* An engine that hangs must not take the keyboard with it. What it did not read stays in its socket: looked at ten times a
+ * second from a key on, until it has read everything. Never empty for a second: the keys go to the program until it is. */
+static int engine_reads(void *data) {
+	int left = 0;
+	if (!S.engine) return 0;
+	if (ioctl(wl_client_get_fd(wl_resource_get_client(S.engine->resource)), TIOCOUTQ, &left) || !left) {
+		S.unread = 0;
+		return 0;
+	}
+	if (++S.unread == HANGS && S.engine->keyboard_grab) keys_back(S.engine->keyboard_grab->keyboard);
+	wl_event_source_timer_update(S.engine_clock, 100);
+	return 0;
+}
+/* The engine has the keyboard, and this is not a key that it passes on itself. */
+static struct wlr_input_method_keyboard_grab_v2 *engine_for(struct keyboard *k) {
+	if (!S.writing || !S.engine || !S.engine->keyboard_grab) return NULL;
+	return k->from == wl_resource_get_client(S.engine->resource) || S.unread >= HANGS ? NULL : S.engine->keyboard_grab;
+}
+static bool engine_takes(struct keyboard *k, const struct wlr_keyboard_key_event *e) {
+	struct wlr_input_method_keyboard_grab_v2 *grab = engine_for(k);
+	if (!grab || e->keycode / 8 >= sizeof(S.engines)) return false;
+	uint8_t *had = &S.engines[e->keycode / 8], bit = 1 << e->keycode % 8;
+	if (e->state == WL_KEYBOARD_KEY_STATE_PRESSED) *had |= bit;
+	else if (!(*had & bit)) return false;           /* the program saw it go down, so it sees it come up */
+	else *had &= ~bit;
+	wlr_input_method_keyboard_grab_v2_set_keyboard(grab, k->kb);
+	wlr_input_method_keyboard_grab_v2_send_key(grab, e->time_msec, e->keycode, e->state);
+	if (!S.unread) wl_event_source_timer_update(S.engine_clock, 100);
+	return true;
+}
+
 /* ---- keyboard ---- */
 /* an app may ask for every key, Soul's own too (a remote desktop, a virtual machine, a Soul inside this one) */
 static void new_inhibitor(struct wl_listener *li, void *data) { wlr_keyboard_shortcuts_inhibitor_v1_activate(data); }
@@ -1152,7 +1313,7 @@ static void key_key(struct wl_listener *li, void *data) {
 		end_drag();
 		return;
 	}
-	if (!inhibited()) {
+	if (!inhibited() && !(k->from && S.engine && k->from == wl_resource_get_client(S.engine->resource))) {
 		/* Super alone is a key of its own: it counts when it is let go and nothing else was touched. */
 		if (n > 0 && (syms[0] == XKB_KEY_Super_L || syms[0] == XKB_KEY_Super_R)) {
 			if (pressed) S.tap = true;
@@ -1163,12 +1324,18 @@ static void key_key(struct wl_listener *li, void *data) {
 		for (int i = 0; pressed && i < n; i++)
 			taken |= S.cb("key", 0, wlr_keyboard_get_modifiers(k->kb), syms[i], 0, 0, NULL);
 	}
-	if (taken) return;
+	if (taken || engine_takes(k, e)) return;
 	wlr_seat_set_keyboard(S.seat, k->kb);
 	wlr_seat_keyboard_notify_key(S.seat, e->time_msec, e->keycode, e->state);
 }
 static void key_mods(struct wl_listener *li, void *data) {
 	struct keyboard *k = wl_container_of(li, k, mods);
+	struct wlr_input_method_keyboard_grab_v2 *grab = engine_for(k);
+	if (grab) {
+		wlr_input_method_keyboard_grab_v2_set_keyboard(grab, k->kb);
+		wlr_input_method_keyboard_grab_v2_send_modifiers(grab, &k->kb->modifiers);
+		return;
+	}
 	wlr_seat_set_keyboard(S.seat, k->kb);
 	wlr_seat_keyboard_notify_modifiers(S.seat, &k->kb->modifiers);
 }
@@ -1179,9 +1346,10 @@ static void key_destroy(struct wl_listener *li, void *data) {
 	wl_list_remove(&k->destroy.link);
 	free(k);
 }
-static void add_keyboard(struct wlr_keyboard *kb) {
+static void add_keyboard(struct wlr_keyboard *kb, struct wl_client *from) {
 	struct keyboard *k = calloc(1, sizeof(*k));
 	k->kb = kb;
+	k->from = from;
 	LISTEN(&kb->events.key, k->key, key_key);
 	LISTEN(&kb->events.modifiers, k->mods, key_mods);
 	LISTEN(&kb->base.events.destroy, k->destroy, key_destroy);
@@ -1200,7 +1368,7 @@ static void new_input(struct wl_listener *li, void *data) {
 	if (dev->type == WLR_INPUT_DEVICE_KEYBOARD) {
 		struct wlr_keyboard *kb = wlr_keyboard_from_input_device(dev);
 		plain_keymap(kb);
-		add_keyboard(kb);
+		add_keyboard(kb, NULL);
 	} else if (dev->type == WLR_INPUT_DEVICE_POINTER) {
 		wlr_cursor_attach_input_device(S.cursor, dev);
 	}
@@ -1208,7 +1376,7 @@ static void new_input(struct wl_listener *li, void *data) {
 static void new_vkbd(struct wl_listener *li, void *data) {
 	struct wlr_virtual_keyboard_v1 *v = data;
 	wlr_keyboard_set_repeat_info(&v->keyboard, 25, 600);
-	add_keyboard(&v->keyboard);
+	add_keyboard(&v->keyboard, wl_resource_get_client(v->resource));
 }
 
 static void new_vptr(struct wl_listener *li, void *data) {
@@ -1526,6 +1694,11 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	LISTEN(&S.cursor->events.axis, S.axis, on_axis);
 	LISTEN(&S.cursor->events.frame, S.frame, on_frame);
 	LISTEN(&S.seat->events.request_set_cursor, S.set_cursor, on_set_cursor);
+	wl_list_init(&S.texts);
+	S.engine_clock = wl_event_loop_add_timer(S.loop, engine_reads, NULL);
+	LISTEN(&wlr_text_input_manager_v3_create(S.display)->events.new_text_input, S.new_text, new_text);
+	LISTEN(&wlr_input_method_manager_v2_create(S.display)->events.new_input_method, S.new_engine, new_engine);
+	LISTEN(&S.seat->keyboard_state.events.focus_change, S.focus_change, focus_changed);
 	LISTEN(&S.seat->events.request_set_selection, S.set_selection, on_set_selection);
 	LISTEN(&S.seat->events.request_start_drag, S.ask_drag, ask_drag);
 	LISTEN(&S.seat->events.start_drag, S.drag_start, drag_started);
@@ -1725,7 +1898,7 @@ void soul_key(int code, int pressed) {
 		kb = calloc(1, sizeof(*kb));
 		wlr_keyboard_init(kb, &impl, "soul-agent");
 		plain_keymap(kb);
-		add_keyboard(kb);
+		add_keyboard(kb, NULL);
 	}
 	struct wlr_keyboard_key_event e = { .time_msec = now_ms(), .keycode = code, .update_state = true,
 		.state = pressed ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED };
