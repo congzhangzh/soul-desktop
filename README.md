@@ -230,6 +230,8 @@ SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
 
 ## Thanks
 
+To Python, Wayland and X, which make it all work.
+
 To Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE: not only for the daily use, their manuals taught me a lot.
 
 ## License
