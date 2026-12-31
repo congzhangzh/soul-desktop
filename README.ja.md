@@ -140,9 +140,9 @@ uvx rdp-kit-server@latest desktop soul               # これ以降、ログイ�
 
 | 系統 | テーマ |
 |---|---|
-| Soul と今のデスクトップ | Soul 独自の見た目、macOS |
+| Soul と今のデスクトップ | Soul 独自の見た目、macOS、GNOME |
 | Microsoft | DOS、Windows 3.1、95、2000、XP |
-| Unix ワークステーション | NeXTSTEP、Solaris（CDE） |
+| Unix ワークステーション | NeXTSTEP、Solaris（CDE）、Window Maker |
 
 どれもそれらのシステムにならって Soul が自分で描いたもので、コピーしたものはありません。
 

@@ -161,9 +161,9 @@ Choose one in the circle's menu. There are three families:
 
 | Family | Themes |
 |---|---|
-| Soul and today's desktops | Soul's own look, macOS |
+| Soul and today's desktops | Soul's own look, macOS, GNOME |
 | Microsoft | DOS, Windows 3.1, 95, 2000, XP |
-| Unix workstations | NeXTSTEP, Solaris (CDE) |
+| Unix workstations | NeXTSTEP, Solaris (CDE), Window Maker |
 
 Soul draws them all itself, after those systems; nothing is copied from them.
 

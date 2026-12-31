@@ -165,9 +165,9 @@ Choisissez-en un dans le menu du cercle. Il y a trois familles :
 
 | Famille | Thèmes |
 |---|---|
-| Soul et les bureaux d'aujourd'hui | l'aspect propre à Soul, macOS |
+| Soul et les bureaux d'aujourd'hui | l'aspect propre à Soul, macOS, GNOME |
 | Microsoft | DOS, Windows 3.1, 95, 2000, XP |
-| Stations de travail Unix | NeXTSTEP, Solaris (CDE) |
+| Stations de travail Unix | NeXTSTEP, Solaris (CDE), Window Maker |
 
 Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 

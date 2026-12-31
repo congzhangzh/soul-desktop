@@ -140,9 +140,9 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 
 | 家族 | 主题 |
 |---|---|
-| Soul 和今天的桌面 | Soul 自己的外观、macOS |
+| Soul 和今天的桌面 | Soul 自己的外观、macOS、GNOME |
 | 微软 | DOS、Windows 3.1、95、2000、XP |
-| Unix 工作站 | NeXTSTEP、Solaris（CDE） |
+| Unix 工作站 | NeXTSTEP、Solaris（CDE）、Window Maker |
 
 它们都是 Soul 参照这些系统自己画的，没有复制任何东西。
 
