@@ -2,12 +2,13 @@
 # waits for this file. Three levels, over system and processor together:
 #   1  must have    Linux x64
 #   2  wanted       Linux arm64, FreeBSD and NetBSD x64
-#   3  if possible  (nothing yet)
+#   3  if possible  Linux riscv64
 # A system whose packages lack something runs the smaller test, system-part.sh, and its name says so. That test turns
 # red on the day the system brings what was missing; then "lacks" goes, and the whole test runs there too.
 # Not here, because Soul does not start there: Red Hat 9 and its rebuilds (their Python is 3.9, Soul needs 3.10).
 # Known: until its repair is on main, test/tiling.py reads the free area too early now and then, and "a frame at the
-# edge" fails on any system; test/logout.py may look for Soul's pid file before it is written. Red for another reason on Arch Linux: the dock may take footclient for the terminal.
+# edge" fails on any system; test/logout.py may look for Soul's pid file before it is written.
+# Red for another reason on Arch Linux: the dock may take footclient for the terminal.
 # GNU Hurd: does not start, Debian's hurd-amd64 has no Wayland library and no wlroots (its package index, 2026-12-31).
 # NetBSD 10: does not start, its packages have no wlroots.
 # Not here for arm64: Arch Linux (it is made for x64 only).
@@ -175,3 +176,18 @@ jobs:
           name: shots-netbsd-11.1
           path: shots/
           retention-days: 7
+
+  # GitHub has no riscv64 machine, so its processor is emulated: slow, and the core is built with Debian's own wlroots.
+  linux-riscv64:
+    name: "3 · Linux riscv64 · Debian testing, emulated"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user-static
+      - run: docker build --platform linux/riscv64 -t soul-own -f test/system-own.Containerfile test
+      - run: >
+          docker run --rm --init --network none --platform linux/riscv64 -e SOUL_PATIENCE=600 -v "$PWD:/soul:ro"
+          soul-own bash /soul/test/system-own.sh

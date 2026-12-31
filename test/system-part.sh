@@ -2,7 +2,7 @@
 # For a system whose packages lack something that Soul needs: what works there all the same, and is it still missing?
 # The words are what "soul doctor" must name as missing, exactly: red on the day the system brings it, and then the
 # system moves up to the whole test, smoke.sh.
-# SOUL_TREE=folder tries the checkout there in place of a package, as system-bsd.sh does.
+# SOUL_PATIENCE=600 waits 60 s for each thing in place of 10. SOUL_TREE=folder tries the checkout there in place of a package, as system-bsd.sh does.
 #   docker run --rm --init -v DIST:/dist:ro -v .:/soul:ro [-v OUT:/out] IMAGE /soul/test/system-part.sh "Gtk4LayerShell 1.0" ...
 set -uo pipefail
 if [ "$(id -u)" = 0 ]; then
@@ -14,7 +14,7 @@ fails=0; cd ~ || exit 1
 check() { local what=$1; shift; if "$@"; then echo "PASS $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi; }
 here=$(cd "$(dirname "$0")" && pwd); package=${SOUL_TREE:-$HOME/package/soul_desktop} python=${SOUL_PYTHON:-python3}
 out=${SOUL_OUT:-/out}
-within() { for _ in $(seq 100); do eval "$1" >/dev/null 2>&1 && return 0; sleep 0.1; done; return 1; }
+within() { for _ in $(seq "${SOUL_PATIENCE:-100}"); do eval "$1" >/dev/null 2>&1 && return 0; sleep 0.1; done; return 1; }
 soul() { bash "$package/soul" "$@"; }
 windows() { soul ask '{"do":"windows"}'; }
 

@@ -13,10 +13,20 @@ case $(uname -s) in
             wlroots020 wayland-protocols pkgconf ;;
     NetBSD)
         prefix=/usr/pkg; PATH=/usr/pkg/bin:/usr/pkg/sbin:/usr/X11R7/bin:$PATH; export PATH
+        export PKG_CONFIG_PATH=/usr/X11R7/lib/pkgconfig
+        sets=https://cdn.netbsd.org/pub/NetBSD/NetBSD-$(uname -r)/$(uname -m)/binary/sets
+        cd /tmp; ftp -V -o sums "$sets/SHA512"
+        for set in comp xbase xcomp; do       # parts of the system: its compiler and X libraries, no packages
+            [ $set != comp ] || [ ! -e /usr/include/stdio.h ] || continue
+            ftp -V -o $set.tar.xz "$sets/$set.tar.xz"
+            grep -qxF "$(cksum -a SHA512 $set.tar.xz)" sums || { echo "FAIL the sum of $set.tar.xz"; exit 1; }
+            tar -xpf $set.tar.xz -C /
+        done
         pkg_add -u bash python312 py312-gobject3 py312-cairo gtk4 gtk4-layer-shell gobject-introspection \
             dbus dconf grim wtype adwaita-icon-theme dejavu-ttf xkeyboard-config wlroots wayland-protocols pkgconf ;;
     *) echo "this is for FreeBSD and NetBSD"; exit 1 ;;
 esac
+dbus-uuidgen --ensure
 echo "PASS every package is there"
 home=/home/tester build=/home/tester/build; mkdir -p /home
 case $(uname -s) in
@@ -40,11 +50,12 @@ wayland-scanner private-code $inhibit $build/keyboard-shortcuts-inhibit-protocol
 wayland-scanner server-header "$here/protocol/wlr-layer-shell-unstable-v1.xml" $build/wlr-layer-shell-unstable-v1-protocol.h
 # shellcheck disable=SC2046
 if cc -g -O2 -Wall -Wno-unused-parameter -shared -fPIC -o $build/libsoul.so "$here/core.c" $build/*-protocol.c -I$build \
-    $(pkgconf --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1 xcb) -Wl,-rpath,$prefix/lib
+    $(pkgconf --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1 xcb) -Wl,-rpath,$prefix/lib -Wl,-rpath,/usr/X11R7/lib
 then echo "PASS the core builds"; else echo "FAIL the core builds"; exit 1; fi
 
 # the user of the tests may not read root's folders
-cp -R "$here" $home/tree; mkdir $home/shots; chown -R tester $home
+cp -R "$here" $home/tree; mkdir $home/shots; touch $build/libsoul.so       # newer than core.c, so Soul takes it
+chown -R tester $home
 result=0
 su tester -c "cd $home && PATH=$PATH HOME=$home LANG=C.UTF-8 XDG_RUNTIME_DIR=$home/run SOUL_TREE=$home/tree SOUL_BUILD=$build \
     SOUL_OUT=$home/shots SOUL_PYTHON=$prefix/bin/python3.12 XDG_DATA_DIRS=$prefix/share bash $home/tree/test/system-part.sh" || result=$?
