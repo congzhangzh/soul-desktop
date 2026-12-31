@@ -208,6 +208,7 @@ viewer("output", "HEADLESS-2", "unplug")
 check("a monitor goes: its window has the same place on the other", lambda: tile(number=0)
       == ("left", box_of("left", two.ask("usable"))) and tile() == ("right", box_of("right", two.ask("usable"))))
 two.ask("tile", id=mine, place="normal")
+wait(lambda: two.ask("usable")[1] > 0 and two.ask("usable")[3] < 690, 8)       # the bar and the dock moved there too
 x, y, w, h = two.ask("usable")
 check("and comes back to a place that can be seen", lambda: tile(number=0)[0] == "normal"
       and x <= tile(number=0)[1][0] <= x + w - old[2] and y <= tile(number=0)[1][1] <= y + h - old[3])
