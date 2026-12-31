@@ -2,6 +2,7 @@
 # For a system whose packages lack something that Soul needs: what works there all the same, and is it still missing?
 # The words are what "soul doctor" must name as missing, exactly: red on the day the system brings it, and then the
 # system moves up to the whole test, smoke.sh.
+# For Linux only unsupported systems have it, and systems.yml does not run those; FreeBSD uses it with nothing lacking.
 # SOUL_CORE_ONLY=1 is for a system where the core starts and programs do not open.
 # SOUL_PATIENCE=600 waits 60 s for each thing in place of 10.
 # SOUL_TREE=folder tries the checkout there in place of a package, as system-bsd.sh does.

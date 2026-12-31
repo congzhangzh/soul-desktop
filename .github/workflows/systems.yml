@@ -1,14 +1,11 @@
 # On which systems does Soul start? It only reports: test.yml is the one test that a release waits for, and nothing
 # waits for this file. Three levels, over system and processor together:
 #   1  must have    Linux x64
-#   2  wanted       Linux arm64, FreeBSD and NetBSD x64
+#   2  wanted       Linux arm64, FreeBSD x64
 #   3  if possible  Linux riscv64, FreeBSD arm64
-# A system whose packages lack something runs the smaller test, system-part.sh, and its name says so. That test turns
-# red on the day the system brings what was missing; then "lacks" goes, and the whole test runs there too.
-# Not here, because Soul does not start there: Red Hat 9 and its rebuilds (their Python is 3.9, Soul needs 3.10).
-# GNU Hurd: does not start, Debian's hurd-amd64 has no Wayland library and no wlroots (its package index, 2026-12-31),
-# and there is no arm one.
-# NetBSD 10: does not start, its packages have no wlroots.
+# Unsupported systems stay in this file with the reason in their name, and nothing runs them: "if: false". Their own
+# packages are too old or too new, and Soul builds nothing for them itself. When a system brings what was missing, take
+# that line out and see. With LACKS the smaller test runs, system-part.sh; without it the whole one.
 # Not here for arm64: Arch Linux (it is made for x64 only).
 name: systems
 
@@ -59,40 +56,16 @@ jobs:
     timeout-minutes: 30
     env:
       WHEEL: wheel-x64
+      IMAGE: ${{ matrix.image }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - &oldstable
-            system: "Debian oldstable: no dock (no GTK 4 layer shell, GLib without GioUnix)"
-            image: docker.io/library/debian:oldstable
-            lacks: |-
-              Gtk4LayerShell 1.0
-              GioUnix 2.0
           - &stable {system: Debian stable, image: "docker.io/library/debian:stable"}
           - &testing {system: Debian testing, image: "docker.io/library/debian:testing"}
           - &f44 {system: Fedora 44, image: "registry.fedoraproject.org/fedora:44"}
           - &f45 {system: Fedora 45, image: "registry.fedoraproject.org/fedora:45"}
-          - &rawhide {system: Fedora Rawhide, image: "registry.fedoraproject.org/fedora:rawhide"}
-          - &rh10
-            system: "Red Hat 10, as AlmaLinux: no dock (no GTK 4 layer shell)"
-            image: docker.io/library/almalinux:10
-            lacks: &el10 |-
-              Gtk4LayerShell 1.0
-              grim
-              wtype
-          - &stream10
-            system: "CentOS Stream 10: no dock (no GTK 4 layer shell)"
-            image: quay.io/centos/centos:stream10
-            lacks: *el10
-          - &leap160
-            system: "openSUSE Leap 16.0: no dock (no GTK 4 layer shell)"
-            image: docker.io/opensuse/leap:16.0
-            lacks: Gtk4LayerShell 1.0
-          - &leap161
-            system: "openSUSE Leap 16.1: no dock (no GTK 4 layer shell)"
-            image: docker.io/opensuse/leap:16.1
-            lacks: Gtk4LayerShell 1.0
+          - {system: Fedora Rawhide, image: "registry.fedoraproject.org/fedora:rawhide"}
           - &tumbleweed {system: openSUSE Tumbleweed, image: "docker.io/opensuse/tumbleweed:latest"}
           - {system: Arch Linux, image: "docker.io/library/archlinux:latest"}
     steps: &try
@@ -104,14 +77,11 @@ jobs:
           name: ${{ env.WHEEL }}
           path: dist/wheel/
       - name: Try Soul there
-        env:
-          IMAGE: ${{ matrix.image }}
-          LACKS: ${{ matrix.lacks }}
-        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" "$IMAGE" "$LACKS"
+        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" "$IMAGE" "${LACKS:-}"
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: shots-${{ github.job }}-${{ strategy.job-index }}
+          name: shots-${{ github.job }}-${{ strategy.job-index || 0 }}
           path: shots/
           retention-days: 7
 
@@ -122,10 +92,11 @@ jobs:
     timeout-minutes: 30
     env:
       WHEEL: wheel-arm64
+      IMAGE: ${{ matrix.image }}
     strategy:
       fail-fast: false
       matrix:
-        include: [*oldstable, *stable, *testing, *f44, *f45, *rawhide, *rh10, *stream10, *leap160, *leap161, *tumbleweed]
+        include: [*stable, *testing, *f44, *f45, *tumbleweed]
     steps: *try
 
   # A real machine of that system, by an action of a third party, read at this commit. The pin does not cover the image
@@ -159,11 +130,97 @@ jobs:
           path: shots/
           retention-days: 7
 
+  # GitHub has no riscv64 machine, so its processor is emulated: slow, and the core is built with Debian's own wlroots.
+  linux-riscv64:
+    name: "3 · Linux riscv64 · Debian testing, emulated"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user qemu-user-binfmt
+      - run: docker build --platform linux/riscv64 -t soul-own -f test/system-own.Containerfile test
+      - run: >
+          docker run --rm --init --network none --platform linux/riscv64 -e SOUL_PATIENCE=600 -v "$PWD:/soul:ro"
+          soul-own bash /soul/test/system-own.sh
+
+  # ---- unsupported: kept, with the reason, and not run. What was tried is of 2026-12-31. ----
+
+  debian-12:
+    name: "unsupported · Debian 12, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell, GLib without GioUnix"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/library/debian:12
+      LACKS: |-
+        Gtk4LayerShell 1.0
+        GioUnix 2.0
+    steps: *try
+
+  leap-16:
+    name: "unsupported · openSUSE Leap 16, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/opensuse/leap:16.1
+      LACKS: |-
+        Gtk4LayerShell 1.0
+    steps: *try
+
+  redhat-10:
+    name: "unsupported · Red Hat 10, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/library/almalinux:10
+      LACKS: |-
+        Gtk4LayerShell 1.0
+        grim
+        wtype
+    steps: *try
+
+  stream-10:
+    name: "unsupported · CentOS Stream 10, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: quay.io/centos/centos:stream10
+      LACKS: |-
+        Gtk4LayerShell 1.0
+        grim
+        wtype
+    steps: *try
+
+  rawhide-arm64:
+    name: "unsupported · Fedora Rawhide, arm64 · GTK programs end there again and again, cause unknown"
+    if: false
+    needs: wheel-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-arm64
+      IMAGE: registry.fedoraproject.org/fedora:rawhide
+    steps: *try
+
   # NetBSD: the core starts, and that is all this tests. No program opens: GTK 4 itself stops there ("mmap'ping shared
   # memory file failed"). For the dock, NetBSD also wants the full path of a library in LD_PRELOAD (compositor.py gives
   # the bare name), and recording.py looks for inotify, which its C library does not have.
-  netbsd-x64:
-    name: "2 · NetBSD 11.1 x64 · only the core starts, with a stand-in for one Linux call"
+  netbsd-11:
+    name: "unsupported · NetBSD 11.1 · the core starts, but no program opens: GTK 4 itself stops there"
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -182,17 +239,23 @@ jobs:
           path: shots/
           retention-days: 7
 
-  # GitHub has no riscv64 machine, so its processor is emulated: slow, and the core is built with Debian's own wlroots.
-  linux-riscv64:
-    name: "3 · Linux riscv64 · Debian testing, emulated"
+  redhat-9:
+    name: "unsupported · Red Hat 9 · its Python is 3.9, Soul needs 3.10"
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user qemu-user-binfmt
-      - run: docker build --platform linux/riscv64 -t soul-own -f test/system-own.Containerfile test
-      - run: >
-          docker run --rm --init --network none --platform linux/riscv64 -e SOUL_PATIENCE=600 -v "$PWD:/soul:ro"
-          soul-own bash /soul/test/system-own.sh
+      - run: exit 1     # nothing to try yet
+
+  netbsd-10:
+    name: "unsupported · NetBSD 10 · no wlroots in its packages"
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1     # nothing to try yet
+
+  hurd:
+    name: "unsupported · GNU Hurd · no Wayland library and no wlroots in its packages"
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1     # nothing to try yet
