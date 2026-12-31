@@ -91,7 +91,7 @@ window.desk { background: linear-gradient(180deg, #3f7fdc, #a9cbf5 62%, #7db53c 
 .menu, popover.menu > contents { background: #ffffff; border-color: #aca899; }
 """},
     "next": {"name": "NeXTSTEP", "face": "#aaaaaa", "light": "#ffffff", "dark": "#555555", "title": "#000000",
-             "on_title": "#ffffff", "over": "#d0d0d0", "panel": "#aaaaaa", "mark": "#555555", "back": "#54546c",
+             "on_title": "#ffffff", "over": "#d0d0d0", "panel": "#aaaaaa", "mark": "#555555", "back": "#555555",
              "dim": "#000000", "font": SANS, "line": True, "more": """
 .menubar { border-color: #000000; }
 box.menu, popover.menu > contents, .panel, .card { border-width: 1px; border-color: #ffffff #000000 #000000 #ffffff; }
