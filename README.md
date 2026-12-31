@@ -121,8 +121,6 @@ open the port to the internet.
 - A small red icon at the far right while a program records. A click lists them, and what each one takes: screen,
   microphone, sound (what the computer plays) or camera. An RDP server counts too; `UNSEEN` in `rules.py` leaves one out.
 
-The dock's square tiles follow [Window Maker](https://www.windowmaker.org/). Thank you to the people who keep it alive.
-
 ### Themes
 
 ![The list of themes in the circle's menu; the whole desktop changes its look with each one](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
@@ -230,11 +228,15 @@ SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
 
 ## Thanks
 
-To Python, Wayland and X, which make it all work.
+Soul stands on the work of many people.
 
-To the [FreeRDP](https://www.freerdp.com/) community: they gave me the chance to try ideas, and helped this project come to life.
-
-To Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE: not only for the daily use, their manuals taught me a lot.
+- **The [FreeRDP](https://www.freerdp.com/) community** gave me the chance to try ideas, and helped this project come to life.
+  Special thanks to the maintainers, who look after the whole community with care. Their careful reviews and advice taught
+  me so much, not least how much there is to know about `const` in C.
+- **Python, Wayland and X** make it all work.
+- **[Window Maker](https://www.windowmaker.org/)** is where the dock's square tiles come from. Thank you to the people who keep it alive.
+- **Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE** were there for my daily work, and their manuals taught
+  me a lot.
 
 ## License
 
