@@ -18,7 +18,8 @@ and the protocols in C; Python, with asyncio as its only main loop, decides ever
 
 ## Why you may like it
 
-- **Your hands know it already.** The Mac way comes first, and `Super` + arrows for those who come from Windows or GNOME.
+- **Your hands know it already.** A dock, a menu bar, windows that snap to the edges, `Super` + arrows:
+  little to learn, wherever you come from.
 - **It is small.** About 3700 lines of Python and one C file.
 - **It runs where you are:** in a window, on a real screen from the login page, or [far away, in a browser](#your-desktop-from-anywhere-with-freerdp).
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
@@ -226,6 +227,12 @@ The repo runs as it is with `./soul run` (or `uv run soul run`) once wlroots 0.2
 podman run --rm -v .:/soul:ro -v ./dist/core:/out quay.io/pypa/manylinux_2_34_x86_64 /soul/packaging/core.sh
 SOUL_CORE_DIR=$PWD/dist/core uv build --wheel
 ```
+
+## Thanks
+
+To Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE: not only for the daily use, their manuals taught me a lot.
+
+## License
 
 Apache-2.0. The package also carries wlroots, wayland, libxkbcommon, pixman, libdrm and libffi, under their own (MIT
 style) licenses, in `soul_desktop/licenses`.
