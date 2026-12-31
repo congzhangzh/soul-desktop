@@ -174,8 +174,8 @@ sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
 ✅ Debian 13 のコンテナで確認済み。韓国語は、次の 2 つの設定を一度だけ行った場合です。設定しないと、IBus 1.5.32 は韓国語でスペースキーを飲み込み、`Shift+Space` を押すまで韓国語が始まりません：
 
 ```
-gsettings set org.freedesktop.ibus.engine.hangul use-event-forwarding false
-gsettings set org.freedesktop.ibus.engine.hangul initial-input-mode hangul
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 ```
 
 - `Super+Space` を押すか、印をクリックすると、インストールされている次の言語に切り替わり、最後に A（ふつうの英字）へ戻ります。A のときは、キーが IBus に渡ることはありません。

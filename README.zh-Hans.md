@@ -174,8 +174,8 @@ sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
 ✅ 已在 Debian 13 的容器中测试；韩文需要先做一次下面两项设置。不设置的话，IBus 1.5.32 在输入韩文时会吞掉空格键，而且要按过 `Shift+Space` 才开始输入韩文：
 
 ```
-gsettings set org.freedesktop.ibus.engine.hangul use-event-forwarding false
-gsettings set org.freedesktop.ibus.engine.hangul initial-input-mode hangul
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 ```
 
 - 按 `Super+Space`，或点一下标记，就切换到下一个已安装的语言，最后回到 A，即普通字母；在 A 时，没有任何按键会交给 IBus。

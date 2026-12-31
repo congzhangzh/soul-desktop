@@ -206,8 +206,8 @@ sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
 d'espace en coréen, et le coréen ne commence qu'après `Shift+Space` :
 
 ```
-gsettings set org.freedesktop.ibus.engine.hangul use-event-forwarding false
-gsettings set org.freedesktop.ibus.engine.hangul initial-input-mode hangul
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 ```
 
 - `Super+Space`, ou un clic sur le signe, passe à la langue installée suivante, puis revient à A, les lettres simples ;
