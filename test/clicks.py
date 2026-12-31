@@ -302,23 +302,27 @@ menu = circle_menu(inner, 12)
 if menu:
     inner.click(*menu[11])          # the row "Theme": the list of them comes in the menu's place
     time.sleep(0.7)
-    menu = rows(inner, right + 22 - 6, 10)[1:]
-check("the row Theme brings a list of nine", lambda: len(menu) == 9)
+    menu = rows(inner, right + 22 - 6, 12)[1:]
+check("the row Theme brings a list of eleven", lambda: len(menu) == 11)
+inner.shot("themes-list")
 if menu:
-    inner.click(*menu[1])
+    inner.click(*menu[3])
 check("a click in the circle's list of themes brings DOS",
       lambda: inner.ask("dock")["theme"] == "dos" and colours() == ((0xAA, 0xAA, 0xAA), (0, 0, 0xAA)))
 inner.shot("theme-dos")
-if menu:
-    inner.click(*menu[2])
+keys("-k Down", "-k Return")            # not a click: with DOS's font the rows are at other places
 check("the list stays open for the next one", lambda: inner.ask("dock")["theme"] == "win31")
+keys(*["-k Down"] * 4, "-k Return")
+check("the keys go over the line to the next group", lambda: inner.ask("dock")["theme"] == "next")
 inner.click(300, 500)
 for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
                         ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),
                         ("next", (0xAA, 0xAA, 0xAA), (0x54, 0x54, 0x6C)), ("mac", None, None),
+                        ("gnome", (0, 0, 0), (0x3B, 0x6D, 0x9C)), ("wmaker", None, (0x50, 0x50, 0x75)),
                         ("solaris", (0xAE, 0xB2, 0xC3), (0x4D, 0x70, 0x88))):
     inner.ask("dock", theme=name)
-    check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back) if bar else colours()[0][2] > 0xA0)
+    check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back) if bar else
+          colours()[1] == back if back else colours()[0][2] > 0xA0)
 inner.shot("theme-solaris")
 inner.ask("dock", theme="soul")
 check("and Soul's own theme is back as it was", lambda: colours() == before and inner.ask("usable") == whole)

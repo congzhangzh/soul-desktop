@@ -5,16 +5,64 @@ import os
 import re
 
 SANS = '"Tahoma", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif'
+# What the two themes with round corners share.
+ROUND = """
+box.menu, popover.menu > contents { border: 1px solid #c4c4ca; border-radius: 9px; padding: 5px; }
+.menu .head { background: none; color: #77777f; font-size: 11px; }
+.menu button, popover.menu button { border-radius: 5px; }
+.menubar button { border-radius: 5px; margin: 2px 0; }
+.front { border-radius: 18px; padding: 4px 8px; margin-bottom: 6px; }
+.front .tile, .front button.tile:hover, .front button.tile:active { background: none; border-color: transparent; }
+.front button.tile:hover image { -gtk-icon-transform: scale(1.12); }
+.front .line { min-width: 1px; min-height: 1px; }
+.dot { min-width: 4px; min-height: 4px; }
+.panel { border: none; }
+.panel .head { background: none; }
+.panel .head label { color: #26262a; }
+.card { border: 1px solid #d4d4da; border-radius: 12px; background: #ffffff; }
+.card button, .panel button { border: 1px solid #c4c4ca; border-radius: 6px; background: #ffffff; }
+entry { border-radius: 8px; border: 1px solid #c4c4ca; }
+"""
 # face: menus, tiles and bars; light and dark: their edges; title: headings, the active window, the row under the
 # pointer; on_title: the words there; over: a tile under the pointer; panel: behind the messages; mark: what is chosen
 # now; back: the backdrop, best one colour, which is cheap over a slow line; dim: the backdrop of the lock; more: CSS
 # of its own. When these do not fit a title bar: bars, see for_core(); buttons: the three, also under the pointer.
+# They stand in the order of the circle's list; line: a new group begins with this one.
 THEMES = {
     "soul": {"name": "Soul"},
+    "mac": {"name": "macOS", "face": "#f2f2f4", "light": "#ffffff", "dark": "#c4c4ca", "title": "#1a6fe0",
+            "on_title": "#ffffff", "over": "#e4e4e8", "panel": "#e9e9ed", "mark": "#8e8e96", "back": "#4f7fb8",
+            "dim": "#1c3458", "font": '"Inter", "Cantarell", "Helvetica", "Nimbus Sans", sans-serif',
+            "bars": ("#e6e6ea", "#f6f6f8", "#c4c4ca", "#26262a", "#9a9aa2", "#ffffff"),
+            "buttons": (("#e8604f", "#e9b23a", "#4db35a"), ("#f59a8d", "#f6d27c", "#8ad394")), "more": ROUND + """
+window.desk { background: linear-gradient(165deg, #86b6e4, #4f7fb8 45%, #6a5fa8); }
+.menubar { background: rgba(246, 246, 249, 0.86); border-color: rgba(0, 0, 0, 0.12); }
+box.menu, popover.menu > contents { background: #f6f6f8; }
+.bar { background: #e6e6ea; color: #26262a; border-color: #ffffff #c4c4ca #c4c4ca #ffffff; }
+.front { background: rgba(246, 246, 249, 0.5); border: 1px solid rgba(255, 255, 255, 0.6); }
+.front .line { background: rgba(0, 0, 0, 0.25); }
+.dot { background: #26262a; }
+.circle { background: rgba(246, 246, 249, 0.8); border-color: #ffffff; }
+"""},
+    "gnome": {"name": "GNOME", "face": "#fafafa", "light": "#fafafa", "dark": "#c8c8cc", "title": "#e2e2e5",
+              "on_title": "#2e2e32", "over": "#ededf0", "panel": "#f2f2f4", "mark": "#3584e4", "back": "#3b6d9c",
+              "dim": "#1c2733", "font": '"Adwaita Sans", "Cantarell", "Helvetica", "Nimbus Sans", sans-serif',
+              "bars": ("#ebebeb", "#fafafa", "#d0d0d4", "#2e2e32", "#86868c", "#ebebeb"),
+              "buttons": (("#d6d6da",) * 3, ("#f8f8fa",) * 3), "more": ROUND + """
+.menubar { background: #000000; border-color: #000000; }
+.menubar button { color: #ffffff; }
+.menubar button:hover, .menubar button:checked { background: #3a3a3e; color: #ffffff; }
+box.menu, popover.menu > contents { background: #ffffff; border-radius: 12px; }
+.bar { background: #ebebeb; color: #2e2e32; border-color: #ebebeb; }
+.front { background: #2a2a2e; border: 1px solid #2a2a2e; }
+.front .line { background: #6a6a70; }
+.dot { background: #ffffff; }
+.circle { background: #2a2a2e; border-color: #6a6a70; }
+"""},
     "dos": {"name": "DOS", "face": "#aaaaaa", "light": "#ffffff", "dark": "#555555", "title": "#00aaaa",
             "on_title": "#000000", "over": "#55ffff", "panel": "#0000aa", "mark": "#00aa00", "back": "#0000aa",
             "dim": "#000000", "font": '"Px437 IBM VGA8", "DejaVu Sans Mono", "Liberation Mono", monospace',
-            "more": ".panel .none { color: #ffff55; } .front .line { background: #ffff55; }"},
+            "line": True, "more": ".panel .none { color: #ffff55; } .front .line { background: #ffff55; }"},
     "win31": {"name": "Windows 3.1", "face": "#c0c0c0", "light": "#ffffff", "dark": "#808080", "title": "#000080",
               "on_title": "#ffffff", "over": "#d8d8d8", "panel": "#ffffff", "mark": "#808080", "back": "#9c9c9c",
               "dim": "#404040", "font": SANS,
@@ -42,17 +90,9 @@ window.desk { background: linear-gradient(180deg, #3f7fdc, #a9cbf5 62%, #7db53c 
 .front .dot { background: #ffffff; }
 .menu, popover.menu > contents { background: #ffffff; border-color: #aca899; }
 """},
-    "solaris": {"name": "Solaris", "face": "#aeb2c3", "light": "#e4e7f0", "dark": "#5b5f70", "title": "#b24d7a",
-                "on_title": "#ffffff", "over": "#c3c7d6", "panel": "#959ab0", "mark": "#7a7f94", "back": "#4d7088",
-                "dim": "#2f4656", "font": '"Lucida Sans", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif',
-                "more": """
-.front { background: #aeb2c3; border: 3px solid; border-color: #e4e7f0 #5b5f70 #5b5f70 #e4e7f0; padding: 4px; }
-.front .line { background: #5b5f70; }
-.inspector { background: #3c5a6e; }
-"""},
     "next": {"name": "NeXTSTEP", "face": "#aaaaaa", "light": "#ffffff", "dark": "#555555", "title": "#000000",
              "on_title": "#ffffff", "over": "#d0d0d0", "panel": "#aaaaaa", "mark": "#555555", "back": "#54546c",
-             "dim": "#000000", "font": SANS, "more": """
+             "dim": "#000000", "font": SANS, "line": True, "more": """
 .menubar { border-color: #000000; }
 box.menu, popover.menu > contents, .panel, .card { border-width: 1px; border-color: #ffffff #000000 #000000 #ffffff; }
 .menu .head { border-bottom: 1px solid #ffffff; }
@@ -65,31 +105,22 @@ box.menu, popover.menu > contents, .panel, .card { border-width: 1px; border-col
 .front .line { background: #000000; }
 .dot { background: #ffffff; border: 1px solid #000000; border-radius: 0; min-width: 5px; min-height: 5px; }
 """},
-    "mac": {"name": "macOS", "face": "#f2f2f4", "light": "#ffffff", "dark": "#c4c4ca", "title": "#1a6fe0",
-            "on_title": "#ffffff", "over": "#e4e4e8", "panel": "#e9e9ed", "mark": "#8e8e96", "back": "#4f7fb8",
-            "dim": "#1c3458", "font": '"Inter", "Cantarell", "Helvetica", "Nimbus Sans", sans-serif',
-            "bars": ("#e6e6ea", "#f6f6f8", "#c4c4ca", "#26262a", "#9a9aa2", "#ffffff"),
-            "buttons": (("#e8604f", "#e9b23a", "#4db35a"), ("#f59a8d", "#f6d27c", "#8ad394")), "more": """
-window.desk { background: linear-gradient(165deg, #86b6e4, #4f7fb8 45%, #6a5fa8); }
-.menubar { background: rgba(246, 246, 249, 0.86); border-color: rgba(0, 0, 0, 0.12); }
-.menubar button { border-radius: 5px; margin: 2px 0; }
-.bar { background: #e6e6ea; color: #26262a; border-color: #ffffff #c4c4ca #c4c4ca #ffffff; }
-box.menu, popover.menu > contents { background: #f6f6f8; border: 1px solid #c4c4ca; border-radius: 9px; padding: 5px; }
-.menu .head { background: none; color: #77777f; font-size: 11px; }
-.menu button, popover.menu button { border-radius: 5px; }
-.front { background: rgba(246, 246, 249, 0.5); border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 18px;
-  padding: 4px 8px; margin-bottom: 6px; }
-.front .tile, .front button.tile:hover, .front button.tile:active { background: none; border-color: transparent; }
-.front button.tile:hover image { -gtk-icon-transform: scale(1.12); }
-.front .line { background: rgba(0, 0, 0, 0.25); min-width: 1px; min-height: 1px; }
-.dot { min-width: 4px; min-height: 4px; background: #26262a; }
-.panel { border: none; }
-.panel .head { background: none; }
-.panel .head label { color: #26262a; }
-.card { border: 1px solid #d4d4da; border-radius: 12px; background: #fbfbfd; }
-.card button, .panel button { border: 1px solid #c4c4ca; border-radius: 6px; background: #ffffff; }
-entry { border-radius: 8px; border: 1px solid #c4c4ca; }
-.circle { background: rgba(246, 246, 249, 0.8); border-color: #ffffff; }
+    "solaris": {"name": "Solaris", "face": "#aeb2c3", "light": "#e4e7f0", "dark": "#5b5f70", "title": "#b24d7a",
+                "on_title": "#ffffff", "over": "#c3c7d6", "panel": "#959ab0", "mark": "#7a7f94", "back": "#4d7088",
+                "dim": "#2f4656", "font": '"Lucida Sans", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif',
+                "more": """
+.front { background: #aeb2c3; border: 3px solid; border-color: #e4e7f0 #5b5f70 #5b5f70 #e4e7f0; padding: 4px; }
+.front .line { background: #5b5f70; }
+.inspector { background: #3c5a6e; }
+"""},
+    "wmaker": {"name": "Window Maker", "face": "#aaaaaa", "light": "#ffffff", "dark": "#555555", "title": "#000000",
+               "on_title": "#ffffff", "over": "#c4c4cc", "panel": "#aaaaaa", "mark": "#515561", "back": "#505075",
+               "dim": "#000000", "font": SANS, "more": """
+.tile, .menubar { background: linear-gradient(135deg, #a6a6b6, #515561); }
+button.tile:hover { background: linear-gradient(135deg, #c4c4d2, #6d7280); }
+.menubar button:hover, .menubar button:checked, .menu button:focus, popover.menu button:focus { background: #ffffff; }
+.menubar button:hover, .menubar button:checked, .menu button:focus label, popover.menu button:focus label,
+popover.menu .layouts button:focus { color: #000000; }
 """},
 }
 

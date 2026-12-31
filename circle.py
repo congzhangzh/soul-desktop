@@ -156,7 +156,9 @@ class Circle:
                 for key, name in names.items():
                     name.set_label(f"{'●' if key == now['theme'] else '○'}  {THEMES[key]['name']}")
 
-            for key in THEMES:
+            for key, look in THEMES.items():
+                if "line" in look:
+                    box.append(Gtk.Separator())
                 names[key] = text("")
                 button = row(names[key])
                 button.connect("clicked", lambda _, key=key: show(ask("dock", theme=key)))
