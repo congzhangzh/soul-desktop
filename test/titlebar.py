@@ -1,9 +1,11 @@
 """The title bar that Soul draws, its three buttons, and the menu of layouts, by mouse and on real pixels.
   python3 test/titlebar.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
+import socket
+import struct
 import sys
 import time
 
-from hands import Soul, bar_menu, wait
+from hands import RUN, Soul, bar_menu, wait
 
 failed = []
 # The three buttons, and the one under the pointer; in the title bar of another window they are PALE.
@@ -176,11 +178,59 @@ check("the app's menu in the bar has the same pictures", lambda: win()["tile"] =
 click(14, 14)
 check("the red button closes", lambda: len(soul.ask("windows")) == 3)
 
+
+def bars():
+    """On the screen, in the newest window's own place: how many bars of Soul, and how many lines with the title."""
+    x, y, w, _ = win()["box"]
+    pixel = soul.picture()[0]
+
+    def runs(rows):
+        return sum(now and not before for before, now in zip([False, *rows], rows, strict=False))
+
+    beside = [pixel(x + w // 4, y + down) == BAR for down in range(80)]
+    middle = [any(max(pixel(across, y + down)) < 0x70 for across in range(x + w // 2 - 16, x + w // 2 + 16))
+              for down in range(4, 80)]
+    return runs(beside), runs(middle)
+
+
 for header, bar in ((True, False), (False, True)):
     opened(f'/usr/bin/python3 -c "{OWN.format(header)}"')
     check(f"a GTK program {'with a header bar of its own keeps it' if header else 'without one gets ours'}",
           lambda bar=bar: win()["title"] == "own" and win()["bar"] == bar)
     soul.shot(f"gtk-{'own' if header else 'ours'}")
+    check("and the screen shows one bar, not two and not none", lambda bar=bar: bars() == (1 if bar else 0, 1))
+
+
+def answers():
+    """"Who draws the bar here?", asked twice by one program: 2 is Soul, 1 the program. In Wayland's own words."""
+    def say(to, what, body):
+        door.sendall(struct.pack("<II", to, 8 + len(body) << 16 | what) + body)
+
+    def heard(last):
+        """(from, what, body) of each word up to the answer to last"""
+        while True:
+            who, head = struct.unpack("<II", door.recv(8, socket.MSG_WAITALL))
+            if who == last:
+                door.recv((head >> 16) - 8, socket.MSG_WAITALL)
+                return
+            yield who, head & 0xFFFF, door.recv((head >> 16) - 8, socket.MSG_WAITALL) if head >> 16 > 8 else b""
+
+    with socket.socket(socket.AF_UNIX) as door:
+        door.settimeout(5)
+        door.connect(f"{RUN}/{soul.display()}")
+        say(1, 1, struct.pack("<I", 2))         # the registry, then "done?"
+        say(1, 0, struct.pack("<I", 3))
+        kind = b"org_kde_kwin_server_decoration_manager\0"
+        number = next(body[:4] for who, what, body in list(heard(3)) if who == 2 and kind in body)
+        for new in 4, 5:
+            say(2, 0, number + struct.pack("<I", len(kind)) + kind.ljust(-(-len(kind) // 4) * 4, b"\0")
+                + struct.pack("<II", 1, new))
+        say(1, 0, struct.pack("<I", 6))
+        return {who: struct.unpack("<I", body)[0] for who, what, body in heard(6) if who in (4, 5)}
+
+
+check("GTK hears that Soul draws the bar, and a program that asks itself, as Ghostty does, keeps its own",
+      lambda: answers() == {4: 2, 5: 1})
 for name in ("dos", "win95", "winxp", "next", "mac", "gnome", "wmaker", "soul"):
     soul.ask("dock", theme=name)
     time.sleep(0.5)

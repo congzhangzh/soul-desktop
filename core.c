@@ -87,6 +87,7 @@ struct layer {
 	struct wlr_scene_layer_surface_v1 *scene;
 	struct wl_listener map, unmap, commit, destroy, popup;
 };
+struct client { struct wl_listener made, gone; bool asked; };       /* a program, see client_made */
 /* a program that asked who draws its title bar */
 struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_server_decoration *kde; struct wl_listener mode, destroy; };
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, reposition, destroy; };
@@ -118,7 +119,7 @@ static struct {
 	bool overview, locked;
 	struct wlr_xdg_decoration_manager_v1 *decorations;
 	struct wlr_server_decoration_manager *kde_decorations;      /* GTK programs know only this older one */
-	struct wl_listener new_decoration, new_kde_decoration;
+	struct wl_listener new_decoration, new_kde_decoration, new_client;
 	struct wlr_buffer *buttons;      /* the three buttons as Python drew them: active, not active, under the pointer */
 	int hot, hot_button;     /* the window with the pointer on a button of its bar, and which one from the left */
 	bool follow;             /* tell Python of each motion */
@@ -665,6 +666,29 @@ static void new_kde_decoration(struct wl_listener *li, void *data) {
 	d->kde = data;
 	LISTEN(&d->kde->events.mode, d->mode, decoration_mode);
 	LISTEN(&d->kde->events.destroy, d->destroy, decoration_destroy);
+}
+/* "Who draws the bar here?" GTK asks it once for each program, and "Soul" means: a window without a header bar of its own
+ * leaves the bar to Soul. A program that asks again, itself, has a header bar and wants to know whether to hide it, with
+ * all its buttons, as Ghostty does: "you". wlroots reads the answer right after it made the thing that carries it. */
+static void client_made(struct wl_listener *li, void *resource) {
+	struct client *c = wl_container_of(li, c, made);
+	bool asks = !strcmp(wl_resource_get_class(resource), "org_kde_kwin_server_decoration_manager");
+	S.kde_decorations->default_mode = asks && c->asked ? WLR_SERVER_DECORATION_MANAGER_MODE_CLIENT :
+		WLR_SERVER_DECORATION_MANAGER_MODE_SERVER;
+	c->asked |= asks;
+}
+static void client_gone(struct wl_listener *li, void *data) {
+	struct client *c = wl_container_of(li, c, gone);
+	wl_list_remove(&c->made.link);
+	wl_list_remove(&c->gone.link);
+	free(c);
+}
+static void new_client(struct wl_listener *li, void *client) {
+	struct client *c = calloc(1, sizeof(*c));
+	c->made.notify = client_made;
+	c->gone.notify = client_gone;
+	wl_client_add_resource_created_listener(client, &c->made);
+	wl_client_add_destroy_listener(client, &c->gone);
 }
 
 /* ---- windows ---- */
@@ -1389,7 +1413,8 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.decorations = wlr_xdg_decoration_manager_v1_create(S.display);
 	LISTEN(&S.decorations->events.new_toplevel_decoration, S.new_decoration, new_decoration);
 	S.kde_decorations = wlr_server_decoration_manager_create(S.display);
-	wlr_server_decoration_manager_set_default_mode(S.kde_decorations, WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
+	S.new_client.notify = new_client;
+	wl_display_add_client_created_listener(S.display, &S.new_client);
 	LISTEN(&S.kde_decorations->events.new_decoration, S.new_kde_decoration, new_kde_decoration);
 	S.outputs = wlr_output_manager_v1_create(S.display);
 	LISTEN(&S.outputs->events.apply, S.outputs_apply, outputs_apply);
