@@ -291,7 +291,7 @@ def themes():
     two_apps()
     menu = circle_rows(7)
     scene("themes-menu", 900)
-    click(*menu[6])
+    click(*menu[2])
     glide(at[0] - 330, at[1])
     for _ in range(12):
         key("Up")           # the pointer took the lit row along on its way out
@@ -312,8 +312,8 @@ def dock():
     two_apps()
     menu = circle_rows(7)
     scene("dock-menu", 700)
-    for row, number, name in ((4, 0, "small"), (4, 2, "large"), (4, 1, "medium"), (5, 0, "left"), (5, 2, "right"),
-                              (5, 1, "bottom")):
+    for row, number, name in ((0, 0, "small"), (0, 2, "large"), (0, 1, "medium"), (1, 0, "left"), (1, 2, "right"),
+                              (1, 1, "bottom")):
         click(circle(soul)[0] - 87 + 34 * number, menu[row][1])     # the menu makes room for a dock beside it
         scene(f"dock-{name}", 1000)
     key("Escape")
@@ -329,7 +329,7 @@ def debug():
     time.sleep(1)
     scene("debug-drag", 1500)
     before = len(windows())
-    click(*circle_rows(7)[0])
+    click(*circle_rows(7)[5])
     opened(before + 1)
     scene("debug-nest", 3000)
     soul.ask("inspect")

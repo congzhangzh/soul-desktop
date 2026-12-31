@@ -198,7 +198,7 @@ inner.ask("grab")
 check("and it gives them back", lambda: not state()["grab"])
 
 # the inspector
-pick(inner, circle_menu(inner, 12), 7)
+pick(inner, circle_menu(inner, 12), 8)
 check("the circle opens the inspector", lambda: state()["inspect"])
 top = inner.ask("usable")[1]
 
@@ -275,12 +275,12 @@ def choose(row, number):
 
 
 whole = inner.ask("usable")
-choose(9, 0)
+choose(5, 0)
 check("the circle makes the dock small", lambda: inner.ask("usable")[3] == whole[3] + 16)
-choose(9, 2)
+choose(5, 2)
 check("and large, without opening the menu again", lambda: inner.ask("usable")[3] == whole[3] - 20)
-choose(9, 1)
-choose(10, 0)
+choose(5, 1)
+choose(6, 0)
 check("it puts the dock at the left", lambda: inner.ask("usable") == [64, whole[1], whole[2] - 64, whole[3] + 64])
 middle = whole[1] + (600 - whole[1]) // 2
 inner.ask("point", x=30, y=middle)
@@ -305,7 +305,7 @@ def colours():
 before = colours()
 menu = circle_menu(inner, 12)
 if menu:
-    inner.click(*menu[11])          # the row "Theme": the list of them comes in the menu's place
+    inner.click(*menu[7])          # the row "Theme": the list of them comes in the menu's place
     time.sleep(0.7)
     menu = rows(inner, right + 22 - 6, 13)[1:]
 check("the row Theme brings a list of twelve", lambda: len(menu) == 12)
@@ -454,7 +454,7 @@ if password:            # only where the user is made for this test: never try p
         pid = f.read()
     save(code.replace("cannot do", "never heard of"))
     check("saved code waits", lambda: "cannot do" in door("nothing"))
-    pick(inner, circle_menu(inner, 12), 8)
+    pick(inner, circle_menu(inner, 12), 9)
     check("the circle loads it", lambda: "never heard of" in door("nothing"))
     check("the windows are the same, in the same process", lambda: windows and inner.ask("state") == own
           and [(w["id"], w["box"]) for w in inner.ask("windows")] == windows and os.path.exists(f"/proc/{pid}"))
@@ -525,7 +525,7 @@ def nested():
 
 def nest(soul):
     before = nested()
-    pick(soul, circle_menu(soul, 12), 5)
+    pick(soul, circle_menu(soul, 12), 10)
     if not wait(lambda: nested() - before, 10):
         return None
     time.sleep(1.5)
@@ -544,13 +544,13 @@ for soul in filter(None, (deepest, deeper, first)):
     time.sleep(0.5)
 check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
 
-pick(inner, circle_menu(inner, 12), 6)
+pick(inner, circle_menu(inner, 12), 11)
 time.sleep(0.4)
 inner.shot("circle-hidden")
 check("the circle can be hidden", lambda: not circle_menu(inner, 12))
 hidden = circle_menu(inner, 12, by_key=True)
 check("and its menu still opens by key", lambda: len(hidden) == 12)
-pick(inner, hidden, 6)
+pick(inner, hidden, 11)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 time.sleep(0.5)
 inner.click(300, 300)

@@ -188,18 +188,20 @@ class Circle:
             item("Give the keys back" if ask("state")["grab"] else "Take all keys (Super too)", "grab")
             item("Quit Soul", "host", command="close")
             box.append(Gtk.Separator())
-        item("A Soul inside this one", "nest")
-        hide = row(text("Hide the circle" if self.win.get_visible() else "Show the circle"),
-                   tooltip_text="Ctrl+Alt+0 opens this menu either way")
-        hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
-        box.append(hide)
-        item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
-        item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
         choice("Dock icons", "size", (("small", "S"), ("medium", "M"), ("large", "L")))
         choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
         look = row(text(f"Theme: {THEMES[ask('dock')['theme']]['name']}  ▸"))
         look.connect("clicked", themes)
         box.append(look)
+        box.append(Gtk.Separator())
+        item("Close the inspector" if ask("state")["inspect"] else "Inspect    Super+I", "inspect")
+        item("Load Soul's new code    Super+R" if new_version_waits() else "Reload Soul's code    Super+R", "reload")
+        item("A Soul inside this one", "nest")
+        box.append(Gtk.Separator())
+        hide = row(text("Hide the circle" if self.win.get_visible() else "Show the circle"),
+                   tooltip_text="Ctrl+Alt+0 opens this menu either way")
+        hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
+        box.append(hide)
         place()
         self.menu.set_child(box)
         outside = Gtk.GestureClick()
@@ -211,7 +213,9 @@ class Circle:
         self.menu.add_controller(keys)
         Layer.set_keyboard_mode(self.menu, Layer.KeyboardMode.EXCLUSIVE)     # arrows, Enter, Escape
         self.menu.present()
-        box.get_first_child().get_next_sibling().grab_focus()       # the row under the heading
+        first = box.get_first_child().get_next_sibling()            # the row under the heading
+        if not first.grab_focus():                                  # words with small buttons
+            first.get_first_child().get_next_sibling().grab_focus()
 
 
 def activate(app):
