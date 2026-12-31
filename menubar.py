@@ -5,12 +5,11 @@ import json
 import os
 import time
 
-import cairo
 from gi.repository import Gio, GLib, Gtk, Pango
 
 from apps import app_name, new_version_waits
 from door import ask
-from drawing import COLUMNS, LAYOUTS, layout_picture
+from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
 
 CSS = """
 .menubar { background: linear-gradient(180deg, #d4d4da, #b4b4bc); color: #1f1f24; border-bottom: 1px solid #5c5c66;
@@ -21,7 +20,6 @@ CSS = """
 .menubar button:hover, .menubar button:checked { background: #1f1f24; color: #ffffff; }
 .menubar .clock { padding: 0 12px; }
 .menubar .recording button { padding: 0 8px; }
-window.watched { background: none; color: #ffffff; }
 popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
@@ -95,27 +93,11 @@ def follow_file(owner, name, changed):
     follow()
 
 
-def red_dot():
-    """A red dot in a ring."""
-    def draw(area, c, w, h):
-        colour = area.get_color()
-        c.set_source_rgb(colour.red, colour.green, colour.blue)
-        c.set_line_width(1.5)
-        c.arc(w / 2, h / 2, 6.5, 0, 7)
-        c.stroke()
-        c.set_source_rgb(0.9, 0.12, 0.12)
-        c.arc(w / 2, h / 2, 4, 0, 7)
-        c.fill()
-
-    area = Gtk.DrawingArea(content_width=16, content_height=16, valign=Gtk.Align.CENTER)
-    area.set_draw_func(draw)
-    return area
-
-
 def recording():
-    """The icon at the far right while a program records something. A click opens the list: who, and what."""
+    """The place at the far right for the sign while a program records something: the core draws it, above everything. A
+    click goes through it to this button, which opens the list: who, and what."""
     who = {}
-    button = Gtk.MenuButton(child=red_dot(), css_classes=["recording"])
+    button = Gtk.MenuButton(child=Gtk.Box(width_request=SIGN), css_classes=["recording"])
     button.set_create_popup_func(lambda button: button.set_popover(popover(
         [(f"{name}: {', '.join(uses)}", lambda: None, {}) for name, uses in who.items()], side=Gtk.Align.END)))
 
@@ -126,13 +108,6 @@ def recording():
 
     follow_file(button, "watched", changed)
     return button
-
-
-def watched(win):
-    """Over a full screen window the bar can't be seen: then the dot stands there alone. Clicks go through."""
-    win.set_child(red_dot())
-    win.connect("map", lambda w: w.get_surface().set_input_region(cairo.Region()))
-    follow_file(win, "watched", lambda now: win.set_visible(bool(now.get("who") and now["full"])))
 
 
 def menubar():

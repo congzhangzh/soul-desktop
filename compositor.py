@@ -8,6 +8,7 @@ import secrets
 import shlex
 import shutil
 import signal
+import socket
 import struct
 import sys
 import time
@@ -1117,7 +1118,8 @@ class Soul:
                 core.soul_host(ord("k"))
             case "state":
                 return {"overview": self.looking, "locked": self.locked, "grab": self.grabbed,
-                        "inspect": bool(self.inspector), "watched": json.loads(self.watched or "{}").get("who", {})}
+                        "inspect": bool(self.inspector), "watched": json.loads(self.watched or "{}").get("who", {}),
+                        "sign": json.loads(self.watched or "{}").get("sign")}
             case "inspect":
                 self.inspect()
             case "reload":
@@ -1227,20 +1229,32 @@ class Soul:
                           self.task(self.recording.follow_sound()), self.task(self.recording.follow_cameras())]
 
     async def watch_viewers(self):
-        """Who records, and what: the bar shows an icon with the list, see menubar.py."""
+        """Who records, and what: a sign on every monitor, and the bar has the list, see menubar.py."""
         pids = (ctypes.c_int * 16)()
         while True:
             found = self.recording.now()
             for pid in pids[:core.soul_watchers(pids, 16)]:
                 if name := recording.program(pid) if pid else "a program":
-                    found.setdefault(name, set()).add("screen")
-            who = {name: sorted(found[name]) for name in sorted(found) if name not in rules.UNSEEN}
-            full = any(d.full and self.desks.there[d.on] == self.screen for d in self.desks.now.values())
-            text = json.dumps({"who": who, "full": full}, ensure_ascii=False)
+                    found.setdefault((name, pid), set()).add("screen")
+            server = self.viewer_server()
+            sign = None if not found else "grey" if server and all(pid == server for _, pid in found) else "red"
+            who = {name: sorted(set().union(*(found[one] for one in found if one[0] == name)))
+                   for name in sorted({name for name, _ in found})}
+            text = json.dumps({"who": who, "sign": sign}, ensure_ascii=False)
             if text != self.watched:
                 self.watched = text
                 self.publish("watched", text)
-            await asyncio.sleep(1)
+                core.soul_sign(*pixels(drawing.sign(sign == "red")) if sign else (None, 0, 0))
+                self.kick()
+            await asyncio.sleep(0.5)
+
+    def viewer_server(self):
+        """The process of the remote desktop's server, or None. Not by its name, which any program can take: it is the
+        one that stays on the viewer's socket to hear of a log out, and the kernel says which process that is. With a
+        second one there, one of them is no server: then neither counts."""
+        there = {struct.unpack("3i", writer.get_extra_info("socket").getsockopt(
+            socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0] for writer in self.leaving if not writer.is_closing()}
+        return there.pop() if len(there) == 1 and 0 not in there else None
 
     async def watch_rules(self):
         global rules

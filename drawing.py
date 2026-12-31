@@ -138,6 +138,20 @@ def layout_at(x, y):
     return list(LAYOUTS)[i] if 0 <= column < COLUMNS and row >= 0 and i < len(LAYOUTS) else None
 
 
+SIGN = 16
+
+
+def sign(red):
+    """Something records: red, or grey when it is only the server of the remote desktop. The same in every theme, with a
+    light and a dark ring, to be seen on any colour."""
+    made, c = surface(SIGN, SIGN)
+    for colour, radius in (0x1F1F24, 8), (0xFFFFFF, 7), (0xE61E1E if red else 0x8A8A92, 5):
+        ink(c, colour)
+        c.arc(SIGN / 2, SIGN / 2, radius, 0, 7)
+        c.fill()
+    return made
+
+
 CROSS = 18          # the close button on the picture of a desktop
 
 

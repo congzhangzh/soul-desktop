@@ -25,8 +25,8 @@ class Recording:
         self.cameras = set()    # the programs that watch one
 
     def now(self):
-        """{program: {"microphone", ...}}"""
-        found = {name: {"camera"} for name in self.cameras}
+        """{(program, its process): {"microphone", ...}}"""
+        found = {who: {"camera"} for who in self.cameras}
         nodes = {i: o["info"] for i, o in self.objects.items() if o["type"].endswith(":Node")}
         feeds = {}              # node: those it gets something from
         for o in self.objects.values():
@@ -43,14 +43,16 @@ class Recording:
                     use = "camera" if theirs.get("media.role") == "Camera" else "screen"
                 else:           # what a loudspeaker plays, or another program, is no microphone
                     use = "microphone" if theirs.get("media.class", "").startswith("Audio/Source") else "sound"
-                found.setdefault(self.name(mine), set()).add(use)
+                found.setdefault(self.who(mine), set()).add(use)
         return found
 
-    def name(self, node):
-        client = (self.objects.get(node.get("client.id")) or {}).get("info") or {}
-        both = (client.get("props") or {}) | node
-        return (both.get("application.process.binary") or program(both.get("pipewire.sec.pid"))
-                or both.get("application.name") or both.get("node.name") or "a program")
+    def who(self, node):
+        """The name is what it says of itself. The process PipeWire knows from the connection; a program that speaks
+        PulseAudio has that of PipeWire's translator."""
+        client = ((self.objects.get(node.get("client.id")) or {}).get("info") or {}).get("props") or {}
+        both, process = client | node, client.get("pipewire.sec.pid")
+        return (both.get("application.process.binary") or program(process)
+                or both.get("application.name") or both.get("node.name") or "a program"), process
 
     async def follow_sound(self):
         """pw-dump tells everything once, then each change; without it (no PipeWire) nothing is known."""
@@ -112,7 +114,7 @@ class Recording:
                         'exec grep -lsF -- "$SOUL_LOOK" /proc/[0-9]*/maps', env=os.environ | {"SOUL_LOOK": VIDEO},
                         stdout=asyncio.subprocess.PIPE)
                     pids = [path.split("/")[2] for path in (await grep.communicate())[0].decode().split()]
-                    self.cameras = {name for name in map(program, pids) if name}
+                    self.cameras = {(name, int(pid)) for pid in pids if (name := program(pid))}
                 elif not there:
                     self.cameras = set()
                 await asyncio.sleep(1)
