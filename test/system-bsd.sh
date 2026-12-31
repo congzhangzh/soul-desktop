@@ -1,0 +1,52 @@
+#!/bin/sh
+# FreeBSD or NetBSD, as root in a machine of its own: the packages, then Soul's core with the system's wlroots, then
+# system-part.sh on this checkout. Nothing built here is offered to anybody.
+#   sh test/system-bsd.sh OUT
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$1"; out=$(cd "$1" && pwd)
+echo "== $(uname -srm)"
+case $(uname -s) in
+    FreeBSD)
+        prefix=/usr/local
+        env ASSUME_ALWAYS_YES=yes pkg install -q bash python312 py312-pygobject py312-pycairo gtk4 gtk4-layer-shell \
+            gobject-introspection dbus dconf grim wtype adwaita-icon-theme dejavu xkeyboard-config \
+            wlroots020 wayland-protocols pkgconf ;;
+    NetBSD)
+        prefix=/usr/pkg; PATH=/usr/pkg/bin:/usr/pkg/sbin:/usr/X11R7/bin:$PATH; export PATH
+        pkg_add -u bash python312 py312-gobject3 py312-cairo gtk4 gtk4-layer-shell gobject-introspection \
+            dbus dconf grim wtype adwaita-icon-theme dejavu-ttf xkeyboard-config wlroots wayland-protocols pkgconf ;;
+    *) echo "this is for FreeBSD and NetBSD"; exit 1 ;;
+esac
+echo "PASS every package is there"
+home=/home/tester build=/home/tester/build; mkdir -p /home
+case $(uname -s) in
+    FreeBSD) pw useradd tester -m -d $home -s /bin/sh ;;
+    *) useradd -m -d $home -s /bin/sh tester ;;
+esac
+mkdir -p $build/sys $home/run; chmod 700 $home/run; : > $home/run/lacks
+
+# The one stand-in: core.c includes sys/prctl.h, which only Linux has, to give its process a name. Here the name stays
+# as it is. This goes when core.c no longer needs it.
+printf '#define PR_SET_NAME 15\n#define prctl(what, name) ((void)(name))\n' > $build/sys/prctl.h
+
+# as in build.sh, with this system's own compiler
+protocols=$prefix/share/wayland-protocols
+xdg=$protocols/stable/xdg-shell/xdg-shell.xml
+inhibit=$protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml
+wayland-scanner client-header $xdg $build/xdg-shell-client-protocol.h
+wayland-scanner private-code $xdg $build/xdg-shell-protocol.c
+wayland-scanner client-header $inhibit $build/keyboard-shortcuts-inhibit-client-protocol.h
+wayland-scanner private-code $inhibit $build/keyboard-shortcuts-inhibit-protocol.c
+wayland-scanner server-header "$here/protocol/wlr-layer-shell-unstable-v1.xml" $build/wlr-layer-shell-unstable-v1-protocol.h
+# shellcheck disable=SC2046
+if cc -g -O2 -Wall -Wno-unused-parameter -shared -fPIC -o $build/libsoul.so "$here/core.c" $build/*-protocol.c -I$build \
+    $(pkgconf --cflags --libs wlroots-0.20 wayland-server wayland-client xkbcommon pixman-1 xcb) -Wl,-rpath,$prefix/lib
+then echo "PASS the core builds"; else echo "FAIL the core builds"; exit 1; fi
+
+# the user of the tests may not read root's folders
+cp -R "$here" $home/tree; mkdir $home/shots; chown -R tester $home
+result=0
+su tester -c "cd $home && PATH=$PATH HOME=$home LANG=C.UTF-8 XDG_RUNTIME_DIR=$home/run SOUL_TREE=$home/tree SOUL_BUILD=$build \
+    SOUL_OUT=$home/shots SOUL_PYTHON=$prefix/bin/python3.12 XDG_DATA_DIRS=$prefix/share bash $home/tree/test/system-part.sh" || result=$?
+cp -R $home/shots/. "$out"
+exit $result

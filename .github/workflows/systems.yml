@@ -1,13 +1,15 @@
 # On which systems does Soul start? It only reports: test.yml is the one test that a release waits for, and nothing
 # waits for this file. Three levels, over system and processor together:
 #   1  must have    Linux x64
-#   2  wanted       Linux arm64
+#   2  wanted       Linux arm64, FreeBSD and NetBSD x64
 #   3  if possible  (nothing yet)
 # A system whose packages lack something runs the smaller test, system-part.sh, and its name says so. That test turns
 # red on the day the system brings what was missing; then "lacks" goes, and the whole test runs there too.
 # Not here, because Soul does not start there: Red Hat 9 and its rebuilds (their Python is 3.9, Soul needs 3.10).
 # Known: until its repair is on main, test/tiling.py reads the free area too early now and then, and "a frame at the
-# edge" fails on any system. Red for another reason on Arch Linux: the dock may take footclient for the terminal.
+# edge" fails on any system; test/logout.py may look for Soul's pid file before it is written. Red for another reason on Arch Linux: the dock may take footclient for the terminal.
+# GNU Hurd: does not start, Debian's hurd-amd64 has no Wayland library and no wlroots (its package index, 2026-12-31).
+# NetBSD 10: does not start, its packages have no wlroots.
 # Not here for arm64: Arch Linux (it is made for x64 only).
 name: systems
 
@@ -126,3 +128,50 @@ jobs:
       matrix:
         include: [*oldstable, *stable, *testing, *f44, *f45, *rawhide, *rh10, *stream10, *leap160, *leap161, *tumbleweed]
     steps: *try
+
+  # A real machine of that system, by an action of a third party, read at this commit. The pin does not cover the image
+  # of the machine: the action downloads that itself, and checks no sum. So these jobs get nothing worth
+  # taking: no secret, a token that can only read, no cache.
+  freebsd-x64:
+    name: "2 · FreeBSD ${{ matrix.release }} x64 · with a stand-in for one Linux call"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["14.5", "15.2"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45     # v1.6.2
+        with:
+          release: ${{ matrix.release }}
+          disable-cache: true
+          run: sh test/system-bsd.sh shots
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-freebsd-${{ matrix.release }}
+          path: shots/
+          retention-days: 7
+
+  netbsd-x64:
+    name: "2 · NetBSD 11.1 x64 · with a stand-in for one Linux call"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: vmactions/netbsd-vm@21339cf88be0feed8dbf0021713e38f0af80efb0     # v1.5.5
+        with:
+          release: "11.1"
+          disable-cache: true
+          run: sh test/system-bsd.sh shots
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-netbsd-11.1
+          path: shots/
+          retention-days: 7
