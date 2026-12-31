@@ -141,25 +141,13 @@ class Dock(Gtk.Box):
 
     def __init__(self, win):
         super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, css_classes=["front"])
-        self.win, self.css, self.now = win, Gtk.CssProvider(), None
+        self.win, self.css, self.now, self.names = win, Gtk.CssProvider(), None, None
         Gtk.StyleContext.add_provider_for_display(win.get_display(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
         self.apps, self.others = {}, {}
         self.sign = windows_sign()
         all_windows = Gtk.Button(child=self.sign, css_classes=["tile"], tooltip_text="All windows (Super)")
         all_windows.connect("clicked", lambda _: ask("overview"))
         self.append(all_windows)
-        # The same favourites as in GNOME, so there is nothing to set up.
-        for name in favourites():
-            try:
-                info = DesktopAppInfo.new(name)
-            except TypeError:
-                print("no such app:", name, flush=True)
-                continue
-            self.apps[info.get_id()] = button = tile(info.get_icon(), info.get_display_name())
-            button.connect("clicked", lambda _, info=info: self.clicked(info))
-            on_button(button, 2, lambda info=info: self.launch(info))
-            on_button(button, 3, lambda button=button, info=info: self.choices(button, info))
-            self.append(button)
         self.line = Gtk.Box(css_classes=["line"], visible=False)
         self.append(self.line)
         self.state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/windows")
@@ -167,12 +155,37 @@ class Dock(Gtk.Box):
         self.watch.connect("changed", self.follow)
         self.wish = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/dock")
         self.wish_watch = self.wish.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
-        self.wish_watch.connect("changed", self.arrange)
+        self.wish_watch.connect("changed", self.follow)
         self.follow()
 
-    def arrange(self, *_):
+    def fill(self, names):
+        """The tiles before the line: those that stay are left alone."""
+        now = {}
+        for name in names:
+            try:
+                info = DesktopAppInfo.new(name)
+            except TypeError:
+                print("no such app:", name, flush=True)
+                continue
+            if button := self.apps.pop(info.get_id(), None):
+                now[info.get_id()] = button
+            elif info.get_id() not in now:
+                now[info.get_id()] = button = tile(info.get_icon(), info.get_display_name())
+                button.connect("clicked", lambda _, info=info: self.clicked(info))
+                on_button(button, 2, lambda info=info: self.launch(info))
+                on_button(button, 3, lambda button=button, info=info: self.choices(button, info.get_id()))
+                self.insert_child_after(button, self.line.get_prev_sibling())
+        for button in self.apps.values():
+            self.remove(button)
+        self.apps = now
+
+    def keep(self, name, on):
+        """From here on the list is Soul's own, beginning with what stands here now; GNOME's is only read."""
+        ask("dock", keep=[*(n for n in self.apps if n != name), *([name] if on else [])])
+        GLib.idle_add(self.follow)      # once the menu is off its tile, which may go now
+
+    def arrange(self, wish):
         """The side and the size you chose; smaller when the tiles would not fit on that side."""
-        wish = json.loads(self.wish.load_contents()[1])
         side, (_, _, *room) = wish["side"], ask("usable")
         upright = side != "bottom"
         tile = max(32, min(SIZES[wish["size"]], (room[upright] - 30) // (1 + len(self.apps) + len(self.others))))
@@ -191,6 +204,11 @@ class Dock(Gtk.Box):
         self.win.set_default_size(1, 1)         # or it stays as thick as it was
 
     def follow(self, *_):
+        wish = json.loads(self.wish.load_contents()[1])
+        if self.names is None or wish.get("apps", self.names) != self.names:
+            # without a list of your own the same favourites as in GNOME, so there is nothing to set up
+            self.names = wish["apps"] if "apps" in wish else favourites()
+            self.fill(self.names)
         windows = json.loads(self.state.load_contents()[1]) if self.state.query_exists() else []
         running = {app_id(w["app"]) for w in windows}
         for name, button in self.apps.items():
@@ -205,29 +223,37 @@ class Dock(Gtk.Box):
                 button = tile(app_icon(w["app"]), "")
                 button.dot.set_visible(True)
                 button.connect("clicked", lambda _, number=number: ask("focus", id=number))
+                on_button(button, 3, lambda button=button, app=w["app"]: self.choices(button, app_id(app)))
                 self.others[number] = button, w["app"]
                 self.append(button)
             self.others[number][0].set_tooltip_text(w["title"] or app_name(w["app"]))
         self.line.set_visible(bool(others))
-        self.arrange()
+        self.arrange(wish)
 
     def launch(self, info):
         info.launch([], self.get_display().get_app_launch_context())
 
-    def windows(self, info):
-        return [w for w in ask("windows") if app_id(w["app"]) == info.get_id()]      # the front one is last
+    def windows(self, name):
+        return [w for w in ask("windows") if app_id(w["app"]) == name]      # the front one is last
 
     def clicked(self, info):
         """As on a Mac: a running app comes to the front; a click again brings its next window."""
-        mine = self.windows(info)
+        mine = self.windows(info.get_id())
         if mine:
             ask("focus", id=mine[0 if mine[-1]["focused"] else -1]["id"])
         else:
             self.launch(info)
 
-    def choices(self, button, info):
-        rows = [(w["title"] or w["app"], "focus", {"id": w["id"]}) for w in reversed(self.windows(info))]
-        pop = menubar.popover([*rows, ("New window", self.launch, {"info": info})])
+    def choices(self, button, name):
+        rows = [(w["title"] or w["app"], "focus", {"id": w["id"]}) for w in reversed(self.windows(name))]
+        try:
+            rows.append(("New window", self.launch, {"info": DesktopAppInfo.new(name)}))
+            kept = name in self.apps
+            rows += None, ("Remove from the dock" if kept else "Keep in the dock", self.keep,
+                           {"name": name, "on": not kept})
+        except TypeError:       # not an installed app: nothing to start it by
+            pass
+        pop = menubar.popover(rows)
         pop.set_position({"left": Gtk.PositionType.RIGHT, "right": Gtk.PositionType.LEFT}.get(
             self.now[0], Gtk.PositionType.TOP))
         pop.set_parent(button)

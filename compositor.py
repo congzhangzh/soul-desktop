@@ -23,7 +23,7 @@ import theme
 from bridge import bridge
 
 HOME = os.environ["SOUL_HOME"]
-DOCK = os.path.expanduser("~/.config/soul/dock.json")       # {"size": "small", "side": "left"}, from the circle's menu
+DOCK = os.path.expanduser("~/.config/soul/dock.json")       # {"size": "small", "side": "left"}, from the menus
 MINE = os.path.expanduser("~/.config/soul/rules.py")        # your own rules win; they start from Soul's, as soul_rules
 
 
@@ -483,15 +483,18 @@ class Soul:
         return {"x": at[0], "y": at[1], "window": win.id if win else 0, "part": part.value.decode(),
                 "box": self.box(win) if win else None}
 
-    # -- the dock's size and side, and the theme; the parts follow the file --
-    def dock(self, size="", side="", look=""):
-        """What is chosen, after a new choice if there is one."""
+    # -- the dock's size, side and apps, and the theme; the parts follow the file --
+    def dock(self, size="", side="", look="", keep=None):
+        """What is chosen, after a new choice if there is one. Without "apps" in it the dock finds its own."""
         wish = {"size": "medium", "side": "bottom", "theme": "soul"}
         may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right"),
                "theme": tuple(theme.THEMES)}
         try:
             with open(DOCK, encoding="utf-8") as f:
-                wish |= {k: v for k, v in json.load(f).items() if v in may.get(k, ())}
+                saved = json.load(f)
+            wish |= {k: v for k, v in saved.items() if v in may.get(k, ())}
+            if isinstance(apps := saved.get("apps"), list):
+                wish["apps"] = [name for name in apps if isinstance(name, str)]
         except FileNotFoundError:
             pass
         except (ValueError, AttributeError, TypeError) as e:       # a broken file must not take the desktop down
@@ -500,7 +503,9 @@ class Soul:
             if new and new not in may[key]:
                 raise ValueError(f"the {key} is one of {', '.join(may[key])}")
             wish[key] = new or wish[key]
-        if size or side or look:
+        if keep is not None:
+            wish["apps"] = [str(name) for name in keep]
+        if size or side or look or keep is not None:
             os.makedirs(os.path.dirname(DOCK), exist_ok=True)
             with open(f"{DOCK}.new", "w", encoding="utf-8") as f:
                 json.dump(wish, f)
@@ -1059,7 +1064,8 @@ class Soul:
         self.task(run())
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
-    def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme=""):
+    def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme="",
+            keep=None):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -1103,7 +1109,7 @@ class Soul:
                 return [{"name": n, "model": model, "box": box, "main": n == main,
                          "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
             case "dock":
-                return self.dock(size, side, theme)
+                return self.dock(size, side, theme, keep)
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":
@@ -1150,8 +1156,9 @@ class Soul:
                     core.soul_host(ord({"minimize": "m", "maximize": "x", "fullscreen": "f", "move": "g"}[command]))
             case "click":
                 core.soul_point(x, y)
-                core.soul_button(rules.LEFT, 1)
-                core.soul_button(rules.LEFT, 0)
+                button = rules.RIGHT if side == "right" else rules.LEFT
+                core.soul_button(button, 1)
+                core.soul_button(button, 0)
             case "move" | "focus" | "close" | "maximize" | "minimize" | "fullscreen" if win:
                 getattr(self, do)(win, *((x, y) if do == "move" else ()))
             case "tile" if win:     # place: see tile()

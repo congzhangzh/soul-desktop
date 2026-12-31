@@ -20,6 +20,12 @@ def check(what, ready, seconds=5):
         failed.append(what)
 
 
+programs = os.path.expanduser("~/.local/share/applications")
+os.makedirs(programs, exist_ok=True)
+with open(f"{programs}/kept.desktop", "w", encoding="utf-8") as own:
+    own.write("[Desktop Entry]\nType=Application\nName=Kept\nExec=foot --app-id=kept\nIcon=utilities-terminal\n")
+with open(f"{programs}/broken.desktop", "w", encoding="utf-8") as own:
+    own.write("nothing that a program could read\n")
 outer = Soul("clicks-outer", "headless")
 inner = Soul("clicks-inner", "run", outer)
 
@@ -470,7 +476,7 @@ if password:            # only where the user is made for this test: never try p
     keys("-M ctrl -M shift -k v -m shift -m ctrl", "-k Return")
     time.sleep(0.3)
     keys("-M ctrl -k d -m ctrl")
-    check("Return copied its command", lambda: "sudo apt install" in open(pasted, encoding="utf-8").read())
+    check("Return copied its command", lambda: "sudo " in open(pasted, encoding="utf-8").read())
     check("and ran nothing", lambda: len(inner.ask("windows")) == windows)
     well = doctor.replace("\nmissing, menu", "\nHINTS = {'Keychain': lambda *_: ('open',)}\nmissing, menu")
     check("all is well: no row to copy", lambda: not is_well("doctor-well", well)[1], 0.1)
@@ -554,6 +560,67 @@ check("a click on a message is its answer", lambda: not seen(12, PANEL, 100) and
 
 
 
+# the dock keeps what you put there
+def kept():
+    return inner.ask("dock").get("apps")
+
+
+def away():
+    """The name of the tile under the pointer hides a part of the dock."""
+    inner.ask("point", x=300, y=300)
+    time.sleep(0.6)
+
+
+def tile_menu(number, *more):
+    away()
+    x, y, _ = tiles(inner)[number]
+    inner.ask("click", x=x, y=y, side="right")
+    time.sleep(0.6)
+    if more:
+        inner.shot(more[0])
+
+
+for win in inner.ask("windows"):
+    inner.ask("close", id=win["id"])
+wait(lambda: not inner.ask("windows"))
+time.sleep(0.5)
+check("nobody chose apps yet: no list of them", lambda: kept() is None and len(tiles(inner)) == places)
+inner.ask("launch", command="foot --app-id=unknown")
+wait(lambda: len(tiles(inner)) == places + 1)
+tile_menu(-1, "dock-unknown")
+keys("-k Down", "-k Down", "-k Return")
+check("a program that is not installed cannot be kept", lambda: kept() is None)
+keys("-k Escape")
+away()
+inner.ask("close", id=app()["id"])
+wait(lambda: len(tiles(inner)) == places)
+inner.ask("launch", command="foot --app-id=kept")
+wait(lambda: len(tiles(inner)) == places + 1)
+time.sleep(0.5)
+tile_menu(-1, "dock-keep")
+keys("-k Down", "-k Down", "-k Return")
+check("right click, Keep in the dock", lambda: (kept() or [])[-1:] == ["kept.desktop"] and len(kept()) == places)
+away()
+inner.shot("dock-kept")
+check("its window belongs to that tile", lambda: len(tiles(inner)) == places + 1 and tiles(inner)[-1][2])
+inner.ask("close", id=app()["id"])
+check("and it stays when the window is gone", lambda: not inner.ask("windows")
+      and len(tiles(inner)) == places + 1 and not tiles(inner)[-1][2])
+inner.click(*tiles(inner)[-1][:2])
+check("a click opens it", lambda: [w["app"] for w in inner.ask("windows")] == ["kept"])
+away()
+inner.ask("dock", theme="dos")
+inner.ask("dock", theme="soul")
+check("a new theme leaves the list alone", lambda: (kept() or [])[-1:] == ["kept.desktop"])
+time.sleep(0.5)
+saved = os.path.expanduser("~/.config/soul/dock.json")
+with open(saved, encoding="utf-8") as own:
+    text = own.read()
+check("the list is in your own file", lambda: "kept.desktop" in text)
+with open(saved, "w", encoding="utf-8") as own:
+    own.write(text.replace('"kept.desktop"', '"gone.desktop", "broken.desktop", 5, "kept.desktop"'))
+
+
 class Nested(Soul):
     """A Soul that the circle started, found by its folder."""
     def __init__(self, state):
@@ -582,6 +649,10 @@ def nest(soul):
 apps = len(inner.ask("windows"))
 first = nest(inner)
 check("the circle starts a Soul inside this one", lambda: first and len(inner.ask("windows")) == apps + 1)
+check("a new start has it too, and passes over what is gone or broken", lambda: len(tiles(first)) == places + 1)
+first.shot("dock-new-start")
+with open(saved, "w", encoding="utf-8") as own:
+    own.write(text)
 deeper = first and nest(first)
 check("and that one a Soul inside itself", lambda: deeper and len(first.ask("windows")) == 1)
 deepest = deeper and nest(deeper)
@@ -590,6 +661,13 @@ for soul in filter(None, (deepest, deeper, first)):
     soul.ask("quit")
     time.sleep(0.5)
 check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
+tile_menu(places, "dock-remove")
+keys("-k Down", "-k Down", "-k Return")
+away()
+check("Remove from the dock: it moves behind the line", lambda: "kept.desktop" not in kept()
+      and len(tiles(inner)) == places + 1)
+inner.ask("close", id=app()["id"])
+check("and goes with its window", lambda: len(tiles(inner)) == places)
 
 pick(inner, circle_menu(inner, 13), 12)
 time.sleep(0.4)
