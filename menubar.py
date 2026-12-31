@@ -5,6 +5,7 @@ import functools
 import json
 import os
 import re
+import signal
 import time
 
 from gi.repository import Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
@@ -130,6 +131,7 @@ def follow_file(owner, name, changed):
     owner.watch = file.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
     owner.watch.connect("changed", follow)
     follow()
+    return follow
 
 
 def recording():
@@ -242,7 +244,10 @@ def language():
             else:
                 choose(name)
 
-    follow_file(button, "language", changed)
+    follow = follow_file(button, "language", changed)
+    # A key must not wait: when no file watcher is left for the user, GLib looks at the file every 5 seconds only
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, lambda: follow() or True)
+    ask("hears", x=os.getpid())
     return button
 
 

@@ -103,6 +103,7 @@ class Soul:
         self.following = []
         self.engine, self.switched = False, 0       # the input method is there; how often the user switched it
         self.groups = {}        # the input method's processes
+        self.hears = 0          # the bar's process: it is told at once
         self.watched = None     # the programs that take pictures of the screen all the time
         self.leaving = set()    # who wants to hear of a log out: see log_out()
 
@@ -153,6 +154,8 @@ class Soul:
         """The next one: letters, Chinese, Japanese, Korean. The bar does it, it is connected to the input method."""
         self.switched += switch
         self.publish("language", json.dumps({"there": self.engine, "switched": self.switched}))
+        if self.hears:
+            os.kill(self.hears, signal.SIGUSR1)
         return self.engine
 
     def tell(self):
@@ -1142,6 +1145,8 @@ class Soul:
                 self.circle()
             case "overview" | "lock" | "preferences" | "language":
                 getattr(self, do)()
+            case "hears":
+                self.hears = x
             case "writes":          # from the bar: 1 while a language is chosen, 0 with letters
                 core.soul_writes(x)
             case "grab":            # all keys for Soul's own window, or back to the desktop outside
@@ -1316,6 +1321,8 @@ class Soul:
         """The dock, the circle and the messages are programs of their own: when one ends, start it again."""
         while True:
             await self.run_part(name)
+            if name == "dock":
+                self.hears = 0
             await asyncio.sleep(0.5)
 
     async def keep_languages(self):
