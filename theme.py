@@ -53,6 +53,7 @@ box.menu, popover.menu > contents { background: #f6f6f8; }
 .menubar button { color: #ffffff; }
 .menubar button:hover, .menubar button:checked { background: #3a3a3e; color: #ffffff; }
 box.menu, popover.menu > contents { background: #ffffff; border-radius: 12px; }
+.menu separator, popover.menu separator { background: #c8c8cc; }
 .bar { background: #ebebeb; color: #2e2e32; border-color: #ebebeb; }
 .front { background: #2a2a2e; border: 1px solid #2a2a2e; }
 .front .line { background: #6a6a70; }
