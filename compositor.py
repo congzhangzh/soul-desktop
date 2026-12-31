@@ -1350,10 +1350,13 @@ async def tell_bus(login):
 async def wake_portals():
     """A portal tells programs the colours, opens their files. One that was asked for after a log out found no display
     and failed, but nobody tells the bus: it goes on waiting for 2 minutes, and each program opened after the next login
-    waits with it. A start with a display ends that. Only those that failed are started."""
+    waits with it. A start with a display ends that, for those that failed.
+    The portal itself outlives a log out, but not its part that offers the screen, and it never asks for that again: OBS
+    and video calls find none. So one that still runs starts anew; only on a bus without another desktop."""
     if shutil.which("systemctl"):
-        await run("systemctl", "--user", "--quiet", "--no-block", "--state=failed", "start",
-                  "xdg-desktop-portal*.service")
+        order = "systemctl", "--user", "--quiet", "--no-block"
+        await run(*order, "try-restart", "xdg-desktop-portal.service")
+        await run(*order, "--state=failed", "start", "xdg-desktop-portal*.service")
 
 
 async def leave_bus():
