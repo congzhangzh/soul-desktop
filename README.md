@@ -10,7 +10,7 @@
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
 ```
 
-It works the way a Mac does: a dock, one menu bar, the red, yellow and green buttons, several desktops. And one Python file
+It has a dock, one menu bar, one title bar for most programs, tiling and several desktops. And one Python file
 says how windows behave: save it, and the desktop follows at once, with your windows still open. wlroots does the drawing
 and the protocols in C; Python, with asyncio as its only main loop, decides everything else.
 
@@ -56,13 +56,13 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 - Or `Super` + arrows, from step to step: left half, upper left quarter, ...
 - `GAP` in `rules.py` is the space around them; 0 turns it off.
 
-### A Mac's title bar
+### The title bar
 
-![The yellow button and back from the dock, the menu of layouts over the green one, two windows side by side, full screen, and the red button](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
+![A window is minimized and comes back from the dock, the menu of layouts, two windows side by side, full screen, and close](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/titlebar.webp)
 
-- Red closes, yellow minimizes, green is full screen: one title bar for all programs that leave it to the desktop, X11 ones
-  too. (In Chrome: Settings, Appearance, "Use system title bar".)
-- Rest the pointer on the green button, and a menu of small pictures opens: halves, quarters, all of the screen, or the last
+- Three small tiles close, minimize and make full screen: one title bar for all programs that leave it to the desktop,
+  X11 ones too. (In Chrome: Settings, Appearance, "Use system title bar".)
+- Rest the pointer on the third one, and a menu of small pictures opens: halves, quarters, all of the screen, or the last
   two or four windows side by side. For a program that draws its own title bar, the same pictures are in its menu in the bar.
 
 ### Several desktops
