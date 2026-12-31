@@ -59,7 +59,7 @@ then echo "PASS the core builds"; else echo "FAIL the core builds"; exit 1; fi
 cp -R "$here" $home/tree; mkdir $home/shots; touch $build/libsoul.so       # newer than core.c, so Soul takes it
 chown -R tester $home
 result=0
-su tester -c "cd $home && PATH=$PATH HOME=$home LANG=C.UTF-8 XDG_RUNTIME_DIR=$home/run SOUL_CORE_ONLY=${core_only:-} SOUL_TREE=$home/tree SOUL_BUILD=$build \
+su tester -c "cd $home && PATH=$PATH HOME=$home LANG=C.UTF-8 XDG_RUNTIME_DIR=$home/run SOUL_CORE_ONLY=${core_only:-} SOUL_PATIENCE=${SOUL_PATIENCE:-100} SOUL_TREE=$home/tree SOUL_BUILD=$build \
     SOUL_OUT=$home/shots SOUL_PYTHON=$prefix/bin/python3.12 XDG_DATA_DIRS=$prefix/share bash $home/tree/test/system-part.sh" || result=$?
 cp -R $home/shots/. "$out"
 exit $result

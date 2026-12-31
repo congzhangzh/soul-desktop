@@ -2,11 +2,12 @@
 # waits for this file. Three levels, over system and processor together:
 #   1  must have    Linux x64
 #   2  wanted       Linux arm64, FreeBSD and NetBSD x64
-#   3  if possible  Linux riscv64
+#   3  if possible  Linux riscv64, FreeBSD arm64
 # A system whose packages lack something runs the smaller test, system-part.sh, and its name says so. That test turns
 # red on the day the system brings what was missing; then "lacks" goes, and the whole test runs there too.
 # Not here, because Soul does not start there: Red Hat 9 and its rebuilds (their Python is 3.9, Soul needs 3.10).
-# GNU Hurd: does not start, Debian's hurd-amd64 has no Wayland library and no wlroots (its package index, 2026-12-31).
+# GNU Hurd: does not start, Debian's hurd-amd64 has no Wayland library and no wlroots (its package index, 2026-12-31),
+# and there is no arm one.
 # NetBSD 10: does not start, its packages have no wlroots.
 # Not here for arm64: Arch Linux (it is made for x64 only).
 name: systems
@@ -130,14 +131,17 @@ jobs:
   # A real machine of that system, by an action of a third party, read at this commit. The pin does not cover the image
   # of the machine: the action downloads that itself, and checks no sum. So these jobs get nothing worth
   # taking: no secret, a token that can only read, no cache.
-  freebsd-x64:
-    name: "2 · FreeBSD ${{ matrix.release }} x64 · with a stand-in for one Linux call"
+  freebsd:
+    name: "${{ matrix.level }} · FreeBSD ${{ matrix.release }} ${{ matrix.processor }} · with a stand-in for one Linux call"
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        release: ["14.5", "15.2"]
+        include:
+          - {level: 2, release: "14.5", processor: x64}
+          - {level: 2, release: "15.2", processor: x64}
+          - {level: 3, release: "15.2", processor: "arm64, emulated", arch: aarch64, patience: 600}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -145,12 +149,13 @@ jobs:
       - uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45     # v1.6.2
         with:
           release: ${{ matrix.release }}
+          arch: ${{ matrix.arch }}
           disable-cache: true
-          run: sh test/system-bsd.sh shots
+          run: SOUL_PATIENCE=${{ matrix.patience || 100 }} sh test/system-bsd.sh shots
       - if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: shots-freebsd-${{ matrix.release }}
+          name: shots-freebsd-${{ matrix.release }}${{ matrix.arch }}
           path: shots/
           retention-days: 7
 
