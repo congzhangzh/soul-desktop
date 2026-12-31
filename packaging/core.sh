@@ -59,10 +59,12 @@ wayland-scanner client-header "$P/share/wayland-protocols/stable/xdg-shell/xdg-s
 wayland-scanner client-header "$P/share/wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml" \
     keyboard-shortcuts-inhibit-client-protocol.h
 wayland-scanner server-header /soul/protocol/wlr-layer-shell-unstable-v1.xml wlr-layer-shell-unstable-v1-protocol.h
+wayland-scanner server-header /soul/protocol/gtk-shell.xml gtk-shell-protocol.h
+wayland-scanner private-code /soul/protocol/gtk-shell.xml gtk-shell-protocol.c
 core() {   # core NAME LIBRARIES…: Soul's core with the wlroots that pkg-config finds
     local out=/out/$1; shift
     # shellcheck disable=SC2046
-    gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o "$out" /soul/core.c -I. \
+    gcc -g1 -O2 -Wall -Wno-unused-parameter -shared -fPIC "-ffile-prefix-map=/soul=." -o "$out" /soul/core.c gtk-shell-protocol.c -I. \
         $(pkg-config --cflags wlroots-0.20) $(pkg-config --variable=libdir wlroots-0.20)/libwlroots-0.20.a \
         $(pkg-config --static --cflags --libs wayland-server wayland-client xkbcommon pixman-1 libdrm \
             xcb xcb-composite xcb-ewmh xcb-icccm xcb-render xcb-res xcb-xfixes) "$@" \

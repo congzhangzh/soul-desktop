@@ -1,6 +1,7 @@
 """The active program's own commands in the menu at the top.
   python3 test/program.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -11,10 +12,31 @@ DONE = os.path.expanduser("~/done")
 if sys.argv[1:] == ["program"]:         # the program itself: this file again
     import gi
     gi.require_version("Gtk", "4.0")
-    from gi.repository import Gtk
+    from gi.repository import Gio, GLib, Gtk
+
+    def did(action, _, what):
+        with open(DONE, "w", encoding="utf-8") as f:
+            f.write(what)
+        if action.get_state():
+            action.set_state(GLib.Variant("b", not action.get_state().get_boolean()))
+
+    def add(to, prefix, name, enabled=True, kind=None, state=None):
+        action = Gio.SimpleAction.new_stateful(name, kind, state) if state else Gio.SimpleAction.new(name, kind)
+        action.set_enabled(enabled)
+        action.connect("activate", did, f"{prefix} {name}")
+        to.add_action(action)
 
     def opened(app):
-        Gtk.ApplicationWindow(application=app, title="Commands", default_width=300, default_height=200).present()
+        for number in (1, 2):
+            win = Gtk.ApplicationWindow(application=app, title=f"Window {number}")
+            win.set_default_size(300, 200)
+            for name in ("new-tab", "close", "first"):      # Soul has a row "Close", the icon lists "first"
+                add(win, f"window {number}", name)
+            add(win, "", "not-now", enabled=False)
+            add(win, "", "needs-a-word", kind=GLib.VariantType.new("s"))
+            add(win, f"window {number}", "side_panel", state=GLib.Variant("b", True))
+            win.present()
+        add(app, "program", "reload-config")
 
     app = Gtk.Application(application_id=APP)
     app.connect("activate", opened)
@@ -66,15 +88,33 @@ with open(f"{soul.state}/pid", encoding="utf-8") as f, open(f"/proc/{f.read().st
     bus = dict(line.split("=", 1) for line in g.read().split("\0") if line.startswith("DBUS_SESSION_BUS_ADDRESS="))
 env = os.environ | bus | {"WAYLAND_DISPLAY": soul.display(), "GSK_RENDERER": "cairo"}  # Soul's parts have it too
 program = subprocess.Popen([sys.executable, __file__, "program"], env=env)
-check("the program opens", lambda: [w["app"] for w in soul.ask("windows")] == [APP], 15)
+check("the program opens", lambda: [w["app"] for w in soul.ask("windows")] == [APP] * 2, 15)
 time.sleep(1)
 
-menu = bar_menu(soul, 1, 6)
-soul.shot("program-icon")
+# the icon's two, three commands (not those that are off, need a word or are there already), Soul's four
+menu = bar_menu(soul, 1, 9)
+soul.shot("program-commands")
 pick(soul, menu, 1)
 check("what the program lists for its icon stands in its menu", lambda: done() == "second")
-pick(soul, bar_menu(soul, 1, 6), 3)
-check("and Soul's own rows after it", lambda: soul.ask("windows")[0]["mode"] == "maximized")
+for title in ("Window 1", "Window 2"):
+    soul.ask("focus", id=next(w["id"] for w in soul.ask("windows") if w["title"] == title))
+    time.sleep(1)
+    pick(soul, bar_menu(soul, 1, 9), 2)
+    check(f"New tab, in the active window: {title}", lambda title=title: done() == f"{title.lower()} new-tab")
+pick(soul, bar_menu(soul, 1, 9), 3)
+check("a command with a tick", lambda: done() == "window 2 side_panel")
+pick(soul, bar_menu(soul, 1, 9), 4)
+check("a command of the whole program", lambda: done() == "program reload-config")
+
+os.kill(program.pid, signal.SIGSTOP)
+start = time.monotonic()
+menu = bar_menu(soul, 1, 9)
+took = time.monotonic() - start
+check("the menu of a program that hangs does not wait for it", lambda: len(menu) == 9 and took < 8)  # the bus: 25 s
+pick(soul, menu, 6)
+check("and Soul's own rows work", lambda: soul.ask("windows")[-1]["mode"] == "maximized")
+os.kill(program.pid, signal.SIGCONT)
+time.sleep(0.5)
 
 program.kill()
 program.wait()

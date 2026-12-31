@@ -53,6 +53,7 @@
 #include <wlr/util/log.h>
 #include <wlr/xwayland.h>
 #include <xkbcommon/xkbcommon.h>
+#include "gtk-shell-protocol.h"
 #include "keyboard-shortcuts-inhibit-client-protocol.h"
 #include "xdg-shell-client-protocol.h"
 
@@ -694,6 +695,39 @@ static void new_client(struct wl_listener *li, void *client) {
 	c->gone.notify = client_gone;
 	wl_client_add_resource_created_listener(client, &c->made);
 	wl_client_add_destroy_listener(client, &c->gone);
+}
+
+/* ---- where a GTK program's own commands are, see protocol/gtk-shell.xml ---- */
+static void gtk_bus(struct wl_client *client, struct wl_resource *res, const char *id, const char *app_menu, const char *menus,
+		const char *window, const char *app, const char *name) {
+	struct wlr_surface *surface = wl_resource_get_user_data(res);     /* it may be gone: only compared, never used */
+	struct window *w;
+	wl_list_for_each(w, &S.windows, link) {
+		if (!w->top || w->top->base->surface != surface || wl_resource_get_client(surface->resource) != client) continue;
+		char text[4096];
+		snprintf(text, sizeof(text), "%s\n%s\n%s\n%s", name ? name : "", window ? window : "", app ? app : "", menus ? menus : "");
+		S.cb("bus", w->id, 0, 0, 0, 0, text);
+		return;
+	}
+}
+static void gtk_nothing(struct wl_client *client, struct wl_resource *res) {}
+static void gtk_present(struct wl_client *client, struct wl_resource *res, uint32_t time) {}
+static const struct gtk_surface1_interface gtk_surface = {
+	.set_dbus_properties = gtk_bus, .set_modal = gtk_nothing, .unset_modal = gtk_nothing, .present = gtk_present };
+static void gtk_get_surface(struct wl_client *client, struct wl_resource *shell, uint32_t id, struct wl_resource *surface) {
+	struct wl_resource *res = wl_resource_create(client, &gtk_surface1_interface, 1, id);
+	if (!res) wl_client_post_no_memory(client);
+	else wl_resource_set_implementation(res, &gtk_surface, wlr_surface_from_resource(surface), NULL);
+}
+static void gtk_startup(struct wl_client *client, struct wl_resource *shell, const char *id) {}
+static void gtk_bell(struct wl_client *client, struct wl_resource *shell, struct wl_resource *surface) {}
+static const struct gtk_shell1_interface gtk_shell = {
+	.get_gtk_surface = gtk_get_surface, .set_startup_id = gtk_startup, .system_bell = gtk_bell };
+static void gtk_bind(struct wl_client *client, void *data, uint32_t version, uint32_t id) {
+	struct wl_resource *res = wl_resource_create(client, &gtk_shell1_interface, 1, id);
+	if (!res) { wl_client_post_no_memory(client); return; }
+	wl_resource_set_implementation(res, &gtk_shell, NULL, NULL);
+	gtk_shell1_send_capabilities(res, 0);           /* a program keeps the menus it shows in its window */
 }
 
 /* ---- windows ---- */
@@ -1421,6 +1455,7 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.new_client.notify = new_client;
 	wl_display_add_client_created_listener(S.display, &S.new_client);
 	LISTEN(&S.kde_decorations->events.new_decoration, S.new_kde_decoration, new_kde_decoration);
+	wl_global_create(S.display, &gtk_shell1_interface, 1, NULL, gtk_bind);
 	S.outputs = wlr_output_manager_v1_create(S.display);
 	LISTEN(&S.outputs->events.apply, S.outputs_apply, outputs_apply);
 	LISTEN(&S.outputs->events.test, S.outputs_test, outputs_test);

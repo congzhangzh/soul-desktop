@@ -70,6 +70,7 @@ class Window:
     back: object = None             # while it is not normal: the desktop with its own place
     out: bool = True                # the core shows it now
     opener: object = None           # the full screen desktop it was opened from
+    bus: tuple = ()                 # where a GTK program's commands are on the session bus, see on_bus
 
 
 class Soul:
@@ -138,7 +139,7 @@ class Soul:
 
     def tell(self):
         win = self.focused
-        now = {"app": win.app, "title": win.title} if win else {}
+        now = {"id": win.id, "app": win.app, "title": win.title, "bus": win.bus} if win else {}
         if now != self.told:
             self.told = now
             self.publish("focus", json.dumps(now, ensure_ascii=False))
@@ -675,6 +676,10 @@ class Soul:
         win = self.windows.setdefault(wid, Window(wid))
         win.title = text
         self.write_title(win)
+
+    def on_bus(self, wid, a, b, c, d, text):
+        """(name, path of the window's commands, of the program's, of its menus), each "" when there is none"""
+        self.windows.setdefault(wid, Window(wid)).bus = tuple(text.split("\n"))
 
     def on_map(self, wid, w, h, c, d, app):
         win = self.windows.setdefault(wid, Window(wid))

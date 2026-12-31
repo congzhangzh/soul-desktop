@@ -11,6 +11,8 @@ from apps import DesktopAppInfo, app_info, app_name, new_version_waits, row
 from door import ask
 from drawing import COLUMNS, LAYOUTS, SIGN, layout_picture
 
+BOOLEAN = GLib.VariantType.new("b")
+SOULS_OWN = "close", "minimize", "maximize", "fullscreen", "leave-fullscreen"      # its rows, for every window
 CSS = """
 .menubar { background: linear-gradient(180deg, #d4d4da, #b4b4bc); color: #1f1f24; border-bottom: 1px solid #5c5c66;
   min-height: 27px; }
@@ -55,28 +57,37 @@ def layouts(choose):
 
 
 def popover(rows, layouts_for=None, side=Gtk.Align.START):
-    """[(words, call, details)]: call is a word for the compositor's door, or a function; None in a row's place is a
-    line. layouts_for: the window that gets the small pictures of the layouts below the rows. side: END for a button at
-    the right edge of the screen."""
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-    pop = Gtk.Popover(child=box, has_arrow=False, halign=side, css_classes=["menu"])
+    """[(words, call, details)]: call is a word for the compositor's door, a function, or more rows, which come in the
+    menu's place; None in a row's place is a line. layouts_for: the window that gets the small pictures of the layouts
+    below the rows. side: END for a button at the right edge of the screen."""
+    pop = Gtk.Popover(has_arrow=False, halign=side, css_classes=["menu"])
 
     def chosen(_, call, details):
+        if isinstance(call, list):
+            pop.set_child(Gtk.ScrolledWindow(child=page(call), hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                             propagate_natural_height=True, max_content_height=ask("usable")[3] - 80))
+            pop.child_focus(Gtk.DirectionType.TAB_FORWARD)
+            return
         pop.popdown()
         call(**details) if callable(call) else ask(call, **details)
 
-    for line in rows:
-        if not line:
-            box.append(Gtk.Separator())
-            continue
-        words, call, details = line
-        label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
-        button = row(label)
-        button.connect("clicked", chosen, call, details)
-        box.append(button)
+    def page(rows):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for line in rows:
+            if not line:
+                box.append(Gtk.Separator())
+                continue
+            words, call, details = line
+            label = Gtk.Label(label=words, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=40)
+            button = row(label)
+            button.connect("clicked", chosen, call, details)
+            box.append(button)
+        box.set_size_request(200, -1)
+        return box
+
+    pop.set_child(page(rows))
     if layouts_for:
-        box.append(layouts(lambda name: chosen(None, "tile", {"id": layouts_for, "place": name})))
-    box.set_size_request(200, -1)
+        pop.get_child().append(layouts(lambda name: chosen(None, "tile", {"id": layouts_for, "place": name})))
 
     # the bar and the dock leave the keyboard to the windows, but not while a menu of theirs is open: arrows, Escape
     def keyboard(pop, mode):
@@ -125,19 +136,38 @@ def recording():
     return button
 
 
+def commands(groups, known):
+    """Rows for what a GTK program can do now, first in its window, then all of it: the commands that need no word more.
+    They have no names for people, so "new-tab" is "New tab". known: what is in the menu already."""
+    rows = {}
+    for group in groups:
+        for name in sorted(group.list_actions()):
+            there, enabled, kind, _, _, state = group.query_action(name)
+            if there and enabled and not kind and name not in known | rows.keys() and (
+                    not state or state.is_of_type(BOOLEAN)):
+                words = name.replace("-", " ").replace("_", " ").strip()
+                tick = "✓ " if state and state.get_boolean() else ""
+                rows[name] = (tick + words[:1].upper() + words[1:], group.activate_action,
+                              {"action_name": name, "parameter": None})
+    rows = list(rows.values())
+    return rows if len(rows) <= 12 else [*rows[:8], ("More  ▸", rows[8:], {})]
+
+
 def menubar():
     bar = Gtk.CenterBox(css_classes=["menubar"])
     left = Gtk.Box()
-    now = {}
+    now, groups = {}, []        # the active window; its own commands and its program's, which GTK keeps up to date
 
     def app_rows():
         win = next((w for w in ask("windows") if w["focused"]), None)
         if not win:
             return [[]]
         info = app_info(win["app"])
-        own = [(DesktopAppInfo.get_action_name(info, a), start, {"info": info, "action": a})
-               for a in (DesktopAppInfo.list_actions(info) if info else [])]
-        return [*own, *([None] if own else []), ("Minimize", "minimize", {"id": win["id"]}),
+        listed = DesktopAppInfo.list_actions(info) if info else []
+        own = [(DesktopAppInfo.get_action_name(info, a), start, {"info": info, "action": a}) for a in listed]
+        more = commands(groups, {*listed, *SOULS_OWN}) if win["id"] == now.get("id") else []
+        return [*own, *([None] if own else []), *more, *([None] if more else []),
+                ("Minimize", "minimize", {"id": win["id"]}),
                 ("Back to normal size" if win["mode"] == "maximized" else "Maximize", "maximize", {"id": win["id"]}),
                 ("Full screen", "fullscreen", {"id": win["id"]}),
                 ("Close", "close", {"id": win["id"]})], win["id"]
@@ -208,12 +238,25 @@ def menubar():
     tick()
     GLib.timeout_add_seconds(5, tick)
 
+    try:
+        session = Gio.bus_get_sync(Gio.BusType.SESSION)
+    except GLib.Error:          # none: then nobody has commands there
+        session = None
     state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/focus")
 
     def follow(*_):
+        before = now.get("bus")
         now.clear()
         if state.query_exists():
             now.update(json.loads(state.load_contents()[1]))
+        if now.get("bus") != before:
+            groups.clear()
+            name, *paths = now.get("bus") or [""]
+            if session and Gio.dbus_is_name(name):
+                groups.extend(Gio.DBusActionGroup.get(session, name, path) for path in paths[:2]
+                              if GLib.Variant.is_object_path(path))
+            for group in groups:
+                group.list_actions()        # the first question brings nothing yet, but the answer is there in time
         app.set_visible(bool(now.get("app")))
         app.set_label(app_name(now["app"]) if now.get("app") else "")
 
