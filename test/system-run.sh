@@ -16,7 +16,7 @@ if [ -n "${4:-}" ]; then
     mapfile -t lacks <<< "$4"
     run part /soul/test/system-part.sh "${lacks[@]}"
 else
-    run clicks /soul/test/smoke.sh clicks &         # three at a time: this one takes as long as the others together
+    { run clicks /soul/test/smoke.sh clicks; run care /soul/test/smoke.sh care; } &         # three at a time
     { run smoke /soul/test/smoke.sh; for suite in tiling titlebar recorders sign; do run $suite /soul/test/smoke.sh $suite; done; } &
     run part /soul/test/system-part.sh ""        # it shows what a GTK program says when it does not open
     for suite in desks menus logout; do run $suite /soul/test/smoke.sh $suite; done

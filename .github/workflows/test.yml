@@ -47,9 +47,14 @@ jobs:
         run: |
           mkdir -p shots
           docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh
-      - name: Click every button of the title bar and the circle
+      - name: Click every button; beside it the lock, new code, the doctor, the messages, a Soul in a Soul
         run: |
-          docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh clicks
+          for suite in clicks care; do
+            docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh $suite > $suite.log 2>&1 &
+            pids="${pids:-} $!"
+          done
+          red=0; for pid in $pids; do wait "$pid" || red=1; done
+          cat clicks.log care.log; exit $red
       - name: Windows in halves and quarters, by keys and by mouse, on two monitors
         run: |
           docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh tiling

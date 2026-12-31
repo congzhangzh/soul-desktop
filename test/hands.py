@@ -48,10 +48,14 @@ class Soul:
             self.ask("click", x=x, y=y)
         time.sleep(0.4)
 
+    def looks(self):
+        """Its screen as it is, to compare."""
+        env = os.environ | {"WAYLAND_DISPLAY": self.display()}
+        return subprocess.run(["grim", "-t", "ppm", "-"], env=env, capture_output=True, check=True).stdout
+
     def picture(self):
         """pixel(x, y) -> (r, g, b), width, height"""
-        env = os.environ | {"WAYLAND_DISPLAY": self.display()}
-        ppm = subprocess.run(["grim", "-t", "ppm", "-"], env=env, capture_output=True, check=True).stdout
+        ppm = self.looks()
         width, height = (int(n) for n in ppm[:40].split()[1:3])
         data = ppm[len(ppm) - 3 * width * height:]
         return (lambda x, y: tuple(data[3 * (y * width + x):][:3])), width, height
@@ -72,6 +76,25 @@ def wait(ready, seconds=5):
             pass
         time.sleep(0.05)
     return False
+
+
+def still(soul, seconds=5):
+    """Wait until its screen stands still."""
+    seen = [soul.looks()]
+
+    def same():
+        seen.append(soul.looks())
+        return seen[-1] == seen[-2]
+
+    return wait(same, seconds)
+
+
+def after(soul, do, seconds=0.4):
+    """Do it, and wait until the screen answered and stands still; seconds: for one that has nothing to answer."""
+    before = soul.looks()
+    do()
+    wait(lambda: soul.looks() != before, seconds)
+    still(soul)
 
 
 def runs(values):
@@ -118,15 +141,14 @@ def rows(soul, x, number, below=0):
     return [(x - 20, first + int((last + 1 - first) * (n + 0.5) / number)) for n in range(number)]
 
 
-def circle_menu(soul, number, by_key=False):
+def circle_menu(soul, number, by_key=False, seconds=8):
     """Open the circle's menu; its rows without the heading, or [] when it is not there."""
     if by_key:
         soul.ask("circle")
-        time.sleep(0.4)
     else:
         soul.click(*circle(soul))
-    wait(lambda: rows(soul, circle(soul)[0] + 22 - 6, number + 1), 2)
-    time.sleep(0.3)
+    wait(lambda: rows(soul, circle(soul)[0] + 22 - 6, number + 1), seconds)
+    still(soul)
     return rows(soul, circle(soul)[0] + 22 - 6, number + 1)[1:]
 
 
@@ -137,8 +159,9 @@ def bar_menu(soul, which, number):
     words = [x for x in range(width) if any(max(pixel(x, y)) < 0x60 for y in range(bottom - 24, bottom - 4))]
     starts = [x for before, x in zip([-99, *words], words, strict=False) if x - before > 14]
     soul.click(starts[which] + 8, bottom - 14)
-    time.sleep(0.4)
     # the left margin has no words
+    wait(lambda: rows(soul, starts[which] - 4, number), 8)
+    still(soul)
     return [(x + 60, y) for x, y in rows(soul, starts[which] - 4, number, LAYOUTS if which == 1 else 0)]
 
 
