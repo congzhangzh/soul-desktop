@@ -1,0 +1,261 @@
+# On which systems does Soul start? It only reports: test.yml is the one test that a release waits for, and nothing
+# waits for this file. Three levels, over system and processor together:
+#   1  must have    Linux x64
+#   2  wanted       Linux arm64, FreeBSD x64
+#   3  if possible  Linux riscv64, FreeBSD arm64
+# Unsupported systems stay in this file with the reason in their name, and nothing runs them: "if: false". Their own
+# packages are too old or too new, and Soul builds nothing for them itself. When a system brings what was missing, take
+# that line out and see. With LACKS the smaller test runs, system-part.sh; without it the whole one.
+# Not here for arm64: Arch Linux (it is made for x64 only).
+name: systems
+
+on:
+  push:
+    tags: ["[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].[0-9]+"]     # once for each release, beside it
+  workflow_dispatch:
+
+concurrency:
+  group: systems-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  wheel-x64:
+    name: "1 · Linux x64 · the package"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps: &wheel
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0      # the version is the git tag
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v5
+        with:
+          path: dist/sources
+          key: sources-${{ hashFiles('packaging/sources.lock') }}
+      - run: test/system-wheel.sh "$PWD/dist/wheel"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.job }}
+          path: dist/wheel/
+          retention-days: 7
+
+  wheel-arm64:
+    name: "2 · Linux arm64 · the package"
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps: *wheel
+
+  linux-x64:
+    name: "1 · Linux x64 · ${{ matrix.system }}"
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - &stable {system: Debian stable, image: "docker.io/library/debian:stable"}
+          - &testing {system: Debian testing, image: "docker.io/library/debian:testing"}
+          - &f44 {system: Fedora 44, image: "registry.fedoraproject.org/fedora:44"}
+          - &f45 {system: Fedora 45, image: "registry.fedoraproject.org/fedora:45"}
+          - {system: Fedora Rawhide, image: "registry.fedoraproject.org/fedora:rawhide"}
+          - &tumbleweed {system: openSUSE Tumbleweed, image: "docker.io/opensuse/tumbleweed:latest"}
+          - {system: Arch Linux, image: "docker.io/library/archlinux:latest"}
+    steps: &try
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: ${{ env.WHEEL }}
+          path: dist/wheel/
+      - name: Try Soul there
+        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" "$IMAGE" "${LACKS:-}"
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-${{ github.job }}-${{ strategy.job-index || 0 }}
+          path: shots/
+          retention-days: 7
+
+  linux-arm64:
+    name: "2 · Linux arm64 · ${{ matrix.system }}"
+    needs: wheel-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-arm64
+      IMAGE: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [*stable, *testing, *f44, *f45, *tumbleweed]
+    steps: *try
+
+  # A real machine of that system, by an action of a third party, read at this commit. The pin does not cover the image
+  # of the machine: the action downloads that itself, and checks no sum. So these jobs get nothing worth
+  # taking: no secret, a token that can only read, no cache.
+  freebsd:
+    name: "${{ matrix.level }} · FreeBSD ${{ matrix.release }} ${{ matrix.processor }} · with a stand-in for one Linux call"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {level: 2, release: "14.5", processor: x64}
+          - {level: 2, release: "15.2", processor: x64}
+          - {level: 3, release: "15.2", processor: "arm64, emulated", arch: aarch64, patience: 600}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45     # v1.6.2
+        with:
+          release: ${{ matrix.release }}
+          arch: ${{ matrix.arch }}
+          disable-cache: true
+          run: SOUL_PATIENCE=${{ matrix.patience || 100 }} sh test/system-bsd.sh shots
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-freebsd-${{ matrix.release }}${{ matrix.arch }}
+          path: shots/
+          retention-days: 7
+
+  # GitHub has no riscv64 machine, so its processor is emulated: slow, and the core is built with Debian's own wlroots.
+  linux-riscv64:
+    name: "3 · Linux riscv64 · Debian testing, emulated"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-user qemu-user-binfmt
+      - run: docker build --platform linux/riscv64 -t soul-own -f test/system-own.Containerfile test
+      - run: >
+          docker run --rm --init --network none --platform linux/riscv64 -e SOUL_PATIENCE=600 -v "$PWD:/soul:ro"
+          soul-own bash /soul/test/system-own.sh
+
+  # ---- unsupported: kept, with the reason, and not run. What was tried is of 2026-12-31. ----
+
+  debian-12:
+    name: "unsupported · Debian 12, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell, GLib without GioUnix"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/library/debian:12
+      LACKS: |-
+        Gtk4LayerShell 1.0
+        GioUnix 2.0
+    steps: *try
+
+  leap-16:
+    name: "unsupported · openSUSE Leap 16, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/opensuse/leap:16.1
+      LACKS: |-
+        Gtk4LayerShell 1.0
+    steps: *try
+
+  redhat-10:
+    name: "unsupported · Red Hat 10, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/library/almalinux:10
+      LACKS: |-
+        Gtk4LayerShell 1.0
+        grim
+        wtype
+    steps: *try
+
+  stream-10:
+    name: "unsupported · CentOS Stream 10, x64 and arm64 · starts, but no dock and bar: no GTK 4 layer shell"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: quay.io/centos/centos:stream10
+      LACKS: |-
+        Gtk4LayerShell 1.0
+        grim
+        wtype
+    steps: *try
+
+  rawhide-arm64:
+    name: "unsupported · Fedora Rawhide, arm64 · GTK programs end there again and again, cause unknown"
+    if: false
+    needs: wheel-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-arm64
+      IMAGE: registry.fedoraproject.org/fedora:rawhide
+    steps: *try
+
+  # NetBSD: the core starts, and that is all this tests. No program opens: GTK 4 itself stops there ("mmap'ping shared
+  # memory file failed"). For the dock, NetBSD also wants the full path of a library in LD_PRELOAD (compositor.py gives
+  # the bare name), and recording.py looks for inotify, which its C library does not have.
+  netbsd-11:
+    name: "unsupported · NetBSD 11.1 · the core starts, but no program opens: GTK 4 itself stops there"
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: vmactions/netbsd-vm@21339cf88be0feed8dbf0021713e38f0af80efb0     # v1.5.5
+        with:
+          release: "11.1"
+          disable-cache: true
+          run: sh test/system-bsd.sh shots
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-netbsd-11.1
+          path: shots/
+          retention-days: 7
+
+  redhat-9:
+    name: "unsupported · Red Hat 9 · its Python is 3.9, Soul needs 3.10"
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1     # nothing to try yet
+
+  netbsd-10:
+    name: "unsupported · NetBSD 10 · no wlroots in its packages"
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1     # nothing to try yet
+
+  hurd:
+    name: "unsupported · GNU Hurd · no Wayland library and no wlroots in its packages"
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1     # nothing to try yet
