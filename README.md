@@ -66,8 +66,8 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 | BSD | NetBSD 11.1 | ❌ | – |
 | GNU | Hurd | ❌ | ❌ |
 
-✅ all of Soul · 🟡 starts, but no dock and no bar yet: the system has no package of the GTK 4 layer shell · 🔧 programs, typing and
-the dock work after a small change to the source, which is not in it yet · ❌ does not run · – not tested
+✅ all of Soul · 🟡 starts, but without dock and bar: the system has no package of the GTK 4 layer shell · 🔧 programs, typing and
+the dock work after a small change to the source, which is not in it · ❌ does not run · – not tested
 
 - Linux on x86_64 is the must: only it can hold a release, and only it has a package to install.
 - On riscv64, Debian testing starts Soul, with programs, typing and the dock.

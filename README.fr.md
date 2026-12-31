@@ -67,8 +67,8 @@ Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 | BSD | NetBSD 11.1 | ❌ | – |
 | GNU | Hurd | ❌ | ❌ |
 
-✅ Soul au complet · 🟡 démarre, mais encore sans dock ni barre : le système n'a pas de paquet pour le « layer shell » de GTK 4 ·
-🔧 les programmes, la saisie et le dock marchent après une petite modification du code, qui n'y est pas encore · ❌ ne fonctionne pas ·
+✅ Soul au complet · 🟡 démarre, mais sans dock ni barre : le système n'a pas de paquet pour le « layer shell » de GTK 4 ·
+🔧 les programmes, la saisie et le dock marchent après une petite modification du code, qui n'y figure pas · ❌ ne fonctionne pas ·
 – non testé
 
 - Linux sur x86_64 est indispensable : lui seul peut retenir une version, et lui seul a un paquet à installer.
