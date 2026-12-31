@@ -506,7 +506,7 @@ class Soul:
         self.publish("dock", json.dumps(wish))
         core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"])))
         self.look = wish["theme"]
-        core.soul_buttons(*pixels(drawing.buttons()))
+        self.draw_buttons()
         for win in self.windows.values():
             self.write_title(win)
         self.kick()
@@ -516,6 +516,9 @@ class Soul:
     def write_title(self, win):
         if core.soul_has_bar(win.id):
             core.soul_words(win.id, *pixels(drawing.words(win.title or win.app, theme.for_core(self.look)[3:5])))
+
+    def draw_buttons(self, under=0):
+        core.soul_buttons(*pixels(drawing.buttons(under, *theme.for_buttons(self.look))))
 
     def on_bar(self, wid, *_):
         """The title bar came or went while the window was open."""
@@ -539,7 +542,8 @@ class Soul:
             self.soon = None
 
     def on_hover(self, wid, button, *_):
-        """The pointer came to a button of a title bar (1 close, 2 minimize, 3 the green one), or left them."""
+        """The pointer came to a button of a title bar (1 close, 2 minimize, 3 full screen), or left them."""
+        self.draw_buttons(button)
         win = self.windows.get(wid)
         if button == 3 and win and not (self.menu and self.menu[0] is win):
             self.later(0.4, self.open_menu, win)

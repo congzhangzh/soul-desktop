@@ -79,6 +79,16 @@ def for_core(name):
     return tuple(int(c[1:], 16) for c in (t["title"], t["face"], t["dark"], t["on_title"], "#000000", t["light"]))
 
 
+def for_buttons(name):
+    """The tiles in a title bar, as those in the dock: the face and the one under the pointer (two colours each), the
+    light and the dark edge, the sign."""
+    t = THEMES[name]
+    if "face" not in t:
+        return (0xB9B9C2, 0x85858F), (0xCDCDD6, 0x9A9AA5), 0xDCDCE2, 0x5C5C66, 0x1F1F24
+    face, over, light, dark = (int(t[key][1:], 16) for key in ("face", "over", "light", "dark"))
+    return (face, face), (over, over), light, dark, 0
+
+
 def for_menu(name):
     """The menu over the green button: its face, light and dark edge, its pictures (and behind the chosen one), and the
     chosen one itself."""

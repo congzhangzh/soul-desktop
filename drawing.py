@@ -8,7 +8,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Pango, PangoCairo  # noqa: E402
 
 BAR, BUTTONS = 28, 68       # as in core.c
-LIGHTS = 0xFF5F57, 0xFEBC2E, 0x28C840       # close, minimize, full screen: as on a Mac
+TILE = 14                   # a button: close, minimize, full screen, from the left
 # The parts of a layout's picture: what windows get, in 12 columns and 8 rows.
 LAYOUTS = {
     "left": [(0, 0, 6, 8)], "right": [(6, 0, 6, 8)], "top": [(0, 0, 12, 4)], "bottom": [(0, 4, 12, 4)],
@@ -31,31 +31,41 @@ def surface(width, height):
     return made, cairo.Context(made)
 
 
-def buttons():
-    """Three rows: of the active title bar, of the others, and with the pointer on them, when each shows its sign."""
+def buttons(under, face, over, light, dark, sign):
+    """Three rows: of the active title bar, small tiles as in the dock; of the others, flat and pale; and with the
+    pointer on them, when the tile under it (1 to 3, or 0) is lighter. A tile's face is two colours, from the upper left
+    to the lower right."""
     made, c = surface(BUTTONS, 3 * BAR)
     for row in range(3):
-        for i, light in enumerate(LIGHTS):
-            x, y = 14 + 20 * i, row * BAR + BAR / 2
-            c.arc(x, y, 6, 0, 7)
-            ink(c, 0xC4C4CA if row == 1 else light)
-            c.fill_preserve()
-            ink(c, 0, 0.25)
-            c.set_line_width(0.8)
-            c.stroke()
-            if row < 2:
-                continue
-            ink(c, 0, 0.65)
-            c.set_line_width(1.4)
-            for x1, y1, x2, y2 in (((-2.5, -2.5, 2.5, 2.5), (-2.5, 2.5, 2.5, -2.5)), ((-3.2, 0, 3.2, 0),), ())[i]:
+        for i in range(3):
+            x, y = 14 + 20 * i, row * BAR + BAR // 2
+            left, top = x - TILE // 2, y - TILE // 2
+            if row == 1:
+                ink(c, light, 0.3)
+                c.rectangle(left, top, TILE, TILE)
+                c.fill()
+            else:
+                for colour, box in ((dark, (0, 0, TILE, TILE)), (light, (0, 0, TILE - 1, TILE - 1))):
+                    ink(c, colour)
+                    c.rectangle(left + box[0], top + box[1], *box[2:])
+                    c.fill()
+                shade = cairo.LinearGradient(left, top, left + TILE, top + TILE)
+                for at, colour in enumerate(over if row == 2 and i + 1 == under else face):
+                    shade.add_color_stop_rgb(at, *((colour >> shift & 255) / 255 for shift in (16, 8, 0)))
+                c.set_source(shade)
+                c.rectangle(left + 1, top + 1, TILE - 2, TILE - 2)
+                c.fill()
+            ink(c, sign, 0.4 if row == 1 else 1)
+            c.set_line_width(1.6)
+            for x1, y1, x2, y2 in (((-3, -3, 3, 3), (-3, 3, 3, -3)), ((-3.5, 0, 3.5, 0),), ())[i]:
                 c.move_to(x + x1, y + y1)
                 c.line_to(x + x2, y + y2)
             c.stroke()
             if i == 2:          # two corners that point away from each other
                 for s in (-1, 1):
-                    c.move_to(x + 3 * s, y - 3 * s)
-                    c.line_to(x + 3 * s, y + 1.2 * s)
-                    c.line_to(x - 1.2 * s, y - 3 * s)
+                    c.move_to(x + 4 * s, y - 4 * s)
+                    c.line_to(x + 4 * s, y + 1 * s)
+                    c.line_to(x - 1 * s, y - 4 * s)
                     c.close_path()
                 c.fill()
     return made
