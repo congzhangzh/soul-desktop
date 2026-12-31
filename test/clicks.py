@@ -318,7 +318,7 @@ inner.shot("theme-dos")
 keys("-k Down", "-k Return")            # not a click: with DOS's font the rows are at other places
 check("the list stays open for the next one", lambda: inner.ask("dock")["theme"] == "win31")
 keys(*["-k Down"] * 4, "-k Return")
-check("the keys go over the line to the next group", lambda: inner.ask("dock")["theme"] == "next")
+check("the keys go over the line to the next group", lambda: inner.ask("dock")["theme"] == "solaris")
 inner.click(300, 500)
 for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
                         ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),

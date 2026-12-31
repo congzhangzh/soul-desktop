@@ -296,7 +296,7 @@ def themes():
     for _ in range(11):
         key("Up")           # the pointer took the lit row along on its way out
     scene("themes-list", 900)
-    for name in ("mac", "gnome", "dos", "win31", "win95", "win2000", "winxp", "next", "solaris", "wmaker"):
+    for name in ("mac", "gnome", "dos", "win31", "win95", "win2000", "winxp", "solaris", "next", "wmaker"):
         key("Down")
         key("Return")
         if not wait(lambda name=name: soul.ask("dock")["theme"] == name, 5):

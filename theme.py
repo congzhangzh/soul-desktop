@@ -90,6 +90,14 @@ window.desk { background: linear-gradient(180deg, #3f7fdc, #a9cbf5 62%, #7db53c 
 .front .dot { background: #ffffff; }
 .menu, popover.menu > contents { background: #ffffff; border-color: #aca899; }
 """},
+    "solaris": {"name": "Solaris", "face": "#aeb2c3", "light": "#e4e7f0", "dark": "#5b5f70", "title": "#b24d7a",
+                "on_title": "#ffffff", "over": "#c3c7d6", "panel": "#959ab0", "mark": "#7a7f94", "back": "#4d7088",
+                "dim": "#2f4656", "font": '"Lucida Sans", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif',
+                "line": True, "more": """
+.front { background: #aeb2c3; border: 3px solid; border-color: #e4e7f0 #5b5f70 #5b5f70 #e4e7f0; padding: 4px; }
+.front .line { background: #5b5f70; }
+.inspector { background: #3c5a6e; }
+"""},
     "next": {"name": "NeXTSTEP", "face": "#aaaaaa", "light": "#ffffff", "dark": "#555555", "title": "#000000",
              "on_title": "#ffffff", "over": "#d0d0d0", "panel": "#aaaaaa", "mark": "#555555", "back": "#555555",
              "dim": "#000000", "font": SANS, "line": True, "more": """
@@ -104,14 +112,6 @@ box.menu, popover.menu > contents, .panel, .card { border-width: 1px; border-col
 .front .tile { border-color: #ffffff #000000 #000000 #ffffff; }
 .front .line { background: #000000; }
 .dot { background: #ffffff; border: 1px solid #000000; border-radius: 0; min-width: 5px; min-height: 5px; }
-"""},
-    "solaris": {"name": "Solaris", "face": "#aeb2c3", "light": "#e4e7f0", "dark": "#5b5f70", "title": "#b24d7a",
-                "on_title": "#ffffff", "over": "#c3c7d6", "panel": "#959ab0", "mark": "#7a7f94", "back": "#4d7088",
-                "dim": "#2f4656", "font": '"Lucida Sans", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif',
-                "more": """
-.front { background: #aeb2c3; border: 3px solid; border-color: #e4e7f0 #5b5f70 #5b5f70 #e4e7f0; padding: 4px; }
-.front .line { background: #5b5f70; }
-.inspector { background: #3c5a6e; }
 """},
     "wmaker": {"name": "Window Maker", "face": "#aaaaaa", "light": "#ffffff", "dark": "#555555", "title": "#000000",
                "on_title": "#ffffff", "over": "#c4c4cc", "panel": "#aaaaaa", "mark": "#515561", "back": "#505075",
