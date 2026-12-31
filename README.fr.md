@@ -49,17 +49,32 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 
-**Les familles Linux sur x86_64**, chacune testée dans un conteneur :
+**Où Soul fonctionne**, testé le 2026-12-31 :
 
-| Famille | Soul au complet | Démarre, encore sans dock ni barre | Ne démarre pas |
-|---|---|---|---|
-| Debian | 13, testing | 12 |  |
-| Fedora | 44, 45, Rawhide |  |  |
-| Red Hat (avec AlmaLinux et CentOS) |  | 10, Stream 10 | 9 |
-| SUSE | openSUSE Tumbleweed | openSUSE Leap 16.0, 16.1 |  |
-| Arch | Arch Linux |  |  |
+| Famille | Système | x86_64 | arm64 |
+|---|---|:-:|:-:|
+| Debian | 13, testing | ✅ | ✅ |
+| Debian | 12 | 🟡 | 🟡 |
+| Fedora | 44, 45 | ✅ | ✅ |
+| Fedora | Rawhide | ✅ | ❌ |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
+| Red Hat | 9 | ❌ | ❌ |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
+| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
+| Arch | Arch Linux | ✅ | – |
+| BSD | FreeBSD 14.5 | 🔧 | – |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
+| BSD | NetBSD 11.1 | ❌ | – |
+| GNU | Hurd | ❌ | ❌ |
 
-Là où le dock et la barre manquent, le système n'a pas de paquet pour le « layer shell » de GTK 4. Sur Red Hat 9, Python est trop ancien.
+✅ Soul au complet · 🟡 démarre, mais encore sans dock ni barre : le système n'a pas de paquet pour le « layer shell » de GTK 4 ·
+🔧 les programmes, la saisie et le dock marchent après une petite modification du code, qui n'y est pas encore · ❌ ne fonctionne pas ·
+– non testé
+
+- Linux sur x86_64 est indispensable : lui seul peut retenir une version, et lui seul a un paquet à installer.
+- Sur riscv64, Debian testing démarre Soul, avec les programmes, la saisie et le dock.
+- Tout cela a tourné dans des conteneurs, des machines virtuelles ou des émulateurs, sans vrai écran, ni carte graphique, ni son.
+
 Les noms de paquets ci-dessus sont ceux de Debian ; `soul doctor` indique ce qui manque sur le vôtre.
 Sur Fedora, installez aussi `gobject-introspection` : `soul doctor` ne le signale pas encore.
 
@@ -249,7 +264,7 @@ donnez qu'à des programmes de confiance. Une application en bac à sable (Flatp
 - Une méthode de saisie (chinois, japonais).
 - Ses propres sons.
 - Le dessin par le GPU dans une fenêtre ou par RDP ; sur un vrai écran, c'est déjà le cas.
-- D'autres systèmes que Linux x86_64.
+- Un paquet pour d'autres systèmes que Linux x86_64.
 
 ## Le construire
 

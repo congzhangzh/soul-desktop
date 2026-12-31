@@ -43,17 +43,31 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
-**x86_64 上的 Linux 家族**，每一个都在容器里测试过：
+**Soul 能在哪些系统上运行**（2026-12-31 测试）：
 
-| 家族 | Soul 的全部功能 | 能启动，暂时没有程序坞和菜单栏 | 不能启动 |
-|---|---|---|---|
-| Debian | 13, testing | 12 |  |
-| Fedora | 44, 45, Rawhide |  |  |
-| Red Hat（用 AlmaLinux 和 CentOS 测试） |  | 10, Stream 10 | 9 |
-| SUSE | openSUSE Tumbleweed | openSUSE Leap 16.0, 16.1 |  |
-| Arch | Arch Linux |  |  |
+| 家族 | 系统 | x86_64 | arm64 |
+|---|---|:-:|:-:|
+| Debian | 13, testing | ✅ | ✅ |
+| Debian | 12 | 🟡 | 🟡 |
+| Fedora | 44, 45 | ✅ | ✅ |
+| Fedora | Rawhide | ✅ | ❌ |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
+| Red Hat | 9 | ❌ | ❌ |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
+| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
+| Arch | Arch Linux | ✅ | – |
+| BSD | FreeBSD 14.5 | 🔧 | – |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
+| BSD | NetBSD 11.1 | ❌ | – |
+| GNU | Hurd | ❌ | ❌ |
 
-没有程序坞和菜单栏的系统，是因为它没有 GTK 4 layer shell 的软件包。Red Hat 9 的 Python 太旧。上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你。在 Fedora 上还要安装 `gobject-introspection`，`soul doctor` 目前还不会提示它。
+✅ Soul 的全部功能 · 🟡 能启动，暂时没有程序坞和菜单栏（系统没有 GTK 4 layer shell 的软件包） · 🔧 对源码做一处小改动后，程序、打字和程序坞都能用（这个改动还没有加入） · ❌ 不能运行 · – 没有测试
+
+- x86_64 上的 Linux 是必须的：只有它能拦住发布，也只有它有可安装的软件包。
+- 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。
+- 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
+
+上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你。在 Fedora 上还要安装 `gobject-introspection`，`soul doctor` 目前还不会提示它。
 
 ## 用 FreeRDP 随处使用你的桌面
 
@@ -211,7 +225,7 @@ soul in nest shot inner.png   # 任何命令都可以这样发给里面那个
 - 输入法（中文、日文）。
 - 自己的声音。
 - 在窗口里或通过 RDP 时用 GPU 绘图；在真实屏幕上已经可以。
-- Linux x86_64 以外的系统。
+- 面向 Linux x86_64 以外系统的软件包。
 
 ## 构建
 

@@ -43,17 +43,31 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 X11 のプログラムには Xwayland も必要です：`sudo apt install xwayland`。
 
-**x86_64 の Linux の系統**（それぞれコンテナーでテスト済み）：
+**Soul が動くシステム**（2026-12-31 にテスト）：
 
-| 系統 | Soul のすべて | 起動するが、ドックとバーはまだない | 起動しない |
-|---|---|---|---|
-| Debian | 13, testing | 12 |  |
-| Fedora | 44, 45, Rawhide |  |  |
-| Red Hat（AlmaLinux と CentOS でテスト） |  | 10, Stream 10 | 9 |
-| SUSE | openSUSE Tumbleweed | openSUSE Leap 16.0, 16.1 |  |
-| Arch | Arch Linux |  |  |
+| 系統 | システム | x86_64 | arm64 |
+|---|---|:-:|:-:|
+| Debian | 13, testing | ✅ | ✅ |
+| Debian | 12 | 🟡 | 🟡 |
+| Fedora | 44, 45 | ✅ | ✅ |
+| Fedora | Rawhide | ✅ | ❌ |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | 🟡 | 🟡 |
+| Red Hat | 9 | ❌ | ❌ |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ |
+| SUSE | openSUSE Leap 16.0, 16.1 | 🟡 | 🟡 |
+| Arch | Arch Linux | ✅ | – |
+| BSD | FreeBSD 14.5 | 🔧 | – |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 |
+| BSD | NetBSD 11.1 | ❌ | – |
+| GNU | Hurd | ❌ | ❌ |
 
-ドックとバーがないシステムには、GTK 4 の layer shell のパッケージがありません。Red Hat 9 は Python が古すぎます。上のパッケージ名は Debian のものです。お使いのシステムで足りないものは `soul doctor` が教えます。Fedora では `gobject-introspection` も入れてください。`soul doctor` はまだこれを表示しません。
+✅ Soul のすべてが動く · 🟡 起動するが、ドックとバーはまだない（GTK 4 の layer shell のパッケージがないため） · 🔧 ソースを少し変えると、プログラム、文字入力、ドックが動く（その変更はまだ入っていない） · ❌ 動かない · – テストしていない
+
+- x86_64 の Linux は必須です。リリースを止められるのも、インストールできるパッケージがあるのも、これだけです。
+- riscv64 では、Debian testing で Soul が起動し、プログラム、文字入力、ドックが動きます。
+- どれもコンテナー、仮想マシン、エミュレーターでのテストです。実際の画面、グラフィックカード、音は含みません。
+
+上のパッケージ名は Debian のものです。お使いのシステムで足りないものは `soul doctor` が教えます。Fedora では `gobject-introspection` も入れてください。`soul doctor` はまだこれを表示しません。
 
 ## FreeRDP でどこからでも自分のデスクトップ
 
@@ -211,7 +225,7 @@ soul in nest shot inner.png   # どのコマンドも、中のほうに送れる
 - 入力メソッド（中国語、日本語）。
 - Soul 自身の音。
 - ウィンドウの中や RDP 越しでの GPU 描画。実際の画面ではすでに使えます。
-- Linux x86_64 以外のシステム。
+- Linux x86_64 以外のシステム用のパッケージ。
 
 ## ビルドする
 
