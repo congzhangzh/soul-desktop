@@ -106,6 +106,8 @@ static struct {
 	struct wlr_scene *scene;
 	struct wlr_scene_output_layout *scene_layout;
 	struct wlr_scene_tree *trees[TREES];
+	struct wlr_scene_tree *dragged;  /* at the pointer: the picture of what a program drags, in none of the trees */
+	struct wl_listener ask_drag, drag_start;
 	struct wlr_scene_tree *signs;    /* above all trees and in none of them: nothing covers it, clicks go through */
 	struct wlr_buffer *sign;         /* as Python drew it, while something records */
 	struct wlr_output_layout *layout;
@@ -1017,12 +1019,13 @@ static struct window *under(struct wlr_surface **surface, double *sx, double *sy
 	return t ? t->node.data : NULL;
 }
 static void pointer_moved(uint32_t time) {
+	wlr_scene_node_set_position(&S.dragged->node, S.cursor->x, S.cursor->y);
 	if (S.grab) {   /* only a drag costs a Python call per motion */
 		S.cb("drag", S.grab, S.cursor->x, S.cursor->y, 0, 0, NULL);
 		return;
 	}
-	if (S.seat->pointer_state.button_count > 0 && S.seat->pointer_state.focused_surface) {
-		/* a held button keeps its surface: a selection or a drag may leave the window */
+	if (S.seat->pointer_state.button_count > 0 && S.seat->pointer_state.focused_surface && !S.seat->drag) {
+		/* a held button keeps its surface: a selection may leave the window; what a program drags goes from one to another */
 		wlr_seat_pointer_notify_motion(S.seat, time, S.cursor->x - S.from_x, S.cursor->y - S.from_y);
 		return;
 	}
@@ -1030,10 +1033,10 @@ static void pointer_moved(uint32_t time) {
 	double sx, sy;
 	struct wlr_surface *surface;
 	struct window *w = under(&surface, &sx, &sy);
-	set_hot(w, w && !surface && !S.overview ? bar_button(w) : 0);
+	set_hot(w, w && !surface && !S.overview && !S.seat->drag ? bar_button(w) : 0);
 	if (!surface) {
 		wlr_cursor_set_xcursor(S.cursor, S.xcursor, "default");
-		wlr_seat_pointer_clear_focus(S.seat);
+		wlr_seat_pointer_notify_clear_focus(S.seat);            /* a drag hears of it too */
 		return;
 	}
 	S.from_x = S.cursor->x - sx;
@@ -1043,6 +1046,11 @@ static void pointer_moved(uint32_t time) {
 }
 static void press(uint32_t time, uint32_t button, enum wl_pointer_button_state state) {
 	S.tap = false;
+	if (S.seat->drag) {             /* let go: what lies under the pointer gets it, then the pointer is there as always */
+		wlr_seat_pointer_notify_button(S.seat, time, button, state);
+		if (!S.seat->drag) pointer_moved(time);
+		return;
+	}
 	if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
 		double sx, sy;
 		struct wlr_surface *surface;
@@ -1063,6 +1071,24 @@ static void press(uint32_t time, uint32_t button, enum wl_pointer_button_state s
 		return;
 	}
 	wlr_seat_pointer_notify_button(S.seat, time, button, state);
+}
+/* ---- drag and drop, from a program to itself or to another ---- */
+static void ask_drag(struct wl_listener *li, void *data) {
+	struct wlr_seat_request_start_drag_event *e = data;
+	if (!S.locked && !S.grab && wlr_seat_validate_pointer_grab_serial(S.seat, e->origin, e->serial)) {
+		wlr_seat_start_pointer_drag(S.seat, e->drag, e->serial);
+		pointer_moved(now_ms());
+	} else if (e->drag->source) wlr_data_source_destroy(e->drag->source);
+}
+static void drag_started(struct wl_listener *li, void *data) {
+	struct wlr_drag *drag = data;
+	if (drag->icon) wlr_scene_drag_icon_create(S.dragged, drag->icon);      /* it goes by itself */
+}
+static void end_drag(void) {            /* nobody gets it: Escape, the lock */
+	if (!S.seat->drag) return;
+	if (S.seat->drag->source) wlr_data_source_destroy(S.seat->drag->source);
+	else wlr_seat_pointer_end_grab(S.seat);
+	pointer_moved(now_ms());
 }
 static void on_motion(struct wl_listener *li, void *data) {
 	struct wlr_pointer_motion_event *e = data;
@@ -1122,6 +1148,10 @@ static void key_key(struct wl_listener *li, void *data) {
 			return;
 		}
 #endif
+	if (S.seat->drag && pressed && n > 0 && syms[0] == XKB_KEY_Escape) {
+		end_drag();
+		return;
+	}
 	if (!inhibited()) {
 		/* Super alone is a key of its own: it counts when it is let go and nothing else was touched. */
 		if (n > 0 && (syms[0] == XKB_KEY_Super_L || syms[0] == XKB_KEY_Super_R)) {
@@ -1418,6 +1448,7 @@ void soul_lock(int on) {
 		wl_list_for_each(w, &S.windows, link) if (w->top) end_popups(&w->top->base->popups);
 		wl_list_for_each(l, &S.layers, link) end_popups(&l->surface->popups);
 	}
+	if (on) end_drag();
 	S.locked = on;
 	S.grab = 0;
 	show_trees();
@@ -1467,6 +1498,8 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.scene_layout = wlr_scene_attach_output_layout(S.scene, S.layout);
 	for (int i = 0; i < TREES; i++) S.trees[i] = wlr_scene_tree_create(&S.scene->tree);
 	S.signs = wlr_scene_tree_create(&S.scene->tree);
+	S.dragged = wlr_scene_tree_create(&S.scene->tree);
+	wlr_scene_node_place_below(&S.dragged->node, &S.trees[LOCK]->node);
 	LISTEN(&S.layout->events.change, S.layout_change, layout_changed);
 	show_trees();
 
@@ -1494,6 +1527,8 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	LISTEN(&S.cursor->events.frame, S.frame, on_frame);
 	LISTEN(&S.seat->events.request_set_cursor, S.set_cursor, on_set_cursor);
 	LISTEN(&S.seat->events.request_set_selection, S.set_selection, on_set_selection);
+	LISTEN(&S.seat->events.request_start_drag, S.ask_drag, ask_drag);
+	LISTEN(&S.seat->events.start_drag, S.drag_start, drag_started);
 
 	LISTEN(&S.seat->events.request_set_primary_selection, S.set_primary, on_set_primary);
 
