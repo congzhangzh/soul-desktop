@@ -19,7 +19,7 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 ## 你可能喜欢它的理由
 
 - **上手就会。** 程序坞、菜单栏、贴边吸附的窗口、`Super` + 方向键：无论你从哪个系统来，要学的都很少。
-- **它很小。** 大约 3700 行 Python，加一个 C 文件。
+- **它很小。** 大约 4300 行 Python，加一个 C 文件。
 - **你在哪里，它就在哪里：** 在窗口里，从登录界面进入真实屏幕，或者[在远方的浏览器里](#用-freerdp-随处使用你的桌面)。
 - **程序也能用它。** 一行命令就能查询窗口、点击、按键或截图，所以测试和智能体与你用的是同一个桌面。
 - **它不动你的系统。** wlroots 0.20 就在软件包里，Soul 本身从不需要 root。
@@ -67,7 +67,7 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 - 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。
 - 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
 
-上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你。在 Fedora 上还要安装 `gobject-introspection`，`soul doctor` 目前还不会提示它。
+上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你，并给出安装命令。
 
 ## 用 FreeRDP 随处使用你的桌面
 
@@ -126,9 +126,9 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 ![程序坞变小、变大，移到左边、右边，再回到底部](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
 
 - 程序坞里是你在 GNOME 中收藏的应用；没有 GNOME 时，每一类已安装的应用各放一个。圆点表示应用正在运行；其他正在运行的应用排在右边，用一条线隔开。
-- 点击应用，它就到最前面；再点一次，切换到它的下一个窗口。中键打开新窗口，右键列出它的所有窗口。
+- 点击应用，它就到最前面；再点一次，切换到它的下一个窗口。中键打开新窗口。右键列出它的所有窗口，还可以把应用保留在程序坞里，或从中移除。
 - 程序坞有小、中、大三种尺寸，可以放在左边、底部或右边：在圆钮的菜单里各点一下即可。
-- 顶部的菜单栏有 Soul 的菜单、当前应用的菜单，还有时钟和新消息的数量。
+- 顶部的菜单栏有 Soul 的菜单、当前应用的菜单，还有时钟和新消息的数量。如果应用提供自己的命令，它们也在应用的菜单里，例如 Ghostty 的 New tab 和 Split right。
 - 消息（通知）出现在右上角；点时钟可以打开全部消息。
 - 有录制正在进行时，每台显示器的右上角都有一个圆形标志，它在所有东西之上，包括全屏窗口、菜单和锁屏。红色：有程序正在录制。灰色：只有你的远程桌面服务器在录。在菜单栏里点它，可以看到是哪些程序、录的是什么：屏幕、麦克风、声音（电脑播放的声音）或摄像头。
 
@@ -136,19 +136,23 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 
 ![圆钮菜单里的主题列表；每换一个主题，整个桌面都变样](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-在圆钮的菜单里选择。共有三个家族：
+在圆钮的菜单里选择。共有四个家族：
 
 | 家族 | 主题 |
 |---|---|
 | Soul 和今天的桌面 | Soul 自己的外观、macOS、GNOME |
 | 微软 | DOS、Windows 3.1、95、2000、XP |
-| Unix 工作站 | NeXTSTEP、Solaris（CDE）、Window Maker |
+| Motif | Motif、Solaris（CDE） |
+| NeXTSTEP | NeXTSTEP、Window Maker |
 
 它们都是 Soul 参照这些系统自己画的，没有复制任何东西。
 
 ### 还有
 
 - 右上角的**圆钮**管理 Soul 自己，就像虚拟机查看器里的那种：最小化、最大化、全屏、退出，以及在这个 Soul 里再开一个 Soul。
+- 圆钮菜单里的 **Is all well?**，或 `soul doctor`，会检查钥匙串、屏幕共享、声音、X11 程序、文件监视和 Soul 自己的代码。每个问题都附有修复办法：点一下只会复制命令，不会自动执行任何东西。
+- **屏幕共享**（OBS、视频通话）还需要一个软件包：`sudo apt install xdg-desktop-portal-wlr slurp`。
+- **拖放**在程序内部和程序之间都能用，但在 X11 程序和 Wayland 程序之间还不行。
 - **多台显示器：** Soul 菜单里的 Monitors… 用来选择主显示器（菜单栏和程序坞在上面），以及其他显示器的位置。
 - **锁屏：** 用你的系统密码解锁，由 PAM 检查。
 - **在窗口里**运行于另一个桌面时，Soul 有自己的标题栏，圆钮也能控制那个窗口。`SOUL_SIZE=1600x900 soul run` 设定初始大小。那个桌面会先拿到 `Super` 键：圆钮里的“Take all keys”把它交给 Soul。

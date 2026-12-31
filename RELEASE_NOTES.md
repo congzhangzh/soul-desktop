@@ -1,5 +1,24 @@
 # Release notes
 
+## 20261231.3
+
+The core changed: log out and in once.
+
+- The active program's menu at the top has the program's own commands: New tab, Split right or Reload config in Ghostty, say,
+  and what its icon lists, New Window for one. A program that shares whole menus (File, Edit, View) has them in the bar. That
+  part is tried with a test program only. Commands named kill, delete, erase and the like are left out. Qt programs: not yet.
+- The arrow keys, Return and Escape work in the menus of the bar and the dock.
+- Drag and drop, inside a program and between programs: a file into a folder, another window or the browser.
+- Right click in the dock: keep a running program there, or remove one. From your first change on the list is Soul's own;
+  GNOME's favourites are read, never written.
+- "Is all well?" in the circle's menu, and more in `soul doctor`: keychain, screen sharing, sound, X11 programs, file watchers,
+  and new code that waits. A problem comes with its repair; a click copies the command, and nothing runs by itself. The doctor
+  knows the package names of Debian, Fedora, openSUSE and Arch.
+- Screen sharing (OBS, video calls) with `xdg-desktop-portal-wlr` and `slurp` goes on working after a log out.
+- A theme more: Motif, drawn by Soul as the others. The list of themes has four groups, the circle's menu has groups too.
+- A program that asks to be maximized before its window is open opens maximized.
+- Known: nothing arrives when you drag between an X11 and a Wayland program.
+
 ## 20261231.2
 
 The core changed: log out and in once.

@@ -22,7 +22,7 @@ in C; Python, with asyncio as its only main loop, decides everything else.
 
 - **Your hands know it already.** A dock, a menu bar, windows that snap to the edges, `Super` + arrows:
   little to learn, wherever you come from.
-- **It is small.** About 3700 lines of Python and one C file.
+- **It is small.** About 4300 lines of Python and one C file.
 - **It runs where you are:** in a window, on a real screen from the login page, or [far away, in a browser](#your-desktop-from-anywhere-with-freerdp).
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
   the same desktop as you.
@@ -73,8 +73,7 @@ longer tested · – not tested
 - On riscv64, Debian testing starts Soul, with programs, typing and the dock.
 - All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
 
-The package names above are Debian's; `soul doctor` names what is missing on yours. On Fedora, install
-`gobject-introspection` too: `soul doctor` does not name it yet.
+The package names above are Debian's; `soul doctor` names what is missing on yours, with the command that installs it.
 
 ## Your desktop from anywhere, with FreeRDP
 
@@ -144,10 +143,11 @@ open the port to the internet.
 
 - The dock has your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app that runs; other
   running apps stand on the right, after a line.
-- Click an app to bring it to the front, and again for its next window. Middle click opens a new window, right click lists
-  them all.
+- Click an app to bring it to the front, and again for its next window. Middle click opens a new window. Right click
+  lists them all, and keeps the app in the dock or removes it.
 - The dock is small, medium or large, at the left, the bottom or the right: one click each in the circle's menu.
-- The menu bar at the top has Soul's menu, the active app's, and the clock with the number of new messages.
+- The menu bar at the top has Soul's menu, the active app's, and the clock with the number of new messages. The app's menu has
+  its own commands too, if the app offers them: New tab or Split right in Ghostty, say.
 - Messages (notifications) appear at the upper right; a click on the clock opens them all.
 - While something records, a round sign is in the upper right corner of every monitor, above everything: full screen
   windows, menus and the lock too. Red: a program records. Grey: only the server of your remote desktop does. Click it in
@@ -157,13 +157,14 @@ open the port to the internet.
 
 ![The list of themes in the circle's menu; the whole desktop changes its look with each one](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-Choose one in the circle's menu. There are three families:
+Choose one in the circle's menu. There are four families:
 
 | Family | Themes |
 |---|---|
 | Soul and today's desktops | Soul's own look, macOS, GNOME |
 | Microsoft | DOS, Windows 3.1, 95, 2000, XP |
-| Unix workstations | NeXTSTEP, Solaris (CDE), Window Maker |
+| Motif | Motif, Solaris (CDE) |
+| NeXTSTEP | NeXTSTEP, Window Maker |
 
 Soul draws them all itself, after those systems; nothing is copied from them.
 
@@ -171,6 +172,10 @@ Soul draws them all itself, after those systems; nothing is copied from them.
 
 - **The circle** in the upper right corner is for Soul itself, as in a virtual machine's viewer: minimize, maximize, full
   screen, quit, a Soul inside this one.
+- **Is all well?** in the circle's menu, or `soul doctor`, looks at the keychain, screen sharing, sound, X11 programs, file
+  watchers and Soul's own code. A problem comes with its repair: a click copies the command, and nothing runs by itself.
+- **Screen sharing** (OBS, video calls) needs one more package: `sudo apt install xdg-desktop-portal-wlr slurp`.
+- **Drag and drop** works inside a program and between programs, but not yet between an X11 and a Wayland program.
 - **Several monitors:** Monitors… in Soul's menu chooses the main one, with the bar and the dock, and where the others stand.
 - **A lock:** your system password opens it, checked by PAM.
 - **In a window** on another desktop, Soul has a title bar of its own, and the circle controls that window too.

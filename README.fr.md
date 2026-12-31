@@ -23,7 +23,7 @@ principale, décide de tout le reste.
 
 - **Vos mains le connaissent déjà.** Un dock, une barre de menus, des fenêtres qui se calent sur les bords, `Super` + flèches :
   peu de choses à apprendre, d'où que vous veniez.
-- **Il est petit.** Environ 3700 lignes de Python et un seul fichier C.
+- **Il est petit.** Environ 4300 lignes de Python et un seul fichier C.
 - **Il tourne là où vous êtes :** dans une fenêtre, sur un vrai écran depuis la page de connexion, ou [loin de là, dans un navigateur](#votre-bureau-partout-avec-freerdp).
 - **Les programmes s'en servent aussi.** Une ligne suffit pour demander les fenêtres, un clic, une touche ou une image : les tests et
   les agents travaillent sur le même bureau que vous.
@@ -74,8 +74,8 @@ raison indiquée : pas prévu, et plus testé · – non testé
 - Sur riscv64, Debian testing démarre Soul, avec les programmes, la saisie et le dock.
 - Tout cela a tourné dans des conteneurs, des machines virtuelles ou des émulateurs, sans vrai écran, ni carte graphique, ni son.
 
-Les noms de paquets ci-dessus sont ceux de Debian ; `soul doctor` indique ce qui manque sur le vôtre.
-Sur Fedora, installez aussi `gobject-introspection` : `soul doctor` ne le signale pas encore.
+Les noms de paquets ci-dessus sont ceux de Debian ; `soul doctor` indique ce qui manque sur le vôtre,
+avec la commande qui l'installe.
 
 ## Votre bureau partout avec FreeRDP
 
@@ -146,10 +146,11 @@ n'écoute que sur cet ordinateur tant que vous n'en décidez pas autrement :
 
 - Le dock reprend vos favoris de GNOME ou, sans GNOME, une application de chaque sorte installée. Un point marque une application qui
   tourne ; les autres applications ouvertes se trouvent à droite, après un trait.
-- Cliquez sur une application pour la mettre devant, et encore pour sa fenêtre suivante. Le clic du milieu ouvre une nouvelle fenêtre,
-  le clic droit les liste toutes.
+- Cliquez sur une application pour la mettre devant, et encore pour sa fenêtre suivante. Le clic du milieu ouvre une nouvelle fenêtre.
+  Le clic droit les liste toutes, et garde l'application dans le dock ou l'en retire.
 - Le dock est petit, moyen ou grand, à gauche, en bas ou à droite : un clic pour chaque choix dans le menu du cercle.
 - La barre de menus, en haut, contient le menu de Soul, celui de l'application active, et l'horloge avec le nombre de nouveaux messages.
+  Le menu de l'application a aussi ses propres commandes, si elle en propose : New tab ou Split right dans Ghostty, par exemple.
 - Les messages (notifications) apparaissent en haut à droite ; un clic sur l'horloge les ouvre tous.
 - Pendant un enregistrement, un signe rond se trouve en haut à droite de chaque écran, au-dessus de tout : des fenêtres en plein écran,
   des menus et même du verrouillage. Rouge : un programme enregistre. Gris : seul le serveur de votre bureau à distance le fait. Cliquez
@@ -160,13 +161,14 @@ n'écoute que sur cet ordinateur tant que vous n'en décidez pas autrement :
 
 ![La liste des thèmes dans le menu du cercle ; tout le bureau change d'aspect avec chacun](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/themes.webp)
 
-Choisissez-en un dans le menu du cercle. Il y a trois familles :
+Choisissez-en un dans le menu du cercle. Il y a quatre familles :
 
 | Famille | Thèmes |
 |---|---|
 | Soul et les bureaux d'aujourd'hui | l'aspect propre à Soul, macOS, GNOME |
 | Microsoft | DOS, Windows 3.1, 95, 2000, XP |
-| Stations de travail Unix | NeXTSTEP, Solaris (CDE), Window Maker |
+| Motif | Motif, Solaris (CDE) |
+| NeXTSTEP | NeXTSTEP, Window Maker |
 
 Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 
@@ -174,6 +176,11 @@ Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 
 - **Le cercle**, en haut à droite, concerne Soul lui-même, comme dans la visionneuse d'une machine virtuelle : réduire, agrandir, plein
   écran, quitter, un Soul dans celui-ci.
+- **« Is all well? »** dans le menu du cercle, ou `soul doctor`, examine le trousseau de mots de passe, le partage d'écran, le son, les
+  programmes X11, la surveillance des fichiers et le code de Soul. Un problème vient avec sa réparation : un clic copie la commande, et
+  rien ne s'exécute tout seul.
+- **Le partage d'écran** (OBS, appels vidéo) demande un paquet de plus : `sudo apt install xdg-desktop-portal-wlr slurp`.
+- **Le glisser-déposer** marche dans un programme et entre programmes, mais pas encore entre un programme X11 et un programme Wayland.
 - **Plusieurs écrans :** Monitors… dans le menu de Soul choisit l'écran principal, avec la barre de menus et le dock, et la place des autres.
 - **Un verrou :** votre mot de passe système l'ouvre, vérifié par PAM.
 - **Dans une fenêtre** d'un autre bureau, Soul a sa propre barre de titre, et le cercle commande aussi cette fenêtre.
