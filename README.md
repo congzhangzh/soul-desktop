@@ -4,7 +4,7 @@
 
 ![Soul in use: apps start from the dock, the menu bar maximizes a window, windows move, and the overview shows them all](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
 
-*Not a mock-up: CI makes every film on this page from the real Soul, after each green build of main.*
+*Not a mock-up: every film on this page is recorded from the real Soul by a script, in CI or in a test container.*
 
 ```
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
@@ -20,7 +20,7 @@ and the protocols in C; Python, with asyncio as its only main loop, decides ever
 
 - **Your hands know it already.** The Mac way comes first, and `Super` + arrows for those who come from Windows or GNOME.
 - **It is small.** About 3700 lines of Python and one C file.
-- **It runs where you are:** in a window, on a real screen from the login page, or far away over RDP.
+- **It runs where you are:** in a window, on a real screen from the login page, or [far away, in a browser](#your-desktop-from-anywhere-with-freerdp).
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
   the same desktop as you.
 - **It leaves your system alone.** wlroots 0.20 is inside the package, and Soul itself never needs root.
@@ -44,6 +44,37 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 ```
 
 X11 programs need Xwayland too: `sudo apt install xwayland`.
+
+## Your desktop from anywhere, with FreeRDP
+
+Soul has a family: our [FreeRDP kit](https://github.com/congzhangzh/rdp-release-kit), one FreeRDP from the server to the
+browser. Its **session manager** starts Soul when you log in and leaves it running when you go; its **shadow server** checks
+your password and shows the desktop. So you start at one computer and go on at the next, and every window is where you left it.
+
+<table>
+<tr>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="A login starts Soul, the page is closed, and the next login from a smaller screen finds the same two windows"></a><br>
+<b>The session manager: your desktop waits for you</b></td>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul in a browser: open programs, type, move windows, watch a video"></a><br>
+<b>Soul in a browser, nothing to install where you sit</b></td>
+</tr>
+</table>
+
+Click a picture for the whole film. The same family shows Windows and Mac computers too:
+[all films and the web page](https://congzhangzh.github.io/freerdp-web/).
+
+On the Linux computer you want to reach, with the packages from [Try it](#try-it):
+
+```
+sudo apt install pipewire wireplumber libxtst6       # Debian without a desktop lacks these; the server needs them
+uv tool install soul-desktop                         # the server looks for `soul` in ~/.local/bin
+uvx rdp-kit-server@latest install --mode headless    # the session manager, which starts a desktop when none runs
+uvx rdp-kit-server@latest desktop soul               # from now on, a login gets Soul
+```
+
+Then connect to port 3388 with your account's password, with an RDP app or from the web page. The server listens only on
+that computer until you say otherwise: [how to reach it safely](https://github.com/congzhangzh/freerdp-web#connect). Never
+open the port to the internet.
 
 ## What is there
 
@@ -153,20 +184,6 @@ Then choose Soul on the login screen (in GDM: the gear, after you pick your name
 usual, and your windows wait while Soul is away. With two graphics cards, `soul gpu` lists them, and `soul gpu nvidia`
 chooses the one that draws, from the next login. If you are already logged in to another desktop, GDM asks to end that one
 first.
-
-## As a desktop over RDP
-
-```
-uvx rdp-kit-server install    # the RDP server
-mkdir -p ~/.config/freerdp/sesman
-echo soul > ~/.config/freerdp/sesman/desktop      # from now on, a login gets Soul
-```
-
-With rdp-kit 20261228.1, a GNOME that already runs is shown instead; log out of it first. Newer versions run both side by
-side.
-
-Then connect an RDP app to port 3388 with your account's password. The server starts Soul by itself, and it keeps running
-when you disconnect. It finds the command `soul` in `~/.local/bin`: `uv tool install soul-desktop` puts it there.
 
 ## Look inside
 
