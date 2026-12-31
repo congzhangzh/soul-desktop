@@ -171,12 +171,15 @@ sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
 | 日文 | `ibus-mozc` | あ | nihongo | 日本語 | ✅ | ✅ | ✅ |
 | 韩文 | `ibus-hangul` | 한 | gksrmf | 한글 | ✅ | ✅ | ✅ |
 
-✅ 已在 Debian 13 的容器中测试
+✅ 已在 Debian 13 的容器中测试；韩文需要先做一次下面两项设置。不设置的话，IBus 1.5.32 在输入韩文时会吞掉空格键，而且要按过 `Shift+Space` 才开始输入韩文：
+
+```
+gsettings set org.freedesktop.ibus.engine.hangul use-event-forwarding false
+gsettings set org.freedesktop.ibus.engine.hangul initial-input-mode hangul
+```
 
 - 按 `Super+Space`，或点一下标记，就切换到下一个已安装的语言，最后回到 A，即普通字母；在 A 时，没有任何按键会交给 IBus。
 - 候选词显示在光标旁边。请用按键选择：候选列表不接受点击。
-- 韩文：切换过去之后，先按一次 `Shift+Space`；IBus 就是这样开始的。
-- 只装一种，或者三种都装。如果只有日文和韩文而没有中文，在这两者之间切换时 IBus 自己可能会崩溃。
 - Soul 不把密码交给 IBus：自己的锁屏如此，程序标明为密码的输入框也如此。没有标明的，它认不出来。
 - 在你自己的 `rules.py` 里写 `IBUS = False`，从下次登录起就全部关闭。
 

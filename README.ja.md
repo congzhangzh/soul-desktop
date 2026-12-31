@@ -171,12 +171,15 @@ sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
 | 日本語 | `ibus-mozc` | あ | nihongo | 日本語 | ✅ | ✅ | ✅ |
 | 韓国語 | `ibus-hangul` | 한 | gksrmf | 한글 | ✅ | ✅ | ✅ |
 
-✅ Debian 13 のコンテナで確認済み
+✅ Debian 13 のコンテナで確認済み。韓国語は、次の 2 つの設定を一度だけ行った場合です。設定しないと、IBus 1.5.32 は韓国語でスペースキーを飲み込み、`Shift+Space` を押すまで韓国語が始まりません：
+
+```
+gsettings set org.freedesktop.ibus.engine.hangul use-event-forwarding false
+gsettings set org.freedesktop.ibus.engine.hangul initial-input-mode hangul
+```
 
 - `Super+Space` を押すか、印をクリックすると、インストールされている次の言語に切り替わり、最後に A（ふつうの英字）へ戻ります。A のときは、キーが IBus に渡ることはありません。
 - 変換候補はカーソルのそばに出ます。選ぶのはキーだけで、一覧はクリックを受け取りません。
-- 韓国語では、切り替えたあとに一度 `Shift+Space` を押してください。IBus はそのように始まります。
-- 1 つだけ、または 3 つとも入れてください。日本語と韓国語だけで中国語がないと、この 2 つを切り替えるときに IBus 自体が落ちることがあります。
 - Soul はパスワードを IBus に渡しません。自分のロック画面でも、プログラムがパスワード用と示した欄でも同じです。示されていない欄は見分けられません。
 - 自分の `rules.py` に `IBUS = False` と書くと、次のログインからすべてオフになります。
 

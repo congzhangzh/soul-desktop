@@ -202,14 +202,17 @@ sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
 | Japonais | `ibus-mozc` | あ | nihongo | 日本語 | ✅ | ✅ | ✅ |
 | Coréen | `ibus-hangul` | 한 | gksrmf | 한글 | ✅ | ✅ | ✅ |
 
-✅ testé sur Debian 13, dans un conteneur
+✅ testé sur Debian 13, dans un conteneur ; le coréen avec ces deux réglages, à faire une fois. Sans eux, IBus 1.5.32 avale la barre
+d'espace en coréen, et le coréen ne commence qu'après `Shift+Space` :
+
+```
+gsettings set org.freedesktop.ibus.engine.hangul use-event-forwarding false
+gsettings set org.freedesktop.ibus.engine.hangul initial-input-mode hangul
+```
 
 - `Super+Space`, ou un clic sur le signe, passe à la langue installée suivante, puis revient à A, les lettres simples ;
   avec A, aucune touche ne va à IBus.
 - Les mots à choisir s'affichent près du curseur. Choisissez avec les touches : la liste ne reçoit aucun clic.
-- Pour le coréen, appuyez une fois sur `Shift+Space` après être passé à cette langue ; c'est ainsi qu'IBus commence.
-- Installez une langue, ou les trois. Avec le japonais et le coréen mais sans le chinois, IBus lui-même peut planter quand vous passez de
-  l'un à l'autre.
 - Soul tient les mots de passe à l'écart d'IBus : dans son propre verrou, et dans tout champ qu'un programme marque comme mot de passe. Il
   ne peut pas reconnaître un champ qui n'est pas marqué.
 - `IBUS = False` dans votre `rules.py` désactive tout cela, dès la prochaine session.

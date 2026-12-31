@@ -10,9 +10,10 @@ The core changed: log out and in once.
   only: nobody has typed with it on a real desktop yet.
 - When IBus freezes while a language is on, Soul ends it and starts it again; what you type in those few seconds is lost. After
   three quick failures it stays off until the next login. `IBUS = False` in your rules.py switches it off for good.
-- Known: words are chosen with the keys, not with the mouse. Korean needs `Shift+Space` once after switching to it. With
-  Japanese and Korean but not Chinese, IBus itself crashes between the two: install one language, or all three. In X11
-  programs words come out broken, so that is not supported; Qt programs are not tried yet.
+- Korean needs two settings of its engine, made once; the README has the two commands. Without them IBus 1.5.32 swallows the
+  space bar in Korean.
+- Known: words are chosen with the keys, not with the mouse. In X11 programs words come out broken, so that is not supported;
+  Qt programs are not tried yet.
 - Soul keeps passwords away from IBus, in its lock and in every field that a program marks as a password.
 - `soul log` shows what Soul and its parts wrote, with `-f` as it comes. In a login that is systemd's journal, which stays after
   a restart of the computer. Programs started from the dock write there too.
