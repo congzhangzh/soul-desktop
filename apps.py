@@ -49,12 +49,23 @@ def new_version_waits():
 
 
 def row(child, **more):
-    """A button in a menu. The pointer takes the keyboard's place along, so one row is lit, never two."""
+    """A button in a menu. The pointer takes the keyboard's place along, so one row is lit, never two; but only when it
+    moved: a new theme moves the rows under a pointer that rests, while the keys go on."""
     button, pointer = Gtk.Button(child=child, **more), Gtk.EventControllerMotion()
+
+    def moved(_, x, y):
+        at = [round(n) for n in button.translate_coordinates(button.get_root(), x, y)]
+        if at != row.pointer:
+            row.pointer = at
+            button.grab_focus()
+
     for signal in ("enter", "motion"):
-        pointer.connect(signal, lambda *_: button.has_focus() or button.grab_focus())
+        pointer.connect(signal, moved)
     button.add_controller(pointer)
     return button
+
+
+row.pointer = None
 
 
 def follow_code(app, *files):
