@@ -235,8 +235,8 @@ Soul stands on the work of many people.
   me so much, above all about constant complexity, O(1).
 - **Python, Wayland and X** make it all work.
 - **[Window Maker](https://www.windowmaker.org/)** is where the dock's square tiles come from. Thank you to the people who keep it alive.
-- **Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE** were there for my daily work, and their manuals taught
-  me a lot.
+- **Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE:** I have tried them all over the years, and their
+  communities and manuals taught me so much.
 
 ## License
 
