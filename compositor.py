@@ -9,6 +9,7 @@ import shlex
 import shutil
 import signal
 import socket
+import stat
 import struct
 import sys
 import time
@@ -1296,15 +1297,25 @@ class Soul:
 
     async def run_part(self, name):
         env = os.environ | {"LD_PRELOAD": "libgtk4-layer-shell.so.0"}
-        with open(f"{STATE}/{name}.log", "ab") as log:
+        command = sys.executable, f"{HOME}/{name}.py"
+        env["SOUL_PART"] = f"{os.path.basename(STATE)}-{name}"      # its name in the journal
+        if in_journal():        # systemd-cat becomes the part itself
             part = await asyncio.create_subprocess_exec(
-                sys.executable, f"{HOME}/{name}.py", env=env, stdout=log, stderr=log)
+                "systemd-cat", f"--identifier={env['SOUL_PART']}", *command, env=env)
+        else:
+            with open(f"{STATE}/{name}.log", "ab") as log:
+                part = await asyncio.create_subprocess_exec(*command, env=env, stdout=log, stderr=log)
         try:
             return await part.wait()
         except asyncio.CancelledError:      # it is not wanted any more
             if part.returncode is None:
                 part.terminate()
             raise
+
+
+def in_journal():
+    """Soul writes to systemd's journal, as in a login: then its parts do too, by their names. Else each has a file."""
+    return bool(stat.S_ISSOCK(os.fstat(1).st_mode) and shutil.which("systemd-cat"))
 
 
 def sway(kind, what):

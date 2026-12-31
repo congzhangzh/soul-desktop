@@ -77,6 +77,7 @@ sleep 1; for name in nest nest-2; do soul in $name stop; done
 check "and they are gone again" within "[ \$(souls) = 0 ]"
 sleep 1; soul shot /out/desktop.png
 check "a picture of the desktop" [ "$(stat -c %s /out/desktop.png 2>/dev/null || echo 0)" -gt 20000 ]
+check "soul log shows what each part wrote" sh -c 'for p in dock circle messages; do soul log | grep -q "/$p.log <==" || exit 1; done'
 check "no error in the logs" sh -c '! grep -A5 -E "Traceback|ERROR" ~/soul.log "$XDG_RUNTIME_DIR"/soul/*.log'
 soul stop
 check "it stops, and nothing stays" within "! pgrep -f 'compositor\.py|dock\.py|circle\.py|messages\.py|inspector\.py|foot'"

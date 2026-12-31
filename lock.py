@@ -123,6 +123,8 @@ def activate(app):
 
 
 if __name__ == "__main__":
+    if "SOUL_PART" in os.environ:       # its name in the journal
+        GLib.set_prgname(os.environ["SOUL_PART"])
     app = Gtk.Application(application_id="org.soul.Lock", flags=Gio.ApplicationFlags.NON_UNIQUE)
     app.connect("activate", activate)
     app.run()

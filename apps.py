@@ -4,6 +4,9 @@ import os
 
 from gi.repository import Gio, GioUnix, GLib, Gtk
 
+if "SOUL_PART" in os.environ:       # GTK writes to the journal by itself, with this name
+    GLib.set_prgname(os.environ.pop("SOUL_PART"))
+
 # call its methods on the class: PyGObject 3.50 (Debian 13) does not know them on an app
 DesktopAppInfo = GioUnix.DesktopAppInfo
 
