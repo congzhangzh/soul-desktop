@@ -1,5 +1,20 @@
 # Release notes
 
+## 20261231.2
+
+The core changed: log out and in once.
+
+- Two more themes: GNOME and Window Maker. As with the others, Soul draws them itself, and nothing is copied. The list of
+  themes in the circle has three groups: Soul and today's desktops, Microsoft, Unix workstations.
+- NeXTSTEP's backdrop is a plain grey, so that it is not taken for Window Maker's.
+- Ghostty keeps its own header bar, with new tab, the tab overview and its menu, without a setting. Before, Soul's title bar
+  took its place. A window without a header bar of its own still gets Soul's.
+- In a menu the arrow keys go on from the lit row after a new theme. Before, they jumped to the row under the resting pointer.
+- Unsupported, each with its reason in the README: Debian 12, openSUSE Leap 16, Red Hat 9 and 10, CentOS Stream 10, NetBSD,
+  GNU Hurd, and Fedora Rawhide on arm64. On Debian 12, Leap 16, Red Hat 10 and Stream 10 Soul still starts, without the dock
+  and the bar.
+- Known: a program that asks to be maximized before its window is open may open in its normal size.
+
 ## 20261231.1
 
 The core changed: log out and in once.
