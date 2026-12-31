@@ -224,6 +224,8 @@ def away():
 
 def tile_menu(number, *more):
     away()
+    wait(lambda: tiles(inner)[number])      # the dock moves when a window went, a little after the window
+    still(inner)
     x, y, _ = tiles(inner)[number]
     after(inner, lambda: inner.ask("click", x=x, y=y, side="right"), 2)
     if more:
@@ -315,6 +317,7 @@ for soul in filter(None, (deepest, deeper, first)):
     soul.ask("quit")
     wait(lambda soul=soul: soul.state not in nested())
 check("and they are gone again", lambda: len(inner.ask("windows")) == apps)
+check("their tile too", lambda: len(tiles(inner)) == places + 1)
 tile_menu(places, "dock-remove")
 keys("-k Down", "-k Down", "-k Return")
 away()
