@@ -69,7 +69,8 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 ✅ all of Soul · 🔧 programs, typing and the dock work, after the change named · ⛔ unsupported, for the reason named: not planned, and no
 longer tested · – not tested
 
-- The supported Linux systems on x86_64 are the must: only they can hold a release, and only x86_64 has a package to install.
+- Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has
+  a package to install.
 - On riscv64, Debian testing starts Soul, with programs, typing and the dock.
 - All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
 
