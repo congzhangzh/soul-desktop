@@ -4,12 +4,12 @@
 # With something lacking, only system-part.sh runs, else that one too. ENGINE=podman uses podman in place of docker.
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd); engine=${ENGINE:-docker}; dist=$1 out=$2 image=$3; mkdir -p "$out"
-"$engine" build -t soul-system --build-arg "IMAGE=$image" -f "$here/test/system.Containerfile" "$here/test" > "$out/image.log" 2>&1 ||
+timeout 600 "$engine" build -t soul-system --build-arg "IMAGE=$image" -f "$here/test/system.Containerfile" "$here/test" > "$out/image.log" 2>&1 ||
     { tail -40 "$out/image.log"; echo "the container of $image could not be made"; exit 1; }
 grep -E '^(== |MISSING|#.* (== |MISSING ))' "$out/image.log" | sort -u
 run() {     # run NAME SCRIPT WORDS...
     local name=$1; shift; mkdir -p "$out/$name"
-    timeout 300 "$engine" run --rm --init --network none -v "$dist:/dist:ro" -v "$here:/soul:ro" -v "$out/$name:/out" \
+    timeout -k 10 200 "$engine" run --rm --init --network none -v "$dist:/dist:ro" -v "$here:/soul:ro" -v "$out/$name:/out" \
         soul-system bash "$@" > "$out/$name/log" 2>&1 && touch "$out/$name.green"
 }
 if [ -n "${4:-}" ]; then
