@@ -232,7 +232,7 @@ Soul stands on the work of many people.
 
 - **The [FreeRDP](https://www.freerdp.com/) community** gave me the chance to try ideas, and helped this project come to life.
   Special thanks to the maintainers, who look after the whole community with care. Their careful reviews and advice taught
-  me so much, not least how much there is to know about `const` in C.
+  me so much, above all about constant complexity, O(1).
 - **Python, Wayland and X** make it all work.
 - **[Window Maker](https://www.windowmaker.org/)** is where the dock's square tiles come from. Thank you to the people who keep it alive.
 - **Debian, Fedora, FreeBSD, Mac OS X, Red Hat, Solaris and SUSE** were there for my daily work, and their manuals taught
