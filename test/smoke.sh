@@ -53,6 +53,19 @@ check "typing reaches the app" within "grep -qx 'hello soul' ~/typed"
 check "dock, circle and messages run" within "[ \$(pgrep -fc '(dock|circle|messages)\.py') = 3 ]"
 soul ask '{"do":"terminal"}' > /dev/null
 check "Soul opens the terminal that is there" within "[ \$(windows | grep -o foot | wc -l) -ge 2 ]"
+# the doctor again, now with a desktop to look at, in a container without a keychain, a portal and sound
+soul doctor > ~/doctor.txt; check "the doctor's hints don't make it fail" [ $? = 0 ]
+for name in Keychain "Screen sharing" Sound; do check "it hints: $name" grep -q "^look    $name: " ~/doctor.txt; done
+check "and what is well: the code" grep -q "^ok      Soul's code: " ~/doctor.txt
+mkdir -p ~/silent; cat > ~/silent/compositor.py <<'END'
+import os, socket, time
+door = socket.socket(socket.AF_UNIX); door.bind(os.environ["DBUS_SESSION_BUS_ADDRESS"][10:]); door.listen(9)
+time.sleep(60)
+END
+DBUS_SESSION_BUS_ADDRESS=unix:path=$HOME/silent/bus python3 ~/silent/compositor.py & echo $! > ~/silent/pid
+check "a bus that never answers: done all the same" sh -c 'SOUL_STATE=~/silent timeout 15 soul doctor > ~/silent.txt'
+check "and it says so" grep -q "^look    Keychain: no answer" ~/silent.txt
+kill "$(cat ~/silent/pid)"
 souls() { windows | grep -o '"app": "soul"' | wc -l; }
 for how in nest run; do         # as in a terminal that the session bus started: it has the outer Soul's names
     before=$(souls)
