@@ -46,10 +46,17 @@ check "and back to automatic" sh -c 'soul gpu auto && [ ! -e ~/.config/soul/gpu 
 unset SOUL_SYS
 soul headless > ~/soul.log 2>&1 &
 check "Soul is up" within "windows | grep -q '^\['"
+# a program that starts while no keyboard is there gets a keymap all the same: Chromium crashes without one
+keymap() {
+    WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") WAYLAND_DEBUG=1 timeout 5 foot -e sleep 1 > ~/keymap.log 2>&1
+    grep -q 'wl_keyboard.*\.enter(' ~/keymap.log && grep -q 'wl_keyboard.*\.keymap(' ~/keymap.log
+}
+check "a keymap before the first key" keymap
 WAYLAND_DISPLAY=$(cat "$XDG_RUNTIME_DIR/soul/display") foot -e sh -c 'read line; echo "$line" > ~/typed; sleep 60' > ~/foot.log 2>&1 &
 check "an app opens" within "windows | grep -q foot"
 sleep 0.5; soul key 'hello soul'; soul key -k Return
 check "typing reaches the app" within "grep -qx 'hello soul' ~/typed"
+check "and a keymap after the keyboard that typed is gone" keymap
 check "dock, circle and messages run" within "[ \$(pgrep -fc '(dock|circle|messages)\.py') = 3 ]"
 soul ask '{"do":"terminal"}' > /dev/null
 check "Soul opens the terminal that is there" within "[ \$(windows | grep -o foot | wc -l) -ge 2 ]"

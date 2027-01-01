@@ -117,6 +117,7 @@ static struct {
 	struct wlr_buffer *sign;         /* as Python drew it, while something records */
 	struct wlr_output_layout *layout;
 	struct wlr_seat *seat;
+	struct wlr_keyboard plain;       /* what the seat has while no other keyboard is there, see key_destroy */
 	struct wlr_cursor *cursor;
 	struct wlr_xcursor_manager *xcursor;
 	struct wlr_xwayland *xwayland;   /* NULL: no X11 programs here */
@@ -1444,6 +1445,9 @@ static void key_destroy(struct wl_listener *li, void *data) {
 	wl_list_remove(&k->key.link);
 	wl_list_remove(&k->mods.link);
 	wl_list_remove(&k->destroy.link);
+	/* We tell programs that there is a keyboard, so there must be one: without its keymap Chromium crashes. */
+	struct wlr_keyboard *now = wlr_seat_get_keyboard(S.seat);
+	if (!now || now == k->kb) wlr_seat_set_keyboard(S.seat, &S.plain);
 	free(k);
 }
 static void add_keyboard(struct wlr_keyboard *kb, struct wl_client *from) {
@@ -1779,6 +1783,10 @@ int soul_start(soul_cb cb, const char *process, const char *name) {
 	S.xcursor = wlr_xcursor_manager_create(NULL, 24);
 	S.seat = wlr_seat_create(S.display, "seat0");
 	wlr_seat_set_capabilities(S.seat, WL_SEAT_CAPABILITY_POINTER | WL_SEAT_CAPABILITY_KEYBOARD);
+	static const struct wlr_keyboard_impl plain = { .name = "soul-plain" };
+	wlr_keyboard_init(&S.plain, &plain, "soul-plain");
+	plain_keymap(&S.plain);
+	wlr_seat_set_keyboard(S.seat, &S.plain);
 
 	struct wlr_xdg_shell *shell = wlr_xdg_shell_create(S.display, 3);
 	struct wlr_layer_shell_v1 *layers = wlr_layer_shell_v1_create(S.display, 4);
