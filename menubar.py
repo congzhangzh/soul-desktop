@@ -343,14 +343,15 @@ def menubar():
         DesktopAppInfo.launch_action(info, action, bar.get_display().get_app_launch_context())
 
     def soul_rows():
+        leave = Later(log_out) if ask("windows") else "quit"
         new = {"": [], "reload": [("A new version waits: load it    Super+R", "reload", {})],
-               "log out": [("A new version waits: log out, start again", log_out, {})]}[new_version_waits()]
-        several = [("Monitors…", monitors, {})] if len(ask("monitors")) > 1 else []
+               "log out": [("A new version waits: log out, start again", leave, {})]}[new_version_waits()]
+        several = [("Monitors…", Later(monitors), {})] if len(ask("monitors")) > 1 else []
         return [*new, *((name, "menu", {"id": i}) for i, name in enumerate(ask("menu"))), *several,
                 ("Preferences…", "preferences", {}),
                 ("Soul's own controls    Ctrl+Alt+0", "circle", {}),
                 ("Lock    Super+L", "lock", {}),
-                ("Log out…", log_out, {})]
+                ("Log out…", leave, {})]
 
     def monitors():
         """Which one is the main one, and on which side of it the others are."""
@@ -364,20 +365,14 @@ def menubar():
                 where = side if side in ("above", "below") else f"{side} of"
                 rows.append((("     ✓  " if m["side"] == side else "          ") + f"{where} the main one", "monitors",
                              {"name": m["name"], "place": side}))
-        show(popover(rows))
-
-    def show(pop):
-        pop.set_parent(soul)
-        pop.connect("closed", lambda pop: GLib.idle_add(pop.unparent))
-        pop.popup()
+        return rows
 
     def log_out():
-        """Its windows would close with it, so ask first."""
+        """Its windows would close with it, so ask first; in the menu's place: a second menu, opened by a click in the
+        first, closed by itself with larger text."""
         count = len(ask("windows"))
-        if not count:
-            return ask("quit")
         words = "1 window" if count == 1 else f"{count} windows"
-        show(popover([("No, stay", lambda: None, {}), (f"Yes, close {words} and log out", "quit", {})]))
+        return [("No, stay", lambda: None, {}), (f"Yes, close {words} and log out", "quit", {})]
 
     soul = menu("Soul", lambda: [soul_rows()])
     left.append(soul)

@@ -79,6 +79,8 @@ jobs:
         run: docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh program
       - name: The remote desktop's server hears of a log out, and of nothing else
         run: docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh logout
+      - name: Log out asks first, then does it, with larger text too
+        run: docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh leave
       - name: uvx runs it
         run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
       - uses: actions/upload-artifact@v6
