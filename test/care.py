@@ -297,6 +297,37 @@ check("right click, Keep in the dock", lambda: (kept() or [])[-1:] == ["kept.des
 away()
 inner.shot("dock-kept")
 check("its window belongs to that tile", lambda: len(tiles(inner)) == places + 1 and tiles(inner)[-1][2])
+
+
+def carry(start, goal):
+    """A tile of the dock, by hand, from one place to another."""
+    inner.ask("point", x=start[0], y=start[1])
+    time.sleep(0.1)
+    inner.ask("press")
+    for step in range(1, 11):
+        inner.ask("point", **{k: a + (b - a) * step // 10 for k, a, b in zip("xy", start, goal, strict=True)})
+        time.sleep(0.03)
+    inner.shot("dock-carried")
+    inner.ask("release")
+
+
+still(inner)
+order, open_now = kept(), len(inner.ask("windows"))
+carry(tiles(inner)[-1][:2], tiles(inner)[1][:2])
+check("a tile dragged to the first place stays there", lambda: kept() == [order[-1], *order[:-1]])
+away()
+check("the dock shows it there, and nothing was clicked", lambda: [t[2] for t in tiles(inner)].index(True) == 1
+      and len(inner.ask("windows")) == open_now)
+inner.ask("dock", side="left")
+time.sleep(1)
+top = inner.ask("usable")[1]
+at = [(32, top + (600 - top) // 2 + 64 * n - 32 * places) for n in range(places + 1)]
+carry(at[1], (32, 590))
+check("at a side too, and beyond the last place it is the last", lambda: kept() == order)
+inner.ask("dock", side="bottom")
+away()
+wait(lambda: len(tiles(inner)) == places + 1)
+still(inner)
 inner.ask("close", id=app()["id"])
 check("and it stays when the window is gone", lambda: not inner.ask("windows")
       and len(tiles(inner)) == places + 1 and not tiles(inner)[-1][2])

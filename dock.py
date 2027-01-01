@@ -28,6 +28,7 @@ window.dock { background: transparent; }
 }
 button.tile:hover { background: linear-gradient(135deg, #cdcdd6, #9a9aa5); }
 button.tile:active { border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; }
+button.tile.held { border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; opacity: 0.75; }
 .dot { background: #1f1f24; min-width: 6px; min-height: 6px; border-radius: 3px; margin-bottom: 1px; }
 .line { background: #dcdce2; min-width: 2px; min-height: 2px; margin: 8px 9px; }
 .line.across { margin: 9px 8px; }
@@ -156,10 +157,59 @@ class Dock(Gtk.Box):
         self.wish = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/dock")
         self.wish_watch = self.wish.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
         self.wish_watch.connect("changed", self.follow)
+        self.held = None
+        drag = Gtk.GestureDrag(propagation_phase=Gtk.PropagationPhase.CAPTURE)      # before the tile's own click
+        drag.connect("drag-begin", self.take)
+        drag.connect("drag-update", self.move)
+        drag.connect("drag-end", self.drop)
+        drag.connect("cancel", lambda *_: self.drop())
+        self.add_controller(drag)
         self.follow()
 
+    def take(self, _, x, y):
+        """Which of your apps is under the pointer; it is no drag yet, a click begins the same way."""
+        at = self.pick(x, y, Gtk.PickFlags.DEFAULT)
+        self.held = next((n for n, b in self.apps.items() if at and (at == b or at.is_ancestor(b))), None)
+        self.before = list(self.apps)
+
+    def move(self, drag, dx, dy):
+        """The tile goes along with the pointer, from place to place, and the others make room."""
+        if self.held not in self.apps:
+            return
+        button = self.apps[self.held]
+        if not button.has_css_class("held"):
+            if abs(dx) + abs(dy) <= 8:
+                return
+            drag.set_state(Gtk.EventSequenceState.CLAIMED)      # from here on it is no click
+            button.add_css_class("held")
+        upright = self.get_orientation() == Gtk.Orientation.VERTICAL
+        _, x, y = drag.get_start_point()
+        _, box = next(iter(self.apps.values())).compute_bounds(self)
+        along = y + dy - box.get_y() if upright else x + dx - box.get_x()
+        names = [n for n in self.apps if n != self.held]
+        place = int(along // (box.get_height() if upright else box.get_width()))
+        names.insert(max(0, min(place, len(names))), self.held)
+        self.order(names)
+
+    def drop(self, *_):
+        """It stays where it is let go: the list is Soul's own from here on, as in keep()."""
+        held, self.held = self.held, None
+        if held in self.apps and self.apps[held].has_css_class("held"):
+            self.apps[held].remove_css_class("held")
+            if list(self.apps) != self.before:
+                ask("dock", keep=list(self.apps))
+
+    def order(self, names):
+        """The tiles in this order, after the first one, which opens the overview."""
+        if names != list(self.apps):
+            self.apps = {n: self.apps[n] for n in names}
+            last = self.get_first_child()
+            for button in self.apps.values():
+                self.reorder_child_after(button, last)
+                last = button
+
     def fill(self, names):
-        """The tiles before the line: those that stay are left alone."""
+        """The tiles before the line: those that stay are only moved."""
         now = {}
         for name in names:
             try:
@@ -177,7 +227,10 @@ class Dock(Gtk.Box):
                 self.insert_child_after(button, self.line.get_prev_sibling())
         for button in self.apps.values():
             self.remove(button)
-        self.apps = now
+        self.apps = {}
+        for name, button in now.items():
+            self.reorder_child_after(button, list(self.apps.values())[-1] if self.apps else self.get_first_child())
+            self.apps[name] = button
 
     def keep(self, name, on):
         """From here on the list is Soul's own, beginning with what stands here now; GNOME's is only read."""
