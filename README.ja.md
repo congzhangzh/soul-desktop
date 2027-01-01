@@ -12,6 +12,8 @@
 uvx soul-desktop run        # Wayland デスクトップのウィンドウとして開く。ウィンドウを閉じれば終了
 ```
 
+[インストール方法と対応システム](#試す)
+
 ドック、1 本のメニューバー、ほとんどのプログラムに共通のタイトルバー、タイル配置、複数のデスクトップがあります。ウィンドウの動作は 1 つの Python ファイルに書かれています。保存すると、開いているウィンドウはそのままで、デスクトップがすぐに従います。描画とプロトコルは C の wlroots が受け持ち、それ以外はすべて Python が決めます。メインループは asyncio だけです。
 
 **アルファ版です。** 毎日使う 1 人のユーザーと、そのそばで働くエージェントのために、小さな一歩ずつ作っています。
@@ -23,79 +25,6 @@ uvx soul-desktop run        # Wayland デスクトップのウィンドウとし
 - **どこでも動きます。** ウィンドウの中でも、ログイン画面から実際の画面でも、[遠くのブラウザーの中](#freerdp-でどこからでも自分のデスクトップ)でも。
 - **プログラムからも使えます。** ウィンドウの一覧、クリック、キー入力、スクリーンショットが 1 行で頼めるので、テストもエージェントもあなたと同じデスクトップで動きます。
 - **システムに手を加えません。** wlroots 0.20 はパッケージに入っていて、Soul 自体に root は不要です。
-
-## 試す
-
-```
-uvx soul-desktop doctor     # 足りないシステムパッケージを教えてくれる
-uvx soul-desktop run
-```
-
-`uvx` は [uv](https://docs.astral.sh/uv/) に付いてきます。使い続けるなら `uv tool install soul-desktop`。その後のコマンドは `soul` です。
-
-**必要なもの：** glibc 2.34 以降の Linux x86_64。さらにディストリビューションの GTK 4 とその Python バインディング（GLib 2.80 以降）、それに小さなツールがいくつか：
-
-```
-# Debian 13
-sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
-    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
-```
-
-X11 のプログラムには Xwayland も必要です：`sudo apt install xwayland`。
-
-**Soul が動くシステム**（2026-12-31 にテスト）：
-
-| 系統 | システム | x86_64 | arm64 | 備考 |
-|---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
-| Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
-| Fedora | 44, 45 | ✅ | ✅ | |
-| Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| Red Hat | 9 | ⛔ | ⛔ | サポート対象外：Python が 3.9 で古すぎる |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | ソースに小さな変更が必要（その変更は入っていない） |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | ソースに小さな変更が必要（その変更は入っていない） |
-| BSD | NetBSD 11.1 | ⛔ | ⛔ | サポート対象外：GTK 4 が止まり、Soul のコアだけが起動する |
-| GNU | Hurd | ⛔ | ⛔ | サポート対象外：Wayland のライブラリがない |
-
-✅ Soul のすべてが動く · 🔧 備考の変更をすると、プログラム、文字入力、ドックが動く · ⛔ 備考の理由でサポート対象外。対応の予定はなく、テストももうしない · – テストしていない
-
-- x86_64 の Debian 13 が必須です。リリースを止められるのはこれだけで、ほかのシステムはリリースのたびに後から試します。インストールできるパッケージがあるのは x86_64 の Linux だけです。
-- riscv64 では、Debian testing で Soul が起動し、プログラム、文字入力、ドックが動きます。
-- どれもコンテナー、仮想マシン、エミュレーターでのテストです。実際の画面、グラフィックカード、音は含みません。
-
-上のパッケージ名は Debian のものです。お使いのシステムで足りないものは、インストールするコマンドと一緒に `soul doctor` が教えます。
-
-## FreeRDP でどこからでも自分のデスクトップ
-
-Soul には家族がいます。サーバーからブラウザーまで 1 つの FreeRDP でまとめた、私たちの [FreeRDP キット](https://github.com/congzhangzh/rdp-release-kit)です。その**セッションマネージャー**は、ログインすると Soul を起動し、離れても動かし続けます。**シャドウサーバー**はパスワードを確認し、デスクトップを表示します。だから、あるコンピューターで始めて、次のコンピューターで続けられます。どのウィンドウも元の場所にあります。
-
-<table>
-<tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="ログインすると Soul が起動する。ページを閉じ、小さい画面から再びログインすると、同じ 2 つのウィンドウがある"></a><br>
-<b>セッションマネージャー：デスクトップが待っていてくれる</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="ブラウザーの中の Soul：プログラムを開き、文字を打ち、ウィンドウを動かし、動画を見る"></a><br>
-<b>ブラウザーの中の Soul。手元には何もインストールしない</b></td>
-</tr>
-</table>
-
-画像をクリックすると動画全体が見られます。同じ家族で Windows や Mac のコンピューターも表示できます：[すべての動画と Web ページ](https://congzhangzh.github.io/freerdp-web/)。
-
-接続先にしたい Linux コンピューターに、まず[試す](#試す)のパッケージを入れてから：
-
-```
-sudo apt install pipewire wireplumber libxtst6       # デスクトップのない Debian には無く、サーバーに必要
-uv tool install soul-desktop                         # サーバーは ~/.local/bin の `soul` を探す
-uvx rdp-kit-server@latest install --mode headless    # セッションマネージャー。動いているデスクトップがなければ起動する
-uvx rdp-kit-server@latest desktop soul               # これ以降、ログインすると Soul になる
-```
-
-あとは RDP アプリか Web ページから、アカウントのパスワードでポート 3388 に接続します。設定を変えるまで、サーバーはそのコンピューターの中からの接続しか受け付けません：[安全に接続する方法](https://github.com/congzhangzh/freerdp-web#connect)。このポートは決してインターネットに公開しないでください。
 
 ## できること
 
@@ -159,7 +88,85 @@ uvx rdp-kit-server@latest desktop soul               # これ以降、ログイ�
 - **ロック：** システムのパスワードで開きます。確認するのは PAM です。
 - 別のデスクトップの**ウィンドウの中**では、Soul は自分のタイトルバーを持ち、丸ボタンでそのウィンドウも操作できます。`SOUL_SIZE=1600x900 soul run` で最初の大きさを決めます。`Super` キーは先にそのデスクトップが受け取ります。丸ボタンの「Take all keys」で Soul に渡せます。
 
-### 中国語、日本語、韓国語
+## FreeRDP でどこからでも自分のデスクトップ
+
+Soul には家族がいます。サーバーからブラウザーまで 1 つの FreeRDP でまとめた、私たちの [FreeRDP キット](https://github.com/congzhangzh/rdp-release-kit)です。その**セッションマネージャー**は、ログインすると Soul を起動し、離れても動かし続けます。**シャドウサーバー**はパスワードを確認し、デスクトップを表示します。だから、あるコンピューターで始めて、次のコンピューターで続けられます。どのウィンドウも元の場所にあります。
+
+<table>
+<tr>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="ログインすると Soul が起動する。ページを閉じ、小さい画面から再びログインすると、同じ 2 つのウィンドウがある"></a><br>
+<b>セッションマネージャー：デスクトップが待っていてくれる</b></td>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="ブラウザーの中の Soul：プログラムを開き、文字を打ち、ウィンドウを動かし、動画を見る"></a><br>
+<b>ブラウザーの中の Soul。手元には何もインストールしない</b></td>
+</tr>
+</table>
+
+画像をクリックすると動画全体が見られます。同じ家族で Windows や Mac のコンピューターも表示できます：[すべての動画と Web ページ](https://congzhangzh.github.io/freerdp-web/)。
+
+接続先にしたい Linux コンピューターに、まず[試す](#試す)のパッケージを入れてから：
+
+```
+sudo apt install pipewire wireplumber libxtst6       # デスクトップのない Debian には無く、サーバーに必要
+uv tool install soul-desktop                         # サーバーは ~/.local/bin の `soul` を探す
+uvx rdp-kit-server@latest install --mode headless    # セッションマネージャー。動いているデスクトップがなければ起動する
+uvx rdp-kit-server@latest desktop soul               # これ以降、ログインすると Soul になる
+```
+
+あとは RDP アプリか Web ページから、アカウントのパスワードでポート 3388 に接続します。設定を変えるまで、サーバーはそのコンピューターの中からの接続しか受け付けません：[安全に接続する方法](https://github.com/congzhangzh/freerdp-web#connect)。このポートは決してインターネットに公開しないでください。
+
+## 試す
+
+```
+uvx soul-desktop doctor     # 足りないシステムパッケージを教えてくれる
+uvx soul-desktop run
+```
+
+`uvx` は [uv](https://docs.astral.sh/uv/) に付いてきます。使い続けるなら `uv tool install soul-desktop`。その後のコマンドは `soul` です。
+
+**必要なもの：** glibc 2.34 以降の Linux x86_64。さらにディストリビューションの GTK 4 とその Python バインディング（GLib 2.80 以降）、それに小さなツールがいくつか：
+
+```
+# Debian 13
+sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
+    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
+```
+
+X11 のプログラムには Xwayland も必要です：`sudo apt install xwayland`。
+
+**Soul が動くシステム：** x86_64 の Debian 13 と testing、Ubuntu 26.04 と 26.10、Fedora 44 と 45、openSUSE Tumbleweed、Arch Linux。Debian、Fedora、Tumbleweed は、ソースからビルドすれば arm64 でも動きます。Debian 12、Ubuntu 24.04、openSUSE Leap、Red Hat では使えません。
+
+<details>
+<summary>すべてのシステム（2026-12-31 にテスト）と、対象外の理由</summary>
+
+| 系統 | システム | x86_64 | arm64 | 備考 |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Red Hat | 9 | ⛔ | ⛔ | サポート対象外：Python が 3.9 で古すぎる |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | ソースに小さな変更が必要（その変更は入っていない） |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | ソースに小さな変更が必要（その変更は入っていない） |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | サポート対象外：GTK 4 が止まり、Soul のコアだけが起動する |
+| GNU | Hurd | ⛔ | ⛔ | サポート対象外：Wayland のライブラリがない |
+
+✅ Soul のすべてが動く · 🔧 備考の変更をすると、プログラム、文字入力、ドックが動く · ⛔ 備考の理由でサポート対象外。対応の予定はなく、テストももうしない · – テストしていない
+
+- x86_64 の Debian 13 が必須です。リリースを止められるのはこれだけで、ほかのシステムはリリースのたびに後から試します。インストールできるパッケージがあるのは x86_64 の Linux だけです。
+- riscv64 では、Debian testing で Soul が起動し、プログラム、文字入力、ドックが動きます。
+- どれもコンテナー、仮想マシン、エミュレーターでのテストです。実際の画面、グラフィックカード、音は含みません。
+
+</details>
+
+上のパッケージ名は Debian のものです。お使いのシステムで足りないものは、インストールするコマンドと一緒に `soul doctor` が教えます。
+
+## 中国語、日本語、韓国語
 
 Soul は、お使いのディストリビューションの入力メソッド IBus を使います。書きたい言語のものをインストールして、一度ログアウトし、ログインし直してください：
 
@@ -185,7 +192,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 - Soul はパスワードを IBus に渡しません。自分のロック画面でも、プログラムがパスワード用と示した欄でも同じです。示されていない欄は見分けられません。
 - 自分の `rules.py` に `IBUS = False` と書くと、次のログインからすべてオフになります。
 
-### キー
+## キー
 
 | キー | 動作 |
 |---|---|

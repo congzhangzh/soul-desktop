@@ -12,6 +12,8 @@
 uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关掉窗口就退出
 ```
 
+[安装方法和支持的系统](#试一试)
+
 它有程序坞、一条菜单栏、适用于大多数程序的统一标题栏、窗口平铺和多个桌面。窗口的行为写在一个 Python 文件里：保存后桌面立刻照做，已打开的窗口不会关闭。绘图和协议由 C 语言的 wlroots 负责；其余一切由 Python 决定，asyncio 是它唯一的主循环。
 
 **Alpha 阶段。** 它为一位每天使用它的用户，以及在旁边一起工作的智能体而做，一小步一小步地前进。
@@ -23,79 +25,6 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 - **你在哪里，它就在哪里：** 在窗口里，从登录界面进入真实屏幕，或者[在远方的浏览器里](#用-freerdp-随处使用你的桌面)。
 - **程序也能用它。** 一行命令就能查询窗口、点击、按键或截图，所以测试和智能体与你用的是同一个桌面。
 - **它不动你的系统。** wlroots 0.20 就在软件包里，Soul 本身从不需要 root。
-
-## 试一试
-
-```
-uvx soul-desktop doctor     # 列出缺少的系统软件包
-uvx soul-desktop run
-```
-
-`uvx` 随 [uv](https://docs.astral.sh/uv/) 一起安装。想长期使用 Soul：`uv tool install soul-desktop`，之后的命令就是 `soul`。
-
-**它需要** Linux x86_64，glibc 2.34 或更新；还需要发行版提供的 GTK 4 及其 Python 绑定（GLib 2.80 或更新）和几个小工具：
-
-```
-# Debian 13
-sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
-    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
-```
-
-X11 程序还需要 Xwayland：`sudo apt install xwayland`。
-
-**Soul 能在哪些系统上运行**（2026-12-31 测试）：
-
-| 家族 | 系统 | x86_64 | arm64 | 说明 |
-|---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
-| Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
-| Fedora | 44, 45 | ✅ | ✅ | |
-| Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Red Hat | 9 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | 需要对源码做一处小改动，这个改动没有加入 |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | 需要对源码做一处小改动，这个改动没有加入 |
-| BSD | NetBSD 11.1 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
-| GNU | Hurd | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
-
-✅ Soul 的全部功能 · 🔧 做了说明里的改动后，程序、打字和程序坞都能用 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
-
-- x86_64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x86_64 上的 Linux 有可安装的软件包。
-- 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。
-- 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
-
-上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你，并给出安装命令。
-
-## 用 FreeRDP 随处使用你的桌面
-
-Soul 有一个大家庭：我们的 [FreeRDP 套件](https://github.com/congzhangzh/rdp-release-kit)，从服务器到浏览器都是同一个 FreeRDP。其中的**会话管理器**在你登录时启动 Soul，你离开后让它继续运行；**shadow 服务器**检查你的密码并显示桌面。于是你可以在一台电脑上开始，到另一台上接着做，每个窗口都还在原来的位置。
-
-<table>
-<tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="登录后 Soul 启动，关掉网页，再从较小的屏幕登录，还是原来的两个窗口"></a><br>
-<b>会话管理器：你的桌面在等你</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="浏览器里的 Soul：打开程序、打字、移动窗口、看视频"></a><br>
-<b>浏览器里的 Soul，你面前的电脑什么都不用装</b></td>
-</tr>
-</table>
-
-点图片看完整影片。同一个家庭也能显示 Windows 和 Mac 电脑：[全部影片和网页](https://congzhangzh.github.io/freerdp-web/)。
-
-在你想连接的 Linux 电脑上，先装好[试一试](#试一试)里的软件包，然后：
-
-```
-sudo apt install pipewire wireplumber libxtst6       # 没有桌面的 Debian 缺少这些，服务器需要它们
-uv tool install soul-desktop                         # 服务器会在 ~/.local/bin 里找 `soul`
-uvx rdp-kit-server@latest install --mode headless    # 会话管理器：没有桌面在运行时，由它启动一个
-uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后就是 Soul
-```
-
-然后用 RDP 应用或网页连接 3388 端口，密码就是你的账户密码。在你更改设置之前，服务器只在那台电脑本机上监听：[怎样安全地连接](https://github.com/congzhangzh/freerdp-web#connect)。绝不要把这个端口开放到互联网。
 
 ## 它能做什么
 
@@ -159,7 +88,85 @@ uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后�
 - **锁屏：** 用你的系统密码解锁，由 PAM 检查。
 - **在窗口里**运行于另一个桌面时，Soul 有自己的标题栏，圆钮也能控制那个窗口。`SOUL_SIZE=1600x900 soul run` 设定初始大小。那个桌面会先拿到 `Super` 键：圆钮里的“Take all keys”把它交给 Soul。
 
-### 中文、日文和韩文
+## 用 FreeRDP 随处使用你的桌面
+
+Soul 有一个大家庭：我们的 [FreeRDP 套件](https://github.com/congzhangzh/rdp-release-kit)，从服务器到浏览器都是同一个 FreeRDP。其中的**会话管理器**在你登录时启动 Soul，你离开后让它继续运行；**shadow 服务器**检查你的密码并显示桌面。于是你可以在一台电脑上开始，到另一台上接着做，每个窗口都还在原来的位置。
+
+<table>
+<tr>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="登录后 Soul 启动，关掉网页，再从较小的屏幕登录，还是原来的两个窗口"></a><br>
+<b>会话管理器：你的桌面在等你</b></td>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="浏览器里的 Soul：打开程序、打字、移动窗口、看视频"></a><br>
+<b>浏览器里的 Soul，你面前的电脑什么都不用装</b></td>
+</tr>
+</table>
+
+点图片看完整影片。同一个家庭也能显示 Windows 和 Mac 电脑：[全部影片和网页](https://congzhangzh.github.io/freerdp-web/)。
+
+在你想连接的 Linux 电脑上，先装好[试一试](#试一试)里的软件包，然后：
+
+```
+sudo apt install pipewire wireplumber libxtst6       # 没有桌面的 Debian 缺少这些，服务器需要它们
+uv tool install soul-desktop                         # 服务器会在 ~/.local/bin 里找 `soul`
+uvx rdp-kit-server@latest install --mode headless    # 会话管理器：没有桌面在运行时，由它启动一个
+uvx rdp-kit-server@latest desktop soul               # 从现在起，登录后就是 Soul
+```
+
+然后用 RDP 应用或网页连接 3388 端口，密码就是你的账户密码。在你更改设置之前，服务器只在那台电脑本机上监听：[怎样安全地连接](https://github.com/congzhangzh/freerdp-web#connect)。绝不要把这个端口开放到互联网。
+
+## 试一试
+
+```
+uvx soul-desktop doctor     # 列出缺少的系统软件包
+uvx soul-desktop run
+```
+
+`uvx` 随 [uv](https://docs.astral.sh/uv/) 一起安装。想长期使用 Soul：`uv tool install soul-desktop`，之后的命令就是 `soul`。
+
+**它需要** Linux x86_64，glibc 2.34 或更新；还需要发行版提供的 GTK 4 及其 Python 绑定（GLib 2.80 或更新）和几个小工具：
+
+```
+# Debian 13
+sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
+    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
+```
+
+X11 程序还需要 Xwayland：`sudo apt install xwayland`。
+
+**Soul 能在哪些系统上运行：** x86_64 上的 Debian 13 和 testing、Ubuntu 26.04 和 26.10、Fedora 44 和 45、openSUSE Tumbleweed、Arch Linux；Debian、Fedora 和 Tumbleweed 在 arm64 上也可以，但要从源码构建。不支持 Debian 12、Ubuntu 24.04、openSUSE Leap 和 Red Hat。
+
+<details>
+<summary>全部系统（2026-12-31 测试），以及有些系统不支持的原因</summary>
+
+| 家族 | 系统 | x86_64 | arm64 | 说明 |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Red Hat | 9 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | 需要对源码做一处小改动，这个改动没有加入 |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | 需要对源码做一处小改动，这个改动没有加入 |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
+| GNU | Hurd | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
+
+✅ Soul 的全部功能 · 🔧 做了说明里的改动后，程序、打字和程序坞都能用 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
+
+- x86_64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x86_64 上的 Linux 有可安装的软件包。
+- 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。
+- 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
+
+</details>
+
+上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你，并给出安装命令。
+
+## 中文、日文和韩文
 
 Soul 使用你的发行版自带的输入法 IBus。安装你要用的语言，然后注销并重新登录一次：
 
@@ -185,7 +192,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 - Soul 不把密码交给 IBus：自己的锁屏如此，程序标明为密码的输入框也如此。没有标明的，它认不出来。
 - 在你自己的 `rules.py` 里写 `IBUS = False`，从下次登录起就全部关闭。
 
-### 按键
+## 按键
 
 | 按键 | 作用 |
 |---|---|

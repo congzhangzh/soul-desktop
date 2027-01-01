@@ -12,6 +12,8 @@ English · [日本語](https://github.com/congzhangzh/soul-desktop/blob/main/REA
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
 ```
 
+[How to install it, and the systems it runs on](#try-it)
+
 It has a dock, one menu bar, one title bar for most programs, tiling and several desktops. One Python file says how windows
 behave: save it, and the desktop follows at once, with your windows still open. wlroots does the drawing and the protocols
 in C; Python, with asyncio as its only main loop, decides everything else.
@@ -27,87 +29,6 @@ in C; Python, with asyncio as its only main loop, decides everything else.
 - **Programs can use it too.** One line asks for the windows, a click, a key or a picture, so tests and agents work on
   the same desktop as you.
 - **It leaves your system alone.** wlroots 0.20 is inside the package, and Soul itself never needs root.
-
-## Try it
-
-```
-uvx soul-desktop doctor     # names the system packages that are missing
-uvx soul-desktop run
-```
-
-`uvx` comes with [uv](https://docs.astral.sh/uv/). To keep Soul: `uv tool install soul-desktop`, then the command is `soul`.
-
-**It needs** Linux x86_64 with glibc 2.34 or newer and, from your distribution, GTK 4 with its Python bindings
-(GLib 2.80 or newer) and a few small tools:
-
-```
-# Debian 13
-sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
-    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
-```
-
-X11 programs need Xwayland too: `sudo apt install xwayland`.
-
-**Where Soul runs**, tested on 2026-12-31:
-
-| Family | System | x86_64 | arm64 | Remarks |
-|---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
-| Debian | 12 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
-| Fedora | 44, 45 | ✅ | ✅ | |
-| Fedora | Rawhide | ✅ | ⛔ | arm64 unsupported: GTK programs end there, cause unknown |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Red Hat | 9 | ⛔ | ⛔ | Unsupported: its Python, 3.9, is too old |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | a small change to the source is needed, which is not in it |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | a small change to the source is needed, which is not in it |
-| BSD | NetBSD 11.1 | ⛔ | ⛔ | Unsupported: GTK 4 stops there, only Soul's core starts |
-| GNU | Hurd | ⛔ | ⛔ | Unsupported: it has no Wayland library |
-
-✅ all of Soul · 🔧 programs, typing and the dock work, after the change named · ⛔ unsupported, for the reason named: not planned, and no
-longer tested · – not tested
-
-- Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has
-  a package to install.
-- On riscv64, Debian testing starts Soul, with programs, typing and the dock.
-- All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
-
-The package names above are Debian's; `soul doctor` names what is missing on yours, with the command that installs it.
-
-## Your desktop from anywhere, with FreeRDP
-
-Soul has a family: our [FreeRDP kit](https://github.com/congzhangzh/rdp-release-kit), one FreeRDP from the server to the
-browser. Its **session manager** starts Soul when you log in and leaves it running when you go; its **shadow server** checks
-your password and shows the desktop. So you start at one computer and go on at the next, and every window is where you left it.
-
-<table>
-<tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="A login starts Soul, the page is closed, and the next login from a smaller screen finds the same two windows"></a><br>
-<b>The session manager: your desktop waits for you</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul in a browser: open programs, type, move windows, watch a video"></a><br>
-<b>Soul in a browser, nothing to install where you sit</b></td>
-</tr>
-</table>
-
-Click a picture for the whole film. The same family shows Windows and Mac computers too:
-[all films and the web page](https://congzhangzh.github.io/freerdp-web/).
-
-On the Linux computer you want to reach, with the packages from [Try it](#try-it):
-
-```
-sudo apt install pipewire wireplumber libxtst6       # Debian without a desktop lacks these; the server needs them
-uv tool install soul-desktop                         # the server looks for `soul` in ~/.local/bin
-uvx rdp-kit-server@latest install --mode headless    # the session manager, which starts a desktop when none runs
-uvx rdp-kit-server@latest desktop soul               # from now on, a login gets Soul
-```
-
-Then connect to port 3388 with your account's password, with an RDP app or from the web page. The server listens only on
-that computer until you say otherwise: [how to reach it safely](https://github.com/congzhangzh/freerdp-web#connect). Never
-open the port to the internet.
 
 ## What it does
 
@@ -185,7 +106,94 @@ Soul draws them all itself, after those systems; nothing is copied from them.
   `SOUL_SIZE=1600x900 soul run` sets its first size. That desktop takes the `Super` key first: the circle's "Take all keys"
   gives it to Soul.
 
-### Chinese, Japanese and Korean
+## Your desktop from anywhere, with FreeRDP
+
+Soul has a family: our [FreeRDP kit](https://github.com/congzhangzh/rdp-release-kit), one FreeRDP from the server to the
+browser. Its **session manager** starts Soul when you log in and leaves it running when you go; its **shadow server** checks
+your password and shows the desktop. So you start at one computer and go on at the next, and every window is where you left it.
+
+<table>
+<tr>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="A login starts Soul, the page is closed, and the next login from a smaller screen finds the same two windows"></a><br>
+<b>The session manager: your desktop waits for you</b></td>
+<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul in a browser: open programs, type, move windows, watch a video"></a><br>
+<b>Soul in a browser, nothing to install where you sit</b></td>
+</tr>
+</table>
+
+Click a picture for the whole film. The same family shows Windows and Mac computers too:
+[all films and the web page](https://congzhangzh.github.io/freerdp-web/).
+
+On the Linux computer you want to reach, with the packages from [Try it](#try-it):
+
+```
+sudo apt install pipewire wireplumber libxtst6       # Debian without a desktop lacks these; the server needs them
+uv tool install soul-desktop                         # the server looks for `soul` in ~/.local/bin
+uvx rdp-kit-server@latest install --mode headless    # the session manager, which starts a desktop when none runs
+uvx rdp-kit-server@latest desktop soul               # from now on, a login gets Soul
+```
+
+Then connect to port 3388 with your account's password, with an RDP app or from the web page. The server listens only on
+that computer until you say otherwise: [how to reach it safely](https://github.com/congzhangzh/freerdp-web#connect). Never
+open the port to the internet.
+
+## Try it
+
+```
+uvx soul-desktop doctor     # names the system packages that are missing
+uvx soul-desktop run
+```
+
+`uvx` comes with [uv](https://docs.astral.sh/uv/). To keep Soul: `uv tool install soul-desktop`, then the command is `soul`.
+
+**It needs** Linux x86_64 with glibc 2.34 or newer and, from your distribution, GTK 4 with its Python bindings
+(GLib 2.80 or newer) and a few small tools:
+
+```
+# Debian 13
+sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2-gtk4layershell-1.0 \
+    libgtk4-layer-shell0 dbus-daemon dconf-cli grim wtype
+```
+
+X11 programs need Xwayland too: `sudo apt install xwayland`.
+
+**Where Soul runs:** Debian 13 and testing, Ubuntu 26.04 and 26.10, Fedora 44 and 45, openSUSE Tumbleweed and Arch Linux, on x86_64;
+Debian, Fedora and Tumbleweed on arm64 too, built from the source. Not on Debian 12, Ubuntu 24.04, openSUSE Leap or Red Hat.
+
+<details>
+<summary>Every system, tested on 2026-12-31, and why some are unsupported</summary>
+
+| Family | System | x86_64 | arm64 | Remarks |
+|---|---|:-:|:-:|---|
+| Debian | 13, testing | ✅ | ✅ | |
+| Debian | 12 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
+| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | Rawhide | ✅ | ⛔ | arm64 unsupported: GTK programs end there, cause unknown |
+| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Red Hat | 9 | ⛔ | ⛔ | Unsupported: its Python, 3.9, is too old |
+| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
+| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Arch | Arch Linux | ✅ | – | |
+| BSD | FreeBSD 14.5 | 🔧 | – | a small change to the source is needed, which is not in it |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | a small change to the source is needed, which is not in it |
+| BSD | NetBSD 11.1 | ⛔ | ⛔ | Unsupported: GTK 4 stops there, only Soul's core starts |
+| GNU | Hurd | ⛔ | ⛔ | Unsupported: it has no Wayland library |
+
+✅ all of Soul · 🔧 programs, typing and the dock work, after the change named · ⛔ unsupported, for the reason named: not planned, and no
+longer tested · – not tested
+
+- Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has
+  a package to install.
+- On riscv64, Debian testing starts Soul, with programs, typing and the dock.
+- All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
+
+</details>
+
+The package names above are Debian's; `soul doctor` names what is missing on yours, with the command that installs it.
+
+## Chinese, Japanese and Korean
 
 Soul uses IBus, your distribution's own input method. Install what you write, then log out and in once:
 
@@ -214,7 +222,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
   unmarked one.
 - `IBUS = False` in your `rules.py` switches all of it off, from the next login.
 
-### Keys
+## Keys
 
 | Keys | What they do |
 |---|---|
