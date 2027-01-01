@@ -99,6 +99,27 @@ one" in the circle's menu opens a second desktop in a window, to try things with
 
 ![The inspector counts while a window moves; then a second Soul opens inside the first](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
 
+### Change how it behaves
+
+The rules are Python, and they reload when you save them; your windows stay open. Preferences in Soul's menu opens your own
+file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` prints them) and holds only what you change.
+
+![A line is added to rules.py in a terminal, and Soul's menu has a new row at once](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
+
+To work on Soul itself, no second Soul is needed: save the code and press `Super+R`, or choose Reload in the circle's menu.
+
+| You changed | What brings it | Your windows |
+|---|---|---|
+| `rules.py` | saving it | stay |
+| the dock, the bars, the circle, messages, the inspector | saving it | stay |
+| `theme.py`: the looks | saving it | stay |
+| `compositor.py`: what windows, keys and the overview do | `Super+R` | stay |
+| `core.c`: drawing and Wayland | a new login | close |
+
+Code that does not load changes nothing, and a message says where the mistake is. Code that loads but does the wrong thing
+takes effect at once, so try a large change in a Soul inside this one first. An agent does the same with
+`soul ask '{"do": "reload"}'`.
+
 ### And more
 
 - **The circle** in the upper right corner is for Soul itself, as in a virtual machine's viewer: minimize, maximize, full
@@ -219,27 +240,6 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 
 They are lines in `rules.py`, so you can change them.
 
-## Change how it behaves
-
-The rules are Python, and they reload when you save them; your windows stay open. Preferences in Soul's menu opens your own
-file, `~/.config/soul/rules.py`. It starts from Soul's rules (`soul rules` prints them) and holds only what you change.
-
-![A line is added to rules.py in a terminal, and Soul's menu has a new row at once](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
-
-To work on Soul itself, no second Soul is needed: save the code and press `Super+R`, or choose Reload in the circle's menu.
-
-| You changed | What brings it | Your windows |
-|---|---|---|
-| `rules.py` | saving it | stay |
-| the dock, the bars, the circle, messages, the inspector | saving it | stay |
-| `theme.py`: the looks | saving it | stay |
-| `compositor.py`: what windows, keys and the overview do | `Super+R` | stay |
-| `core.c`: drawing and Wayland | a new login | close |
-
-Code that does not load changes nothing, and a message says where the mistake is. Code that loads but does the wrong thing
-takes effect at once, so try a large change in a Soul inside this one first. An agent does the same with
-`soul ask '{"do": "reload"}'`.
-
 ## On a real screen, from the login screen
 
 ```bash
@@ -305,35 +305,39 @@ Soul stands on the work of many people.
 
 ## Where Soul runs
 
-Tested on 2027-01-01. An unsupported system keeps its row too, with the reason.
+Tested on 2027-01-01. Unsupported is a state too: the small number names the reason.
 
-| Family | System | Release | x86_64 | arm64 | riscv64 | Remarks |
-|---|---|---|:-:|:-:|:-:|---|
-| Debian | 12 | old stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Debian | 13 | stable | ✅ | ✅ | – | |
-| Debian | testing | testing | ✅ | ✅ | ✅<br><sub>basics, from source</sub> | riscv64: tested on an emulated processor: programs, typing and the dock |
-| Ubuntu | 24.04 | old stable, LTS | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
-| Ubuntu | 26.04 | stable, LTS | ✅ | ✅ | – | |
-| Ubuntu | 26.10 | stable, short-term | ✅ | – | – | |
-| Fedora | 44 | old stable | ✅ | ✅ | – | |
-| Fedora | 45 | stable | ✅ | ✅ | – | |
-| Fedora | Rawhide | testing | ✅ | ⛔ | – | arm64 unsupported: GTK programs end there, cause unknown |
-| Red Hat | 9 | old stable | ⛔ | ⛔ | – | Unsupported: its Python, 3.9, is too old |
-| Red Hat | 10 (AlmaLinux) | stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Red Hat | CentOS Stream 10 | testing | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| SUSE | openSUSE Leap 16.0 | old stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| SUSE | openSUSE Leap 16.1 | stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| SUSE | openSUSE Tumbleweed | rolling | ✅ | ✅ | – | |
-| Arch | Arch Linux | rolling | ✅ | – | – | |
-| BSD | FreeBSD 14.5 | old stable | ✅<br><sub>basics, from source</sub> | – | – | tested: programs, typing and the dock; build it the way `test/system-bsd.sh` does |
-| BSD | FreeBSD 15.2 | stable | ✅<br><sub>basics, from source</sub> | ✅<br><sub>basics, from source</sub> | – | tested: programs, typing and the dock; build it the way `test/system-bsd.sh` does |
-| BSD | NetBSD 11.1 | stable | ⛔ | ⛔ | – | Unsupported: GTK 4 stops there, only Soul's core starts |
-| GNU | Hurd | testing | ⛔ | ⛔ | – | Unsupported: it has no Wayland library |
+| System | Processor | Old stable | Stable | Testing, rolling |
+|---|---|---|---|---|
+| **Debian** | x64 | 12 ⛔<sup>1</sup> | 13 ✅ | testing ✅ |
+| | arm64 | 12 ⛔<sup>1</sup> | 13 ✅ | testing ✅ |
+| | riscv64 | – | – | testing ✅<br><sub>basics, from source</sub> |
+| **Ubuntu** | x64 | 24.04 LTS ⛔<sup>1</sup> | 26.04 LTS ✅ | 26.10 ✅<br><sub>short-term</sub> |
+| | arm64 | 24.04 LTS ⛔<sup>1</sup> | 26.04 LTS ✅ | – |
+| **Fedora** | x64 | 44 ✅ | 45 ✅ | Rawhide ✅ |
+| | arm64 | 44 ✅ | 45 ✅ | Rawhide ⛔<sup>2</sup> |
+| **openSUSE** | x64 | Leap 16.0 ⛔<sup>1</sup> | Leap 16.1 ⛔<sup>1</sup> | Tumbleweed ✅ |
+| | arm64 | Leap 16.0 ⛔<sup>1</sup> | Leap 16.1 ⛔<sup>1</sup> | Tumbleweed ✅ |
+| **Arch Linux** | x64 | | | rolling ✅ |
+| **Red Hat** | x64, arm64 | 9 ⛔<sup>3</sup> | 10 ⛔<sup>1</sup> | CentOS Stream 10 ⛔<sup>1</sup> |
+| **FreeBSD** | x64 | 14.5 ✅<br><sub>basics, from source</sub> | 15.2 ✅<br><sub>basics, from source</sub> | – |
+| | arm64 | – | 15.2 ✅<br><sub>basics, from source</sub> | – |
+| **NetBSD** | x64, arm64 | 10 ⛔<sup>4</sup> | 11.1 ⛔<sup>5</sup> | – |
+| **GNU Hurd** | x64, arm64 | | | ⛔<sup>6</sup> |
 
-✅ it works, all of Soul; with the small note, only the basics are tested · ⛔ unsupported, for the reason named: not planned, and no
-longer tested · – not tested
+✅ all of Soul works · ✅ with "basics": programs, typing and the dock are tested, and you build Soul from the source, on FreeBSD the way
+`test/system-bsd.sh` does · ⛔ unsupported: not planned, and no longer tested · – not tested · empty: there is no such release
 
-- Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has
+Why unsupported:
+
+1. no GTK 4 layer shell in its packages, so no dock and bar
+2. GTK programs end there, cause unknown
+3. its Python, 3.9, is too old
+4. no wlroots in its packages
+5. GTK 4 stops there, only Soul's core starts
+6. no Wayland library
+
+- Debian 13 on x64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x64 has
   a package to install.
 - All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
 

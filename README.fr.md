@@ -101,6 +101,29 @@ dans le menu du cercle, ouvre un second bureau dans une fenêtre, pour essayer d
 
 ![L'inspecteur compte pendant qu'une fenêtre bouge ; puis un second Soul s'ouvre dans le premier](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
 
+### Changer son comportement
+
+Les règles sont en Python et se rechargent quand vous les enregistrez ; vos fenêtres restent ouvertes. Preferences, dans le menu de Soul,
+ouvre votre propre fichier, `~/.config/soul/rules.py`. Il part des règles de Soul (`soul rules` les affiche) et ne contient que ce que
+vous changez.
+
+![Une ligne est ajoutée à rules.py dans un terminal, et le menu de Soul a aussitôt une nouvelle entrée](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
+
+Pour travailler sur Soul lui-même, pas besoin d'un second Soul : enregistrez le code et appuyez sur `Super+R`, ou choisissez Reload dans
+le menu du cercle.
+
+| Vous avez changé | Ce qui l'applique | Vos fenêtres |
+|---|---|---|
+| `rules.py` | l'enregistrer | restent |
+| le dock, les barres, le cercle, les messages, l'inspecteur | l'enregistrer | restent |
+| `theme.py` : les thèmes | l'enregistrer | restent |
+| `compositor.py` : ce que font les fenêtres, les touches et la vue d'ensemble | `Super+R` | restent |
+| `core.c` : le dessin et Wayland | une nouvelle connexion | se ferment |
+
+Un code qui ne se charge pas ne change rien, et un message dit où est l'erreur. Un code qui se charge mais fait autre chose que prévu agit
+aussitôt : essayez donc d'abord un grand changement dans un Soul à l'intérieur de celui-ci. Un agent fait la même chose avec
+`soul ask '{"do": "reload"}'`.
+
 ### Et encore
 
 - **Le cercle**, en haut à droite, concerne Soul lui-même, comme dans la visionneuse d'une machine virtuelle : réduire, agrandir, plein
@@ -224,29 +247,6 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 
 Ce sont des lignes de `rules.py` : vous pouvez les changer.
 
-## Changer son comportement
-
-Les règles sont en Python et se rechargent quand vous les enregistrez ; vos fenêtres restent ouvertes. Preferences, dans le menu de Soul,
-ouvre votre propre fichier, `~/.config/soul/rules.py`. Il part des règles de Soul (`soul rules` les affiche) et ne contient que ce que
-vous changez.
-
-![Une ligne est ajoutée à rules.py dans un terminal, et le menu de Soul a aussitôt une nouvelle entrée](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
-
-Pour travailler sur Soul lui-même, pas besoin d'un second Soul : enregistrez le code et appuyez sur `Super+R`, ou choisissez Reload dans
-le menu du cercle.
-
-| Vous avez changé | Ce qui l'applique | Vos fenêtres |
-|---|---|---|
-| `rules.py` | l'enregistrer | restent |
-| le dock, les barres, le cercle, les messages, l'inspecteur | l'enregistrer | restent |
-| `theme.py` : les thèmes | l'enregistrer | restent |
-| `compositor.py` : ce que font les fenêtres, les touches et la vue d'ensemble | `Super+R` | restent |
-| `core.c` : le dessin et Wayland | une nouvelle connexion | se ferment |
-
-Un code qui ne se charge pas ne change rien, et un message dit où est l'erreur. Un code qui se charge mais fait autre chose que prévu agit
-aussitôt : essayez donc d'abord un grand changement dans un Soul à l'intérieur de celui-ci. Un agent fait la même chose avec
-`soul ask '{"do": "reload"}'`.
-
 ## Sur un vrai écran, depuis l'écran de connexion
 
 ```bash
@@ -313,36 +313,40 @@ Soul repose sur le travail de beaucoup de gens.
 
 ## Où Soul fonctionne
 
-Testé le 2027-01-01. Un système non pris en charge garde aussi sa ligne, avec la raison.
+Testé le 2027-01-01. « Non pris en charge » est aussi un état : le petit chiffre renvoie à la raison.
 
-| Famille | Système | Version | x86_64 | arm64 | riscv64 | Remarques |
-|---|---|---|:-:|:-:|:-:|---|
-| Debian | 12 | ancienne stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| Debian | 13 | stable | ✅ | ✅ | – | |
-| Debian | testing | testing | ✅ | ✅ | ✅<br><sub>l'essentiel, depuis les sources</sub> | riscv64 : testé sur un processeur émulé : les programmes, la saisie et le dock |
-| Ubuntu | 24.04 | ancienne stable, LTS | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
-| Ubuntu | 26.04 | stable, LTS | ✅ | ✅ | – | |
-| Ubuntu | 26.10 | stable, courte durée | ✅ | – | – | |
-| Fedora | 44 | ancienne stable | ✅ | ✅ | – | |
-| Fedora | 45 | stable | ✅ | ✅ | – | |
-| Fedora | Rawhide | testing | ✅ | ⛔ | – | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |
-| Red Hat | 9 | ancienne stable | ⛔ | ⛔ | – | Non pris en charge : son Python, 3.9, est trop ancien |
-| Red Hat | 10 (AlmaLinux) | stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| Red Hat | CentOS Stream 10 | testing | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| SUSE | openSUSE Leap 16.0 | ancienne stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| SUSE | openSUSE Leap 16.1 | stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| SUSE | openSUSE Tumbleweed | continue | ✅ | ✅ | – | |
-| Arch | Arch Linux | continue | ✅ | – | – | |
-| BSD | FreeBSD 14.5 | ancienne stable | ✅<br><sub>l'essentiel, depuis les sources</sub> | – | – | testé : les programmes, la saisie et le dock ; à construire comme le fait `test/system-bsd.sh` |
-| BSD | FreeBSD 15.2 | stable | ✅<br><sub>l'essentiel, depuis les sources</sub> | ✅<br><sub>l'essentiel, depuis les sources</sub> | – | testé : les programmes, la saisie et le dock ; à construire comme le fait `test/system-bsd.sh` |
-| BSD | NetBSD 11.1 | stable | ⛔ | ⛔ | – | Non pris en charge : GTK 4 s'y arrête, seul le cœur de Soul démarre |
-| GNU | Hurd | testing | ⛔ | ⛔ | – | Non pris en charge : il n'a pas de bibliothèque Wayland |
+| Système | Processeur | Ancienne stable | Stable | Testing, continue |
+|---|---|---|---|---|
+| **Debian** | x64 | 12 ⛔<sup>1</sup> | 13 ✅ | testing ✅ |
+| | arm64 | 12 ⛔<sup>1</sup> | 13 ✅ | testing ✅ |
+| | riscv64 | – | – | testing ✅<br><sub>l'essentiel, depuis les sources</sub> |
+| **Ubuntu** | x64 | 24.04 LTS ⛔<sup>1</sup> | 26.04 LTS ✅ | 26.10 ✅<br><sub>courte durée</sub> |
+| | arm64 | 24.04 LTS ⛔<sup>1</sup> | 26.04 LTS ✅ | – |
+| **Fedora** | x64 | 44 ✅ | 45 ✅ | Rawhide ✅ |
+| | arm64 | 44 ✅ | 45 ✅ | Rawhide ⛔<sup>2</sup> |
+| **openSUSE** | x64 | Leap 16.0 ⛔<sup>1</sup> | Leap 16.1 ⛔<sup>1</sup> | Tumbleweed ✅ |
+| | arm64 | Leap 16.0 ⛔<sup>1</sup> | Leap 16.1 ⛔<sup>1</sup> | Tumbleweed ✅ |
+| **Arch Linux** | x64 | | | continue ✅ |
+| **Red Hat** | x64, arm64 | 9 ⛔<sup>3</sup> | 10 ⛔<sup>1</sup> | CentOS Stream 10 ⛔<sup>1</sup> |
+| **FreeBSD** | x64 | 14.5 ✅<br><sub>l'essentiel, depuis les sources</sub> | 15.2 ✅<br><sub>l'essentiel, depuis les sources</sub> | – |
+| | arm64 | – | 15.2 ✅<br><sub>l'essentiel, depuis les sources</sub> | – |
+| **NetBSD** | x64, arm64 | 10 ⛔<sup>4</sup> | 11.1 ⛔<sup>5</sup> | – |
+| **GNU Hurd** | x64, arm64 | | | ⛔<sup>6</sup> |
 
-✅ ça marche, Soul au complet ; avec la petite note, seul l'essentiel est testé · ⛔ non pris en charge, pour la
-raison indiquée : pas prévu, et plus testé · – non testé
+✅ Soul marche au complet · ✅ avec « l'essentiel » : les programmes, la saisie et le dock sont testés, et Soul se construit depuis les sources,
+sur FreeBSD comme le fait `test/system-bsd.sh` · ⛔ non pris en charge : pas prévu, et plus testé · – non testé · vide : cette version n'existe pas
 
-- Debian 13 sur x86_64 est indispensable : lui seul peut retenir une version. Les autres systèmes sont essayés après chacune. Seul Linux
-  sur x86_64 a un paquet à installer.
+Pourquoi non pris en charge :
+
+1. ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre
+2. les programmes GTK s'y arrêtent, cause inconnue
+3. son Python, 3.9, est trop ancien
+4. ses paquets n'ont pas wlroots
+5. GTK 4 s'y arrête, seul le cœur de Soul démarre
+6. il n'a pas de bibliothèque Wayland
+
+- Debian 13 sur x64 est indispensable : lui seul peut retenir une version. Les autres systèmes sont essayés après chacune. Seul Linux
+  sur x64 a un paquet à installer.
 - Tout cela a tourné dans des conteneurs, des machines virtuelles ou des émulateurs, sans vrai écran, ni carte graphique, ni son.
 
 ## Licence

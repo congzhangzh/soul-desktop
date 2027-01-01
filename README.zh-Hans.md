@@ -84,6 +84,24 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 
 ![窗口移动时检查器在计数；然后在第一个 Soul 里打开第二个](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
 
+### 改变它的行为
+
+规则是用 Python 写的，保存后就重新加载，窗口都不会关闭。Soul 菜单里的 Preferences 会打开你自己的文件 `~/.config/soul/rules.py`。它以 Soul 的规则为基础（`soul rules` 会把它们打印出来），只需写下你改动的部分。
+
+![在终端里给 rules.py 加一行，Soul 的菜单里马上多出一项](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
+
+开发 Soul 本身也不需要第二个 Soul：保存代码后按 `Super+R`，或在圆钮的菜单里选 Reload。
+
+| 你改了什么 | 怎样生效 | 你的窗口 |
+|---|---|---|
+| `rules.py` | 保存 | 保留 |
+| 程序坞、菜单栏和标题栏、圆钮、消息、检查器 | 保存 | 保留 |
+| `theme.py`：主题外观 | 保存 | 保留 |
+| `compositor.py`：窗口、按键和总览的行为 | `Super+R` | 保留 |
+| `core.c`：绘图和 Wayland | 重新登录 | 关闭 |
+
+加载不了的代码什么都不会改变，还会有消息告诉你错在哪里。能加载但行为不对的代码会立刻生效，所以大的改动请先在“Soul 里的 Soul”中试。智能体用 `soul ask '{"do": "reload"}'` 做同样的事。
+
 ### 还有
 
 - 右上角的**圆钮**管理 Soul 自己，就像虚拟机查看器里的那种：最小化、最大化、全屏、退出，以及在这个 Soul 里再开一个 Soul。
@@ -190,24 +208,6 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 
 它们都是 `rules.py` 里的一行行代码，你可以改成自己的。
 
-## 改变它的行为
-
-规则是用 Python 写的，保存后就重新加载，窗口都不会关闭。Soul 菜单里的 Preferences 会打开你自己的文件 `~/.config/soul/rules.py`。它以 Soul 的规则为基础（`soul rules` 会把它们打印出来），只需写下你改动的部分。
-
-![在终端里给 rules.py 加一行，Soul 的菜单里马上多出一项](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/rules.webp)
-
-开发 Soul 本身也不需要第二个 Soul：保存代码后按 `Super+R`，或在圆钮的菜单里选 Reload。
-
-| 你改了什么 | 怎样生效 | 你的窗口 |
-|---|---|---|
-| `rules.py` | 保存 | 保留 |
-| 程序坞、菜单栏和标题栏、圆钮、消息、检查器 | 保存 | 保留 |
-| `theme.py`：主题外观 | 保存 | 保留 |
-| `compositor.py`：窗口、按键和总览的行为 | `Super+R` | 保留 |
-| `core.c`：绘图和 Wayland | 重新登录 | 关闭 |
-
-加载不了的代码什么都不会改变，还会有消息告诉你错在哪里。能加载但行为不对的代码会立刻生效，所以大的改动请先在“Soul 里的 Soul”中试。智能体用 `soul ask '{"do": "reload"}'` 做同样的事。
-
 ## 从登录界面进入真实屏幕
 
 ```bash
@@ -265,34 +265,38 @@ Soul 站在许多人的工作之上。
 
 ## 支持的系统
 
-2027-01-01 测试。不支持的系统也各占一行，并写明原因。
+2027-01-01 测试。“不支持”也是一种状态，小数字指向原因。
 
-| 家族 | 系统 | 版本类型 | x86_64 | arm64 | riscv64 | 说明 |
-|---|---|---|:-:|:-:|:-:|---|
-| Debian | 12 | 旧稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Debian | 13 | 稳定版 | ✅ | ✅ | – | |
-| Debian | testing | 测试版 | ✅ | ✅ | ✅<br><sub>基本功能，源码构建</sub> | riscv64：在模拟的处理器上测试过程序、打字和程序坞 |
-| Ubuntu | 24.04 | 旧稳定版，LTS | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
-| Ubuntu | 26.04 | 稳定版，LTS | ✅ | ✅ | – | |
-| Ubuntu | 26.10 | 稳定版，短期支持 | ✅ | – | – | |
-| Fedora | 44 | 旧稳定版 | ✅ | ✅ | – | |
-| Fedora | 45 | 稳定版 | ✅ | ✅ | – | |
-| Fedora | Rawhide | 测试版 | ✅ | ⛔ | – | arm64 不支持：GTK 程序会自行退出，原因不明 |
-| Red Hat | 9 | 旧稳定版 | ⛔ | ⛔ | – | 不支持：它的 Python 是 3.9，太旧 |
-| Red Hat | 10 (AlmaLinux) | 稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Red Hat | CentOS Stream 10 | 测试版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Leap 16.0 | 旧稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Leap 16.1 | 稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Tumbleweed | 滚动更新 | ✅ | ✅ | – | |
-| Arch | Arch Linux | 滚动更新 | ✅ | – | – | |
-| BSD | FreeBSD 14.5 | 旧稳定版 | ✅<br><sub>基本功能，源码构建</sub> | – | – | 已测试：程序、打字和程序坞；构建方法见 `test/system-bsd.sh` |
-| BSD | FreeBSD 15.2 | 稳定版 | ✅<br><sub>基本功能，源码构建</sub> | ✅<br><sub>基本功能，源码构建</sub> | – | 已测试：程序、打字和程序坞；构建方法见 `test/system-bsd.sh` |
-| BSD | NetBSD 11.1 | 稳定版 | ⛔ | ⛔ | – | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
-| GNU | Hurd | 测试版 | ⛔ | ⛔ | – | 不支持：没有 Wayland 库 |
+| 系统 | 处理器 | 旧稳定版 | 稳定版 | 测试版、滚动更新 |
+|---|---|---|---|---|
+| **Debian** | x64 | 12 ⛔<sup>1</sup> | 13 ✅ | testing ✅ |
+| | arm64 | 12 ⛔<sup>1</sup> | 13 ✅ | testing ✅ |
+| | riscv64 | – | – | testing ✅<br><sub>基本功能，源码构建</sub> |
+| **Ubuntu** | x64 | 24.04 LTS ⛔<sup>1</sup> | 26.04 LTS ✅ | 26.10 ✅<br><sub>短期支持</sub> |
+| | arm64 | 24.04 LTS ⛔<sup>1</sup> | 26.04 LTS ✅ | – |
+| **Fedora** | x64 | 44 ✅ | 45 ✅ | Rawhide ✅ |
+| | arm64 | 44 ✅ | 45 ✅ | Rawhide ⛔<sup>2</sup> |
+| **openSUSE** | x64 | Leap 16.0 ⛔<sup>1</sup> | Leap 16.1 ⛔<sup>1</sup> | Tumbleweed ✅ |
+| | arm64 | Leap 16.0 ⛔<sup>1</sup> | Leap 16.1 ⛔<sup>1</sup> | Tumbleweed ✅ |
+| **Arch Linux** | x64 | | | 滚动更新 ✅ |
+| **Red Hat** | x64, arm64 | 9 ⛔<sup>3</sup> | 10 ⛔<sup>1</sup> | CentOS Stream 10 ⛔<sup>1</sup> |
+| **FreeBSD** | x64 | 14.5 ✅<br><sub>基本功能，源码构建</sub> | 15.2 ✅<br><sub>基本功能，源码构建</sub> | – |
+| | arm64 | – | 15.2 ✅<br><sub>基本功能，源码构建</sub> | – |
+| **NetBSD** | x64, arm64 | 10 ⛔<sup>4</sup> | 11.1 ⛔<sup>5</sup> | – |
+| **GNU Hurd** | x64, arm64 | | | ⛔<sup>6</sup> |
 
-✅ 能用，Soul 的全部功能；带小字的只测试了基本功能 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
+✅ Soul 的全部功能可用 · ✅ 带“基本功能”：测试过程序、打字和程序坞，需要从源码构建，FreeBSD 的做法见 `test/system-bsd.sh` · ⛔ 不支持：没有支持计划，也不再测试 · – 没有测试 · 空白：没有这种版本
 
-- x86_64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x86_64 上的 Linux 有可安装的软件包。
+不支持的原因：
+
+1. 软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏
+2. GTK 程序会自行退出，原因不明
+3. 它的 Python 是 3.9，太旧
+4. 软件包里没有 wlroots
+5. GTK 4 会停止，只有 Soul 的核心能启动
+6. 没有 Wayland 库
+
+- x64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x64 上的 Linux 有可安装的软件包。
 - 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
 
 ## 许可证
