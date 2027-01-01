@@ -262,6 +262,11 @@ def colours():
     return pixel(500, inner.ask("usable")[1] - 14), pixel(20, height - 20)
 
 
+def near(one, other):
+    """The same colour, or a shade beside it: GTK's versions draw a gradient a little differently."""
+    return all(abs(a - b) <= 4 for a, b in zip(one, other, strict=True))
+
+
 before = colours()
 menu = circle_menu(inner, 13)
 if menu:
@@ -294,8 +299,8 @@ for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95"
                         ("motif", (0xC4, 0xC4, 0xC4), (0x2F, 0x4F, 0x4F)),
                         ("solaris", (0xAE, 0xB2, 0xC3), (0x4D, 0x70, 0x88))):
     inner.ask("dock", theme=name)
-    check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back or colours()[1]) if bar else
-          colours()[1] == back if back else colours()[0][2] > 0xA0)
+    check(f"the theme {name}", lambda bar=bar, back=back: (near(colours()[0], bar) if bar else back or
+          colours()[0][2] > 0xA0) and (not back or colours()[1] == back))
 inner.shot("theme-solaris")
 inner.ask("dock", theme="soul")
 check("and Soul's own theme is back as it was", lambda: colours() == before and inner.ask("usable") == whole)
