@@ -1,5 +1,16 @@
 # Release notes
 
+## 20270101.3
+
+The core changed: log out and in once.
+
+- Chromium no longer crashes when it starts while no keyboard is connected, in a remote desktop that nobody looks at, say.
+  Soul told programs that there is a keyboard, but gave them no keymap. Now it always has one.
+- A change in `theme.py` shows when you save it: title bars, the bar, the dock and the circle's list, with your windows open.
+  Before, it took a new login. With a mistake in the file the old look stays, and the log says why.
+- `soul doctor` on a system without Python 3 names the command that installs it. It ended with "No such file" before.
+- The README shows what Soul does first; the systems it runs on come after the films.
+
 ## 20270101.2
 
 Log out and in once: Soul reads its themes when it starts. The core did not change.
