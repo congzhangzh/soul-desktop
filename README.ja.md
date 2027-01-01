@@ -138,28 +138,28 @@ X11 のプログラムには Xwayland も必要です：`sudo apt install xwayla
 <details>
 <summary>すべてのシステム（2027-01-01 にテスト）と、対象外の理由</summary>
 
-| 系統 | システム | x86_64 | arm64 | 備考 |
-|---|---|:-:|:-:|---|
-| Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| Debian | 13 | ✅ | ✅ | |
-| Debian | testing | ✅ | ✅ | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
-| Ubuntu | 26.04 | ✅ | ✅ | |
-| Ubuntu | 26.10 | ✅ | – | |
-| Fedora | 44 | ✅ | ✅ | |
-| Fedora | 45 | ✅ | ✅ | |
-| Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
-| Red Hat | 9 | ⛔ | ⛔ | サポート対象外：Python が 3.9 で古すぎる |
-| Red Hat | 10 (AlmaLinux) | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| Red Hat | CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| SUSE | openSUSE Leap 16.0 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| SUSE | openSUSE Leap 16.1 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | ソースからビルドする。手順は `test/system-bsd.sh` のとおり |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | ソースからビルドする。手順は `test/system-bsd.sh` のとおり |
-| BSD | NetBSD 11.1 | ⛔ | ⛔ | サポート対象外：GTK 4 が止まり、Soul のコアだけが起動する |
-| GNU | Hurd | ⛔ | ⛔ | サポート対象外：Wayland のライブラリがない |
+| 系統 | システム | リリースの種類 | x86_64 | arm64 | 備考 |
+|---|---|---|:-:|:-:|---|
+| Debian | 12 | 旧安定版 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Debian | 13 | 安定版 | ✅ | ✅ | |
+| Debian | testing | テスト版 | ✅ | ✅ | |
+| Ubuntu | 24.04 | 旧安定版、LTS | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
+| Ubuntu | 26.04 | 安定版、LTS | ✅ | ✅ | |
+| Ubuntu | 26.10 | 安定版、短期サポート | ✅ | – | |
+| Fedora | 44 | 旧安定版 | ✅ | ✅ | |
+| Fedora | 45 | 安定版 | ✅ | ✅ | |
+| Fedora | Rawhide | テスト版 | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
+| Red Hat | 9 | 旧安定版 | ⛔ | ⛔ | サポート対象外：Python が 3.9 で古すぎる |
+| Red Hat | 10 (AlmaLinux) | 安定版 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Red Hat | CentOS Stream 10 | テスト版 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| SUSE | openSUSE Leap 16.0 | 旧安定版 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| SUSE | openSUSE Leap 16.1 | 安定版 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| SUSE | openSUSE Tumbleweed | ローリング | ✅ | ✅ | |
+| Arch | Arch Linux | ローリング | ✅ | – | |
+| BSD | FreeBSD 14.5 | 旧安定版 | 🔧 | – | ソースからビルドする。手順は `test/system-bsd.sh` のとおり |
+| BSD | FreeBSD 15.2 | 安定版 | 🔧 | 🔧 | ソースからビルドする。手順は `test/system-bsd.sh` のとおり |
+| BSD | NetBSD 11.1 | 安定版 | ⛔ | ⛔ | サポート対象外：GTK 4 が止まり、Soul のコアだけが起動する |
+| GNU | Hurd | テスト版 | ⛔ | ⛔ | サポート対象外：Wayland のライブラリがない |
 
 ✅ Soul のすべてが動く · 🔧 プログラム、文字入力、ドックが動く。ほかはテストしていない · ⛔ 備考の理由でサポート対象外。対応の予定はなく、テストももうしない · – テストしていない
 

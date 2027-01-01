@@ -138,28 +138,28 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 <details>
 <summary>全部系统（2027-01-01 测试），以及有些系统不支持的原因</summary>
 
-| 家族 | 系统 | x86_64 | arm64 | 说明 |
-|---|---|:-:|:-:|---|
-| Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Debian | 13 | ✅ | ✅ | |
-| Debian | testing | ✅ | ✅ | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
-| Ubuntu | 26.04 | ✅ | ✅ | |
-| Ubuntu | 26.10 | ✅ | – | |
-| Fedora | 44 | ✅ | ✅ | |
-| Fedora | 45 | ✅ | ✅ | |
-| Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
-| Red Hat | 9 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
-| Red Hat | 10 (AlmaLinux) | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Red Hat | CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Leap 16.0 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Leap 16.1 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | 需要从源码构建，做法见 `test/system-bsd.sh` |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | 需要从源码构建，做法见 `test/system-bsd.sh` |
-| BSD | NetBSD 11.1 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
-| GNU | Hurd | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
+| 家族 | 系统 | 版本类型 | x86_64 | arm64 | 说明 |
+|---|---|---|:-:|:-:|---|
+| Debian | 12 | 旧稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Debian | 13 | 稳定版 | ✅ | ✅ | |
+| Debian | testing | 测试版 | ✅ | ✅ | |
+| Ubuntu | 24.04 | 旧稳定版，LTS | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
+| Ubuntu | 26.04 | 稳定版，LTS | ✅ | ✅ | |
+| Ubuntu | 26.10 | 稳定版，短期支持 | ✅ | – | |
+| Fedora | 44 | 旧稳定版 | ✅ | ✅ | |
+| Fedora | 45 | 稳定版 | ✅ | ✅ | |
+| Fedora | Rawhide | 测试版 | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
+| Red Hat | 9 | 旧稳定版 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
+| Red Hat | 10 (AlmaLinux) | 稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Red Hat | CentOS Stream 10 | 测试版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Leap 16.0 | 旧稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Leap 16.1 | 稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Tumbleweed | 滚动更新 | ✅ | ✅ | |
+| Arch | Arch Linux | 滚动更新 | ✅ | – | |
+| BSD | FreeBSD 14.5 | 旧稳定版 | 🔧 | – | 需要从源码构建，做法见 `test/system-bsd.sh` |
+| BSD | FreeBSD 15.2 | 稳定版 | 🔧 | 🔧 | 需要从源码构建，做法见 `test/system-bsd.sh` |
+| BSD | NetBSD 11.1 | 稳定版 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
+| GNU | Hurd | 测试版 | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
 
 ✅ Soul 的全部功能 · 🔧 程序、打字和程序坞都能用，其余没有测试 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
 
