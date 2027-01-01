@@ -1,5 +1,15 @@
 # Release notes
 
+## 20270101.2
+
+Log out and in once: Soul reads its themes when it starts. The core did not change.
+
+- The whole Windows family among the themes: Windows 98, Vista, 7, 8, 10 and 11 are new, beside DOS, 3.1, 95, 2000 and XP.
+- The list of themes scrolls when it is too tall for the screen. On a low screen with larger text, the row of the last theme
+  may open half hidden.
+- Ubuntu 26.04 and 26.10 on x86_64 run all of Soul, in containers. Ubuntu 24.04 is unsupported: its packages have no GTK 4
+  layer shell, which the dock and the bar need.
+
 ## 20270101.1
 
 A small repair. After an update the bar restarts by itself; your windows stay open.
