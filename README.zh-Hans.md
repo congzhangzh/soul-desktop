@@ -140,24 +140,28 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
 | 家族 | 系统 | x86_64 | arm64 | 说明 |
 |---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Debian | 13 | ✅ | ✅ | |
+| Debian | testing | ✅ | ✅ | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
 | Ubuntu | 26.04 | ✅ | ✅ | |
 | Ubuntu | 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
-| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | 44 | ✅ | ✅ | |
+| Fedora | 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
 | Red Hat | 9 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
+| Red Hat | 10 (AlmaLinux) | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Red Hat | CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Leap 16.0 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Leap 16.1 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
 | SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
 | Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | 需要对源码做一处小改动，这个改动没有加入 |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | 需要对源码做一处小改动，这个改动没有加入 |
+| BSD | FreeBSD 14.5 | 🔧 | – | 需要从源码构建，做法见 `test/system-bsd.sh` |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | 需要从源码构建，做法见 `test/system-bsd.sh` |
 | BSD | NetBSD 11.1 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
 | GNU | Hurd | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
 
-✅ Soul 的全部功能 · 🔧 做了说明里的改动后，程序、打字和程序坞都能用 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
+✅ Soul 的全部功能 · 🔧 程序、打字和程序坞都能用，其余没有测试 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
 
 - x86_64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x86_64 上的 Linux 有可安装的软件包。
 - 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。

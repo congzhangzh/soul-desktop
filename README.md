@@ -165,24 +165,28 @@ Debian, Ubuntu 26.04, Fedora and Tumbleweed on arm64 too, built from the source.
 
 | Family | System | x86_64 | arm64 | Remarks |
 |---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Debian | 13 | ✅ | ✅ | |
+| Debian | testing | ✅ | ✅ | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
 | Ubuntu | 26.04 | ✅ | ✅ | |
 | Ubuntu | 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
-| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | 44 | ✅ | ✅ | |
+| Fedora | 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 unsupported: GTK programs end there, cause unknown |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
 | Red Hat | 9 | ⛔ | ⛔ | Unsupported: its Python, 3.9, is too old |
+| Red Hat | 10 (AlmaLinux) | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Red Hat | CentOS Stream 10 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| SUSE | openSUSE Leap 16.0 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| SUSE | openSUSE Leap 16.1 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
 | SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
 | Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | a small change to the source is needed, which is not in it |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | a small change to the source is needed, which is not in it |
+| BSD | FreeBSD 14.5 | 🔧 | – | to build from the source, the way `test/system-bsd.sh` does it |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | to build from the source, the way `test/system-bsd.sh` does it |
 | BSD | NetBSD 11.1 | ⛔ | ⛔ | Unsupported: GTK 4 stops there, only Soul's core starts |
 | GNU | Hurd | ⛔ | ⛔ | Unsupported: it has no Wayland library |
 
-✅ all of Soul · 🔧 programs, typing and the dock work, after the change named · ⛔ unsupported, for the reason named: not planned, and no
+✅ all of Soul · 🔧 programs, typing and the dock work, the rest is not tested · ⛔ unsupported, for the reason named: not planned, and no
 longer tested · – not tested
 
 - Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has

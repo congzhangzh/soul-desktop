@@ -140,24 +140,28 @@ X11 のプログラムには Xwayland も必要です：`sudo apt install xwayla
 
 | 系統 | システム | x86_64 | arm64 | 備考 |
 |---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Debian | 13 | ✅ | ✅ | |
+| Debian | testing | ✅ | ✅ | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
 | Ubuntu | 26.04 | ✅ | ✅ | |
 | Ubuntu | 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
-| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | 44 | ✅ | ✅ | |
+| Fedora | 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
 | Red Hat | 9 | ⛔ | ⛔ | サポート対象外：Python が 3.9 で古すぎる |
+| Red Hat | 10 (AlmaLinux) | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Red Hat | CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| SUSE | openSUSE Leap 16.0 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| SUSE | openSUSE Leap 16.1 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
 | SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
 | Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | ソースに小さな変更が必要（その変更は入っていない） |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | ソースに小さな変更が必要（その変更は入っていない） |
+| BSD | FreeBSD 14.5 | 🔧 | – | ソースからビルドする。手順は `test/system-bsd.sh` のとおり |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | ソースからビルドする。手順は `test/system-bsd.sh` のとおり |
 | BSD | NetBSD 11.1 | ⛔ | ⛔ | サポート対象外：GTK 4 が止まり、Soul のコアだけが起動する |
 | GNU | Hurd | ⛔ | ⛔ | サポート対象外：Wayland のライブラリがない |
 
-✅ Soul のすべてが動く · 🔧 備考の変更をすると、プログラム、文字入力、ドックが動く · ⛔ 備考の理由でサポート対象外。対応の予定はなく、テストももうしない · – テストしていない
+✅ Soul のすべてが動く · 🔧 プログラム、文字入力、ドックが動く。ほかはテストしていない · ⛔ 備考の理由でサポート対象外。対応の予定はなく、テストももうしない · – テストしていない
 
 - x86_64 の Debian 13 が必須です。リリースを止められるのはこれだけで、ほかのシステムはリリースのたびに後から試します。インストールできるパッケージがあるのは x86_64 の Linux だけです。
 - riscv64 では、Debian testing で Soul が起動し、プログラム、文字入力、ドックが動きます。

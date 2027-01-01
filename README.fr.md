@@ -169,24 +169,28 @@ Debian, Ubuntu 26.04, Fedora et Tumbleweed aussi sur arm64, à construire depuis
 
 | Famille | Système | x86_64 | arm64 | Remarques |
 |---|---|:-:|:-:|---|
-| Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Debian | 13 | ✅ | ✅ | |
+| Debian | testing | ✅ | ✅ | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
 | Ubuntu | 26.04 | ✅ | ✅ | |
 | Ubuntu | 26.10 | ✅ | – | |
-| Ubuntu | 24.04 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
-| Fedora | 44, 45 | ✅ | ✅ | |
+| Fedora | 44 | ✅ | ✅ | |
+| Fedora | 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |
-| Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
 | Red Hat | 9 | ⛔ | ⛔ | Non pris en charge : son Python, 3.9, est trop ancien |
+| Red Hat | 10 (AlmaLinux) | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Red Hat | CentOS Stream 10 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| SUSE | openSUSE Leap 16.0 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| SUSE | openSUSE Leap 16.1 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
 | SUSE | openSUSE Tumbleweed | ✅ | ✅ | |
-| SUSE | openSUSE Leap 16.0, 16.1 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
 | Arch | Arch Linux | ✅ | – | |
-| BSD | FreeBSD 14.5 | 🔧 | – | il faut une petite modification du code, qui n'y figure pas |
-| BSD | FreeBSD 15.2 | 🔧 | 🔧 | il faut une petite modification du code, qui n'y figure pas |
+| BSD | FreeBSD 14.5 | 🔧 | – | à construire depuis les sources, comme le fait `test/system-bsd.sh` |
+| BSD | FreeBSD 15.2 | 🔧 | 🔧 | à construire depuis les sources, comme le fait `test/system-bsd.sh` |
 | BSD | NetBSD 11.1 | ⛔ | ⛔ | Non pris en charge : GTK 4 s'y arrête, seul le cœur de Soul démarre |
 | GNU | Hurd | ⛔ | ⛔ | Non pris en charge : il n'a pas de bibliothèque Wayland |
 
-✅ Soul au complet · 🔧 les programmes, la saisie et le dock marchent, après la modification indiquée · ⛔ non pris en charge, pour la
+✅ Soul au complet · 🔧 les programmes, la saisie et le dock marchent, le reste n'est pas testé · ⛔ non pris en charge, pour la
 raison indiquée : pas prévu, et plus testé · – non testé
 
 - Debian 13 sur x86_64 est indispensable : lui seul peut retenir une version. Les autres systèmes sont essayés après chacune. Seul Linux
