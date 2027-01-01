@@ -35,11 +35,7 @@ case $(uname -s) in
     FreeBSD) pw useradd tester -m -d $home -s /bin/sh ;;
     *) useradd -m -d $home -s /bin/sh tester ;;
 esac
-mkdir -p $build/sys $home/run; chmod 700 $home/run; : > $home/run/lacks
-
-# The one stand-in: core.c includes sys/prctl.h, which only Linux has, to give its process a name. Here the name stays
-# as it is. This goes when core.c no longer needs it.
-printf '#define PR_SET_NAME 15\n#define prctl(what, name) ((void)(name))\n' > $build/sys/prctl.h
+mkdir -p $build $home/run; chmod 700 $home/run; : > $home/run/lacks
 
 # as in build.sh, with this system's own compiler; the packages' headers first: NetBSD's own xcb_icccm.h is an older one
 protocols=$prefix/share/wayland-protocols

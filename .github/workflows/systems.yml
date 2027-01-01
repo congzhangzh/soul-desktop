@@ -105,7 +105,7 @@ jobs:
   # of the machine: the action downloads that itself, and checks no sum. So these jobs get nothing worth
   # taking: no secret, a token that can only read, no cache.
   freebsd:
-    name: "${{ matrix.level }} · FreeBSD ${{ matrix.release }} ${{ matrix.processor }} · with a stand-in for one Linux call"
+    name: "${{ matrix.level }} · FreeBSD ${{ matrix.release }} ${{ matrix.processor }}"
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

@@ -5,7 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#ifdef __linux__
 #include <sys/prctl.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 #include <wayland-client.h>
@@ -1730,7 +1732,9 @@ void soul_lock(int on) {
 }
 /* returns the fd that asyncio watches, or -1; socket: its Wayland name, or NULL for a free one */
 int soul_start(soul_cb cb, const char *process, const char *name) {
+#ifdef __linux__
 	prctl(PR_SET_NAME, process);   /* how the login server knows the desktop from a nested one */
+#endif
 	wlr_log_init(WLR_ERROR, NULL);
 	S.cb = cb;
 	wl_list_init(&S.windows);
