@@ -1263,6 +1263,7 @@ class Soul:
     def watch(self):
         """At the start and after a reload: follow the rules and who looks at the screen, with the code of now."""
         self.dock()
+        self.publish("themes", code_saved("theme.py"))
         for task in self.following:
             task.cancel()
         self.recording = recording.Recording()
@@ -1297,13 +1298,27 @@ class Soul:
             socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[0] for writer in self.leaving if not writer.is_closing()}
         return there.pop() if len(there) == 1 and 0 not in there else None
 
+    def new_themes(self):
+        """The saved theme.py, or the old one when it has a mistake."""
+        global theme
+        old = theme
+        try:
+            theme = load("theme", f"{HOME}/theme.py")
+            self.dock()
+            self.publish("themes", code_saved("theme.py"))      # the parts start again with them, see follow_code
+        except Exception:
+            sys.modules["theme"] = theme = old
+            raise
+
     async def watch_rules(self):
+        """Your rules and the themes show when they are saved. But not themes that came with a newer compositor.py:
+        those wait for reload()."""
         global rules
 
         def saved():
             return [os.path.exists(path) and os.stat(path).st_mtime_ns for path in (f"{HOME}/rules.py", MINE)]
 
-        seen = saved()
+        seen, looks, code = saved(), code_saved("theme.py"), code_saved()
         while True:
             await asyncio.sleep(0.5)
             if saved() != seen:
@@ -1315,6 +1330,13 @@ class Soul:
                     self.kick()
                     print("rules loaded again", flush=True)
                 except Exception:       # half-saved or broken: keep the desktop, say why
+                    traceback.print_exc()
+            if code_saved("theme.py") != looks and code_saved() == code:
+                looks = code_saved("theme.py")
+                try:
+                    self.new_themes()
+                    print("themes loaded again", flush=True)
+                except Exception:
                     traceback.print_exc()
 
     async def keep(self, name):
@@ -1388,8 +1410,8 @@ def pixels(made):
     return (ctypes.c_char * len(data)).from_buffer(data), made.get_width(), made.get_height()
 
 
-def code_saved():
-    return str(os.stat(f"{HOME}/compositor.py").st_mtime_ns)
+def code_saved(name="compositor.py"):
+    return str(os.stat(f"{HOME}/{name}").st_mtime_ns)
 
 
 # What a program that the message bus starts needs to know. Soul's own bus has the rest from Soul, the login's has not.

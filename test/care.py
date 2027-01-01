@@ -90,6 +90,7 @@ if password:            # only where the user is made for this test: never try p
     check("a saved dock starts again", lambda: dock()[0] not in (None, first))
     wait(lambda: len(tiles(inner)) == places)       # it has drawn itself: so it knows how old its code is
     first = dock()[0]
+    built = os.stat(f"{folder}/compositor.py")
     os.utime(f"{folder}/compositor.py")
     os.utime(f"{folder}/dock.py")
     time.sleep(1.5)     # it looks every 0.7 seconds
@@ -98,6 +99,46 @@ if password:            # only where the user is made for this test: never try p
     inner.shot("new-version")
     check("then Soul's menu says that a new version waits", lambda: len(menu) == 5 and menu[4][1] - menu[0][1] > 100)
     inner.click(500, 400)
+
+    # a theme that is saved shows at once: the title bars, which the compositor draws, and the bar, a part of its own
+    with open(f"{folder}/theme.py", encoding="utf-8") as f:
+        themes = f.read()
+
+    def save_themes(text):
+        with open(f"{folder}/theme.py", "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def shows(*colours):
+        """Are they all in the picture? Every fourth row is enough for a title bar."""
+        pixel, wide, high = inner.picture()
+        found = {pixel(x, y) for y in range(0, high, 4) for x in range(0, wide, 16)}
+        return set(colours) <= found
+
+    os.utime(f"{folder}/compositor.py", ns=(built.st_atime_ns, built.st_mtime_ns))
+    check("with the old compositor.py back, the saved dock starts again", lambda: dock()[0] not in (None, first))
+    inner.ask("dock", theme="win95")
+    wait(lambda: len(tiles(inner)) == places, 10)
+    time.sleep(1.5)     # the circle and the messages looked too
+    pid = dock()[0]
+    save_themes(themes + "\nTHEMES['win95'] |= {'title': '#123456', 'face': '#345612'}\n"
+                "THEMES['own'] = THEMES['win95']\n")
+    check("a saved theme shows at once, in title bars and in the bar",
+          lambda: shows((0x12, 0x34, 0x56), (0x34, 0x56, 0x12)) and dock()[0] not in (None, pid), 10)
+    inner.shot("theme-saved")
+    check("a new theme can be chosen", lambda: inner.ask("dock", theme="own")["theme"] == "own")
+    time.sleep(1.5)
+    save_themes(themes + "\nthis does not load\n")
+    pid = dock()[0]
+    check("a theme with a mistake changes nothing",
+          lambda: "this does not load" in open(inner.log, encoding="utf-8").read())
+    time.sleep(1.5)
+    check("and the dock stays", lambda: inner.ask("dock")["theme"] == "own" and dock()[0] == pid)
+    save_themes(themes)
+    check("without it, Soul's own look is back", lambda: inner.ask("dock")["theme"] == "soul")
+    inner.ask("dock", theme="soul")
+    time.sleep(1.5)     # the dock, the circle and the messages start again
+    wait(lambda: len(tiles(inner)) == places, 10)
+    still(inner)
 
     # the doctor in the circle's menu
     with open(f"{folder}/doctor.py", encoding="utf-8") as f:
@@ -190,7 +231,10 @@ if password:            # only where the user is made for this test: never try p
     os.utime(core)
     check("a new core needs a new start", lambda: "log out" in door("reload"))
     os.utime(core, ns=(then.st_atime_ns, then.st_mtime_ns))
+    first = dock()[0]
     check("Soul loads again", lambda: door("reload") == "ok")
+    time.sleep(1.5)
+    check("and a dock that is not newer goes on", lambda: dock()[0] == first)
     check("and its last error goes", lambda: unread() == "0", 12)
 
 

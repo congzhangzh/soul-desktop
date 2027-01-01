@@ -75,10 +75,15 @@ row.pointer = None
 
 
 def follow_code(app, *files):
-    """A part ends when its code was saved, and is started again. Not when the compositor's code changed too: a new part
-    with an old compositor is half a desktop."""
+    """A part ends when its code was saved, or the compositor took new themes, and is started again. Not when the
+    compositor's code changed too: a new part with an old compositor is half a desktop."""
     def saved():
-        return [os.stat(path).st_mtime_ns for path in (*files, __file__)]
+        try:
+            with open(f"{os.environ['SOUL_STATE']}/themes", encoding="utf-8") as f:
+                themes = f.read()
+        except FileNotFoundError:       # a compositor from before it wrote this
+            themes = ""
+        return [themes, *(os.stat(path).st_mtime_ns for path in (*files, __file__))]
 
     started = saved()
 

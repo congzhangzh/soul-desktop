@@ -25,7 +25,7 @@ principale, décide de tout le reste.
 
 - **Vos mains le connaissent déjà.** Un dock, une barre de menus, des fenêtres qui se calent sur les bords, `Super` + flèches :
   peu de choses à apprendre, d'où que vous veniez.
-- **Il est petit.** Environ 4600 lignes de Python et un seul fichier C.
+- **Il est petit.** Environ 4700 lignes de Python et un seul fichier C.
 - **Il tourne là où vous êtes :** dans une fenêtre, sur un vrai écran depuis la page de connexion, ou [loin de là, dans un navigateur](#votre-bureau-partout-avec-freerdp).
 - **Les programmes s'en servent aussi.** Une ligne suffit pour demander les fenêtres, un clic, une touche ou une image : les tests et
   les agents travaillent sur le même bureau que vous.
@@ -261,6 +261,7 @@ le menu du cercle.
 |---|---|---|
 | `rules.py` | l'enregistrer | restent |
 | le dock, les barres, le cercle, les messages, l'inspecteur | l'enregistrer | restent |
+| `theme.py` : les thèmes | l'enregistrer | restent |
 | `compositor.py` : ce que font les fenêtres, les touches et la vue d'ensemble | `Super+R` | restent |
 | `core.c` : le dessin et Wayland | une nouvelle connexion | se ferment |
 
