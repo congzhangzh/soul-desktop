@@ -55,6 +55,8 @@ Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |
 | Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |

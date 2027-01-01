@@ -19,7 +19,7 @@ else
     { run clicks /soul/test/smoke.sh clicks; run care /soul/test/smoke.sh care; } &         # three at a time
     { run smoke /soul/test/smoke.sh; for suite in tiling titlebar recorders sign; do run $suite /soul/test/smoke.sh $suite; done; } &
     run part /soul/test/system-part.sh ""        # it shows what a GTK program says when it does not open
-    for suite in desks menus logout; do run $suite /soul/test/smoke.sh $suite; done
+    for suite in desks menus logout leave; do run $suite /soul/test/smoke.sh $suite; done
     wait
 fi
 red=0

@@ -63,6 +63,8 @@ jobs:
         include:
           - &stable {system: Debian stable, image: "docker.io/library/debian:stable"}
           - &testing {system: Debian testing, image: "docker.io/library/debian:testing"}
+          - &u2604 {system: Ubuntu 26.04, image: "docker.io/library/ubuntu:26.04"}
+          - {system: Ubuntu 26.10, image: "docker.io/library/ubuntu:26.10"}
           - &f44 {system: Fedora 44, image: "registry.fedoraproject.org/fedora:44"}
           - &f45 {system: Fedora 45, image: "registry.fedoraproject.org/fedora:45"}
           - {system: Fedora Rawhide, image: "registry.fedoraproject.org/fedora:rawhide"}
@@ -96,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [*stable, *testing, *f44, *f45, *tumbleweed]
+        include: [*stable, *testing, *u2604, *f44, *f45, *tumbleweed]
     steps: *try
 
   # A real machine of that system, by an action of a third party, read at this commit. The pin does not cover the image
@@ -159,6 +161,19 @@ jobs:
       LACKS: |-
         Gtk4LayerShell 1.0
         GioUnix 2.0
+    steps: *try
+
+  ubuntu-2404:
+    name: "unsupported · Ubuntu 24.04, x64 and arm64 · no dock and bar: no GTK 4 layer shell in its packages (not started there)"
+    if: false
+    needs: wheel-x64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      WHEEL: wheel-x64
+      IMAGE: docker.io/library/ubuntu:24.04
+      LACKS: |-
+        Gtk4LayerShell 1.0
     steps: *try
 
   leap-16:

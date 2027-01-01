@@ -49,6 +49,8 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
 | Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |

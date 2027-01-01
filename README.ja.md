@@ -49,6 +49,8 @@ X11 のプログラムには Xwayland も必要です：`sudo apt install xwayla
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
+| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
 | Red Hat | 10 (AlmaLinux), CentOS Stream 10 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
