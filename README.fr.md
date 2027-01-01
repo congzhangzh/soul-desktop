@@ -69,7 +69,8 @@ principale, décide de tout le reste.
 - Le dock reprend vos favoris de GNOME ou, sans GNOME, une application de chaque sorte installée. Un point marque une application qui
   tourne ; les autres applications ouvertes se trouvent à droite, après un trait.
 - Cliquez sur une application pour la mettre devant, et encore pour sa fenêtre suivante. Le clic du milieu ouvre une nouvelle fenêtre.
-  Le clic droit les liste toutes, et garde l'application dans le dock ou l'en retire.
+  Le clic droit les liste toutes, et garde l'application dans le dock ou l'en retire. Faites glisser une application à une autre place
+  du dock : elle y reste.
 - Le dock est petit, moyen ou grand, à gauche, en bas ou à droite : un clic pour chaque choix dans le menu du cercle.
 - La barre de menus, en haut, contient le menu de Soul, celui de l'application active, et l'horloge avec le nombre de nouveaux messages.
   Le menu de l'application a aussi ses propres commandes, si elle en propose : New tab ou Split right dans Ghostty, par exemple.
@@ -194,7 +195,8 @@ Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 **Où Soul fonctionne :** Debian 13 et testing, Ubuntu 26.04 et 26.10, Fedora 44 et 45, openSUSE Tumbleweed et Arch Linux, sur x86_64 ;
 Debian, Ubuntu 26.04, Fedora et Tumbleweed aussi sur arm64, à construire depuis les sources. Pas sur Debian 12, Ubuntu 24.04, openSUSE Leap ni Red Hat.
 
-Sur FreeBSD, et sur Debian testing en riscv64, l'essentiel marche aussi, à construire depuis les sources. [Tous les systèmes, version par version](#où-soul-fonctionne)
+Sur FreeBSD, et sur Debian testing en riscv64, l'essentiel marche aussi, à construire depuis les sources. Debian GNU/Hurd
+fait tourner Soul dans une machine virtuelle, avec des [correctifs](https://github.com/congzhangzh/soul-os/tree/main/hurd/patches). [Tous les systèmes, version par version](#où-soul-fonctionne)
 
 Les noms de paquets ci-dessus sont ceux de Debian ; `soul doctor` indique ce qui manque sur le vôtre,
 avec la commande qui l'installe.
@@ -331,10 +333,12 @@ Testé le 2027-01-01. « Non pris en charge » est aussi un état : le petit chi
 | **FreeBSD** | x64 | 14.5 ✅<br><sub>l'essentiel, depuis les sources</sub> | 15.2 ✅<br><sub>l'essentiel, depuis les sources</sub> | – |
 | | arm64 | – | 15.2 ✅<br><sub>l'essentiel, depuis les sources</sub> | – |
 | **NetBSD** | x64, arm64 | 10 ⛔<sup>4</sup> | 11.1 ⛔<sup>5</sup> | – |
-| **GNU Hurd** | x64, arm64 | | | ⛔<sup>6</sup> |
+| **GNU Hurd** | x64 | | | Debian ✅<br><sub>dans une machine virtuelle, avec des [correctifs](https://github.com/congzhangzh/soul-os/tree/main/hurd/patches)</sub> |
+| | arm64 | | | ⛔<sup>6</sup> |
 
 ✅ Soul marche au complet · ✅ avec « l'essentiel » : les programmes, la saisie et le dock sont testés, et Soul se construit depuis les sources,
-sur FreeBSD comme le fait `test/system-bsd.sh` · ⛔ non pris en charge : pas prévu, et plus testé · – non testé · vide : cette version n'existe pas
+sur FreeBSD comme le fait `test/system-bsd.sh` · ✅ avec des « correctifs » : le bureau, la saisie et un terminal marchent, pas les programmes X11
+ni le son ; Soul et ce qui se trouve dessous se construisent avec des correctifs, [pas à pas dans Soul OS](https://github.com/congzhangzh/soul-os/blob/main/hurd/README.md) · ⛔ non pris en charge : pas prévu, et plus testé · – non testé · vide : cette version n'existe pas
 
 Pourquoi non pris en charge :
 
@@ -343,7 +347,7 @@ Pourquoi non pris en charge :
 3. son Python, 3.9, est trop ancien
 4. ses paquets n'ont pas wlroots
 5. GTK 4 s'y arrête, seul le cœur de Soul démarre
-6. il n'a pas de bibliothèque Wayland
+6. ses paquets n'ont pas de bibliothèque Wayland
 
 - Debian 13 sur x64 est indispensable : lui seul peut retenir une version. Les autres systèmes sont essayés après chacune. Seul Linux
   sur x64 a un paquet à installer.

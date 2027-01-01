@@ -68,7 +68,7 @@ in C; Python, with asyncio as its only main loop, decides everything else.
 - The dock has your GNOME favourites, or without GNOME one app of each kind you have. A dot marks an app that runs; other
   running apps stand on the right, after a line.
 - Click an app to bring it to the front, and again for its next window. Middle click opens a new window. Right click
-  lists them all, and keeps the app in the dock or removes it.
+  lists them all, and keeps the app in the dock or removes it. Drag an app to another place in the dock, and it stays there.
 - The dock is small, medium or large, at the left, the bottom or the right: one click each in the circle's menu.
 - The menu bar at the top has Soul's menu, the active app's, and the clock with the number of new messages. The app's menu has
   its own commands too, if the app offers them: New tab or Split right in Ghostty, say.
@@ -188,7 +188,8 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 **Where Soul runs:** Debian 13 and testing, Ubuntu 26.04 and 26.10, Fedora 44 and 45, openSUSE Tumbleweed and Arch Linux, on x86_64;
 Debian, Ubuntu 26.04, Fedora and Tumbleweed on arm64 too, built from the source. Not on Debian 12, Ubuntu 24.04, openSUSE Leap or Red Hat.
 
-FreeBSD, and Debian testing on riscv64, run the basics too, built from the source. [Every system, release by release](#where-soul-runs)
+FreeBSD, and Debian testing on riscv64, run the basics too, built from the source, and Debian's GNU Hurd runs Soul
+in a virtual machine, with [patches](https://github.com/congzhangzh/soul-os/tree/main/hurd/patches). [Every system, release by release](#where-soul-runs)
 
 The package names above are Debian's; `soul doctor` names what is missing on yours, with the command that installs it.
 
@@ -323,10 +324,12 @@ Tested on 2027-01-01. Unsupported is a state too: the small number names the rea
 | **FreeBSD** | x64 | 14.5 ✅<br><sub>basics, from source</sub> | 15.2 ✅<br><sub>basics, from source</sub> | – |
 | | arm64 | – | 15.2 ✅<br><sub>basics, from source</sub> | – |
 | **NetBSD** | x64, arm64 | 10 ⛔<sup>4</sup> | 11.1 ⛔<sup>5</sup> | – |
-| **GNU Hurd** | x64, arm64 | | | ⛔<sup>6</sup> |
+| **GNU Hurd** | x64 | | | Debian ✅<br><sub>in a virtual machine, with [patches](https://github.com/congzhangzh/soul-os/tree/main/hurd/patches)</sub> |
+| | arm64 | | | ⛔<sup>6</sup> |
 
 ✅ all of Soul works · ✅ with "basics": programs, typing and the dock are tested, and you build Soul from the source, on FreeBSD the way
-`test/system-bsd.sh` does · ⛔ unsupported: not planned, and no longer tested · – not tested · empty: there is no such release
+`test/system-bsd.sh` does · ✅ with "patches": the desktop, typing and a terminal work, X11 programs and sound do not;
+Soul and the parts below it are built with patches, [step by step in Soul OS](https://github.com/congzhangzh/soul-os/blob/main/hurd/README.md) · ⛔ unsupported: not planned, and no longer tested · – not tested · empty: there is no such release
 
 Why unsupported:
 
@@ -335,7 +338,7 @@ Why unsupported:
 3. its Python, 3.9, is too old
 4. no wlroots in its packages
 5. GTK 4 stops there, only Soul's core starts
-6. no Wayland library
+6. no Wayland library in its packages
 
 - Debian 13 on x64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x64 has
   a package to install.

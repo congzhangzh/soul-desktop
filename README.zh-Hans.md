@@ -57,7 +57,7 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 ![程序坞变小、变大，移到左边、右边，再回到底部](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/dock.webp)
 
 - 程序坞里是你在 GNOME 中收藏的应用；没有 GNOME 时，每一类已安装的应用各放一个。圆点表示应用正在运行；其他正在运行的应用排在右边，用一条线隔开。
-- 点击应用，它就到最前面；再点一次，切换到它的下一个窗口。中键打开新窗口。右键列出它的所有窗口，还可以把应用保留在程序坞里，或从中移除。
+- 点击应用，它就到最前面；再点一次，切换到它的下一个窗口。中键打开新窗口。右键列出它的所有窗口，还可以把应用保留在程序坞里，或从中移除。把应用拖到程序坞里的另一个位置，它就留在那里。
 - 程序坞有小、中、大三种尺寸，可以放在左边、底部或右边：在圆钮的菜单里各点一下即可。
 - 顶部的菜单栏有 Soul 的菜单、当前应用的菜单，还有时钟和新消息的数量。如果应用提供自己的命令，它们也在应用的菜单里，例如 Ghostty 的 New tab 和 Split right。
 - 消息（通知）出现在右上角；点时钟可以打开全部消息。
@@ -159,7 +159,7 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
 **Soul 能在哪些系统上运行：** x86_64 上的 Debian 13 和 testing、Ubuntu 26.04 和 26.10、Fedora 44 和 45、openSUSE Tumbleweed、Arch Linux；Debian、Ubuntu 26.04、Fedora 和 Tumbleweed 在 arm64 上也可以，但要从源码构建。不支持 Debian 12、Ubuntu 24.04、openSUSE Leap 和 Red Hat。
 
-FreeBSD 和 riscv64 上的 Debian testing 也能用基本功能，需要从源码构建。[全部系统，逐个版本](#支持的系统)
+FreeBSD 和 riscv64 上的 Debian testing 也能用基本功能，需要从源码构建。Debian GNU/Hurd 在虚拟机里打上[补丁](https://github.com/congzhangzh/soul-os/tree/main/hurd/patches)也能运行。[全部系统，逐个版本](#支持的系统)
 
 上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你，并给出安装命令。
 
@@ -283,9 +283,10 @@ Soul 站在许多人的工作之上。
 | **FreeBSD** | x64 | 14.5 ✅<br><sub>基本功能，源码构建</sub> | 15.2 ✅<br><sub>基本功能，源码构建</sub> | – |
 | | arm64 | – | 15.2 ✅<br><sub>基本功能，源码构建</sub> | – |
 | **NetBSD** | x64, arm64 | 10 ⛔<sup>4</sup> | 11.1 ⛔<sup>5</sup> | – |
-| **GNU Hurd** | x64, arm64 | | | ⛔<sup>6</sup> |
+| **GNU Hurd** | x64 | | | Debian ✅<br><sub>在虚拟机里，需要[补丁](https://github.com/congzhangzh/soul-os/tree/main/hurd/patches)</sub> |
+| | arm64 | | | ⛔<sup>6</sup> |
 
-✅ Soul 的全部功能可用 · ✅ 带“基本功能”：测试过程序、打字和程序坞，需要从源码构建，FreeBSD 的做法见 `test/system-bsd.sh` · ⛔ 不支持：没有支持计划，也不再测试 · – 没有测试 · 空白：没有这种版本
+✅ Soul 的全部功能可用 · ✅ 带“基本功能”：测试过程序、打字和程序坞，需要从源码构建，FreeBSD 的做法见 `test/system-bsd.sh` · ✅ 带“补丁”：桌面、打字和终端可用，X11 程序和声音不行；Soul 和它下面的部件都要打补丁再构建，[步骤见 Soul OS](https://github.com/congzhangzh/soul-os/blob/main/hurd/README.md) · ⛔ 不支持：没有支持计划，也不再测试 · – 没有测试 · 空白：没有这种版本
 
 不支持的原因：
 
@@ -294,7 +295,7 @@ Soul 站在许多人的工作之上。
 3. 它的 Python 是 3.9，太旧
 4. 软件包里没有 wlroots
 5. GTK 4 会停止，只有 Soul 的核心能启动
-6. 没有 Wayland 库
+6. 软件包里没有 Wayland 库
 
 - x64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x64 上的 Linux 有可安装的软件包。
 - 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。

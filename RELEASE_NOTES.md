@@ -1,5 +1,16 @@
 # Release notes
 
+## 20270101.4
+
+Only the dock changed: coming from 20270101.3 there is no need to log out.
+
+- The dock in your order: drag an app to another place, the others make room, and it stays there after the next login too.
+  This works at the bottom, at the left and at the right.
+- Soul runs on Debian's GNU Hurd, in a virtual machine and with patches: the desktop, typing and a terminal, without X11
+  programs and sound. The patches and the steps are in [Soul OS](https://github.com/congzhangzh/soul-os/blob/main/hurd/README.md).
+- `core.c` builds on FreeBSD as it is.
+- The README: one line for each system, with old stable, stable and testing beside it.
+
 ## 20270101.3
 
 The core changed: log out and in once.

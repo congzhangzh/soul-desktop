@@ -269,7 +269,7 @@ jobs:
       - run: exit 1     # nothing to try yet
 
   hurd:
-    name: "unsupported · GNU Hurd · no Wayland library and no wlroots in its packages"
+    name: "by hand · GNU Hurd · with the patches in congzhangzh/soul-os, in a virtual machine"
     if: false
     runs-on: ubuntu-latest
     steps:
