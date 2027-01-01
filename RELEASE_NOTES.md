@@ -1,5 +1,14 @@
 # Release notes
 
+## 20270101.1
+
+A small repair. After an update the bar restarts by itself; your windows stay open.
+
+- "Log out…" works with larger text too. With GNOME's text size at 1.25, say, the question "close your windows and log out?"
+  closed by itself before anybody saw it, so there was no way to say yes. It now stands in the menu that is open. "Monitors…"
+  opens the same way.
+- Typing with IBus has now been used on a real desktop, and works. Korean there is not confirmed yet.
+
 ## 20261231.4
 
 The core changed: log out and in once.
