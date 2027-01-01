@@ -30,7 +30,14 @@ if [ "${1:-}" = demo ]; then
     exec python3 /soul/test/demo.py "$(command -v soul)" /out "${@:2}"
 fi
 check "doctor finds everything" soul doctor
-check "without Python it names the command" sh -c '! SOUL_PYTHON=/none soul doctor 2> ~/none && grep -q "sudo apt install python3" ~/none'
+case $(. /etc/os-release; echo " ${ID:-} ${ID_LIKE:-} ") in      # by the system's name: soul goes by the program it finds
+    *" arch "*)               how="sudo pacman -S python" ;;
+    *suse*)                   how="sudo zypper install python3" ;;
+    *" fedora "*|*" rhel "*)  how="sudo dnf install python3" ;;
+    *)                        how="sudo apt install python3" ;;
+esac
+export how
+check "without Python it names the command: $how" sh -c '! SOUL_PYTHON=/none soul doctor 2> ~/none && grep -qxF "  $how" ~/none'
 # a made-up computer with two graphics cards: the second one is chosen, then it is gone
 for card in 0:amdgpu:1:06 1:nvidia:0:01; do
     IFS=: read -r n driver first place <<< "$card"; at=~/sys/devices/0000:$place:00.0
