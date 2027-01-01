@@ -133,16 +133,17 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
-**Soul 能在哪些系统上运行：** x86_64 上的 Debian 13 和 testing、Ubuntu 26.04 和 26.10、Fedora 44 和 45、openSUSE Tumbleweed、Arch Linux；Debian、Fedora 和 Tumbleweed 在 arm64 上也可以，但要从源码构建。不支持 Debian 12、Ubuntu 24.04、openSUSE Leap 和 Red Hat。
+**Soul 能在哪些系统上运行：** x86_64 上的 Debian 13 和 testing、Ubuntu 26.04 和 26.10、Fedora 44 和 45、openSUSE Tumbleweed、Arch Linux；Debian、Ubuntu 26.04、Fedora 和 Tumbleweed 在 arm64 上也可以，但要从源码构建。不支持 Debian 12、Ubuntu 24.04、openSUSE Leap 和 Red Hat。
 
 <details>
-<summary>全部系统（2026-12-31 测试），以及有些系统不支持的原因</summary>
+<summary>全部系统（2027-01-01 测试），以及有些系统不支持的原因</summary>
 
 | 家族 | 系统 | x86_64 | arm64 | 说明 |
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 26.04 | ✅ | ✅ | |
+| Ubuntu | 26.10 | ✅ | – | |
 | Ubuntu | 24.04 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |

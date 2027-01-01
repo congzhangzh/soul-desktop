@@ -162,16 +162,17 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 
 **Où Soul fonctionne :** Debian 13 et testing, Ubuntu 26.04 et 26.10, Fedora 44 et 45, openSUSE Tumbleweed et Arch Linux, sur x86_64 ;
-Debian, Fedora et Tumbleweed aussi sur arm64, à construire depuis les sources. Pas sur Debian 12, Ubuntu 24.04, openSUSE Leap ni Red Hat.
+Debian, Ubuntu 26.04, Fedora et Tumbleweed aussi sur arm64, à construire depuis les sources. Pas sur Debian 12, Ubuntu 24.04, openSUSE Leap ni Red Hat.
 
 <details>
-<summary>Tous les systèmes, testés le 2026-12-31, et pourquoi certains ne sont pas pris en charge</summary>
+<summary>Tous les systèmes, testés le 2027-01-01, et pourquoi certains ne sont pas pris en charge</summary>
 
 | Famille | Système | x86_64 | arm64 | Remarques |
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 26.04 | ✅ | ✅ | |
+| Ubuntu | 26.10 | ✅ | – | |
 | Ubuntu | 24.04 | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |

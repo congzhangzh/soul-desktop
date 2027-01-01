@@ -158,16 +158,17 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 X11 programs need Xwayland too: `sudo apt install xwayland`.
 
 **Where Soul runs:** Debian 13 and testing, Ubuntu 26.04 and 26.10, Fedora 44 and 45, openSUSE Tumbleweed and Arch Linux, on x86_64;
-Debian, Fedora and Tumbleweed on arm64 too, built from the source. Not on Debian 12, Ubuntu 24.04, openSUSE Leap or Red Hat.
+Debian, Ubuntu 26.04, Fedora and Tumbleweed on arm64 too, built from the source. Not on Debian 12, Ubuntu 24.04, openSUSE Leap or Red Hat.
 
 <details>
-<summary>Every system, tested on 2026-12-31, and why some are unsupported</summary>
+<summary>Every system, tested on 2027-01-01, and why some are unsupported</summary>
 
 | Family | System | x86_64 | arm64 | Remarks |
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 26.04 | ✅ | ✅ | |
+| Ubuntu | 26.10 | ✅ | – | |
 | Ubuntu | 24.04 | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 unsupported: GTK programs end there, cause unknown |

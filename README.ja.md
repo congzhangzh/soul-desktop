@@ -133,16 +133,17 @@ sudo apt install python3-gi python3-gi-cairo python3-cairo gir1.2-gtk-4.0 gir1.2
 
 X11 のプログラムには Xwayland も必要です：`sudo apt install xwayland`。
 
-**Soul が動くシステム：** x86_64 の Debian 13 と testing、Ubuntu 26.04 と 26.10、Fedora 44 と 45、openSUSE Tumbleweed、Arch Linux。Debian、Fedora、Tumbleweed は、ソースからビルドすれば arm64 でも動きます。Debian 12、Ubuntu 24.04、openSUSE Leap、Red Hat では使えません。
+**Soul が動くシステム：** x86_64 の Debian 13 と testing、Ubuntu 26.04 と 26.10、Fedora 44 と 45、openSUSE Tumbleweed、Arch Linux。Debian、Ubuntu 26.04、Fedora、Tumbleweed は、ソースからビルドすれば arm64 でも動きます。Debian 12、Ubuntu 24.04、openSUSE Leap、Red Hat では使えません。
 
 <details>
-<summary>すべてのシステム（2026-12-31 にテスト）と、対象外の理由</summary>
+<summary>すべてのシステム（2027-01-01 にテスト）と、対象外の理由</summary>
 
 | 系統 | システム | x86_64 | arm64 | 備考 |
 |---|---|:-:|:-:|---|
 | Debian | 13, testing | ✅ | ✅ | |
 | Debian | 12 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない。ほかは起動する |
-| Ubuntu | 26.04, 26.10 | ✅ | – | |
+| Ubuntu | 26.04 | ✅ | ✅ | |
+| Ubuntu | 26.10 | ✅ | – | |
 | Ubuntu | 24.04 | ⛔ | ⛔ | サポート対象外：GTK 4 の layer shell のパッケージがないため、ドックとバーがない |
 | Fedora | 44, 45 | ✅ | ✅ | |
 | Fedora | Rawhide | ✅ | ⛔ | arm64 はサポート対象外：GTK のプログラムが終了してしまう。原因は不明 |
