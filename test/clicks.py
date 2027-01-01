@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from hands import DARK, bar_buttons, bar_menu, circle, circle_menu, crosses, dots, pick, rows, still, tiles, wait
+from hands import DARK, GREY, bar_buttons, bar_menu, circle, circle_menu, crosses, dots, pick, rows, still, tiles, wait
 from pair import app, check, end, inner, keys, outer, state, terminal
 
 
@@ -266,27 +266,35 @@ before = colours()
 menu = circle_menu(inner, 13)
 if menu:
     inner.click(*menu[7])          # the row "Theme": the list of them comes in the menu's place
-    menu = rows(inner, right + 22 - 6, 13)[1:]
-check("the row Theme brings a list of twelve", lambda: len(menu) == 12)
+    still(inner)
 inner.shot("themes-list")
-if menu:
-    inner.click(*menu[3])
+pixel, _, height = inner.picture()     # the heading and the chosen row, Soul, are dark; DOS is the third one below them
+dark = [y for y in range(inner.ask("usable")[1], height) if pixel(right - 30, y) == DARK]
+below = next((y for y in range(dark[0], height) if pixel(right - 30, y) == GREY), 0) if dark else 0
+check("the row Theme brings the list of them", lambda: below)
+if below:
+    inner.click(right - 30, below + (below - dark[0]) * 5 // 4)
 check("a click in the circle's list of themes brings DOS",
       lambda: inner.ask("dock")["theme"] == "dos" and colours() == ((0xAA, 0xAA, 0xAA), (0, 0, 0xAA)))
 inner.shot("theme-dos")
 keys("-k Down", "-k Return")            # not a click: with DOS's font the rows are at other places
 check("the list stays open for the next one", lambda: inner.ask("dock")["theme"] == "win31")
-keys(*["-k Down"] * 4, "-k Return")
+keys(*["-k Down"] * 10, "-k Return")
 check("the keys go over the line to the next group", lambda: inner.ask("dock")["theme"] == "motif")
+keys(*["-k Down"] * 3, "-k Return")
+check("and on to the last one, for which the list scrolls", lambda: inner.ask("dock")["theme"] == "wmaker")
 inner.click(300, 500)
 for name, bar, back in (("win31", (255, 255, 255), (0x9C, 0x9C, 0x9C)), ("win95", (0xC0, 0xC0, 0xC0), (0, 0x80, 0x80)),
                         ("win2000", (0xD4, 0xD0, 0xC8), (0x3A, 0x6E, 0xA5)), ("winxp", None, None),
+                        ("win98", (0xC0, 0xC0, 0xC0), (0x3A, 0x6E, 0xA5)), ("vista", (6, 9, 10), None),
+                        ("win8", (0x18, 0, 0x52), None), ("win7", None, None),
+                        ("win10", (0x10, 0x10, 0x10), None), ("win11", None, None),
                         ("next", (0xAA, 0xAA, 0xAA), (0x55, 0x55, 0x55)), ("mac", None, None),
                         ("gnome", (0, 0, 0), (0x3B, 0x6D, 0x9C)), ("wmaker", None, (0x50, 0x50, 0x75)),
                         ("motif", (0xC4, 0xC4, 0xC4), (0x2F, 0x4F, 0x4F)),
                         ("solaris", (0xAE, 0xB2, 0xC3), (0x4D, 0x70, 0x88))):
     inner.ask("dock", theme=name)
-    check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back) if bar else
+    check(f"the theme {name}", lambda bar=bar, back=back: colours() == (bar, back or colours()[1]) if bar else
           colours()[1] == back if back else colours()[0][2] > 0xA0)
 inner.shot("theme-solaris")
 inner.ask("dock", theme="soul")

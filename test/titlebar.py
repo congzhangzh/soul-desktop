@@ -11,6 +11,11 @@ failed = []
 # The three buttons, and the one under the pointer; in the title bar of another window they are PALE.
 LOOKS = {"soul": ("a6a6b0",) * 3 + ("dcdce2",) * 3, "dos": ("aaaaaa",) * 3 + ("55ffff",) * 3,
          "win95": ("c0c0c0",) * 3 + ("cccccc",) * 3, "winxp": ("ece9d8",) * 3 + ("c1d2ee",) * 3,
+         "win7": ("d2624b",) + ("c5d9ee",) * 2 + ("f08a6c",) + ("e9f4ff",) * 2,
+         "vista": ("c4452f",) + ("b9cccf",) * 2 + ("ee7a5c",) + ("e2f4f7",) * 2,
+         "win8": ("c75050",) + ("6fb4f2",) * 2 + ("e04343",) + ("a5d2fa",) * 2,
+         "win10": ("ffffff",) * 3 + ("f1707a",) + ("e5e5e5",) * 2,
+         "win11": ("f3f3f3",) * 3 + ("e0665c",) + ("dcdcde",) * 2,
          "next": ("aaaaaa",) * 3 + ("d0d0d0",) * 3, "motif": ("c4c4c4",) * 3 + ("d6d6d6",) * 3,
          "wmaker": ("aaaaaa",) * 3 + ("c4c4cc",) * 3,
          "gnome": ("d6d6da",) * 3 + ("f8f8fa",) * 3,
@@ -240,7 +245,8 @@ def answers():
 
 check("GTK hears that Soul draws the bar, and a program that asks itself, as Ghostty does, keeps its own",
       lambda: answers() == {4: 2, 5: 1})
-for name in ("dos", "win95", "winxp", "motif", "next", "mac", "gnome", "wmaker", "soul"):
+for name in ("dos", "win95", "winxp", "vista", "win7", "win8", "win10", "win11", "motif", "next",
+             "mac", "gnome", "wmaker", "soul"):
     soul.ask("dock", theme=name)
     time.sleep(0.5)
     soul.shot(f"theme-{name}")

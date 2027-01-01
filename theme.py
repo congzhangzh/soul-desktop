@@ -72,6 +72,13 @@ box.menu, popover.menu > contents { background: #ffffff; border-radius: 12px; }
     "win95": {"name": "Windows 95", "face": "#c0c0c0", "light": "#ffffff", "dark": "#808080", "title": "#000080",
               "on_title": "#ffffff", "over": "#cccccc", "panel": "#c0c0c0", "mark": "#808080", "back": "#008080",
               "dim": "#004040", "font": SANS, "more": ""},
+    "win98": {"name": "Windows 98", "face": "#c0c0c0", "light": "#ffffff", "dark": "#808080", "title": "#000080",
+              "on_title": "#ffffff", "over": "#cccccc", "panel": "#c0c0c0", "mark": "#808080", "back": "#3a6ea5",
+              "dim": "#1d3753", "font": SANS, "more": """
+.bar, .menu .head, .panel .head { background: linear-gradient(90deg, #000080, #1084d0); }
+.front .tile { background: none; border-color: transparent; }
+.front button.tile:hover { border-color: #ffffff #808080 #808080 #ffffff; }
+"""},
     "win2000": {"name": "Windows 2000", "face": "#d4d0c8", "light": "#ffffff", "dark": "#808080", "title": "#0a246a",
                 "on_title": "#ffffff", "over": "#dedbd5", "panel": "#d4d0c8", "mark": "#808080", "back": "#3a6ea5",
                 "dim": "#1d3753", "font": SANS,
@@ -90,6 +97,119 @@ window.desk { background: linear-gradient(180deg, #3f7fdc, #a9cbf5 62%, #7db53c 
 .front button.tile:hover { background: #4f95f7; }
 .front .dot { background: #ffffff; }
 .menu, popover.menu > contents { background: #ffffff; border-color: #aca899; }
+"""},
+    "vista": {"name": "Windows Vista", "face": "#f0f0f0", "light": "#ffffff", "dark": "#7a8a8c", "title": "#2b5f66",
+              "on_title": "#ffffff", "over": "#d5ecf0", "panel": "#e6eeee", "mark": "#3c9aa8", "back": "#1f6f6a",
+              "dim": "#0a2a2c", "font": '"Segoe UI", "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif',
+              "bars": ("#9fb9bd", "#d3dddf", "#4a5c5f", "#000000", "#5a6668", "#dde8ea"),
+              "buttons": (("#c4452f", "#b9cccf", "#b9cccf"), ("#ee7a5c", "#e2f4f7", "#e2f4f7")), "more": """
+window.desk { background: linear-gradient(160deg, #0c3a44, #1f6f6a 40%, #7fb55a 62%, #14504e 82%, #08262e); }
+.menubar, .front { background: linear-gradient(180deg, #5a6669, #1d2628 48%, #050809 52%, #1a2426); }
+.menubar { border-color: #000000; }
+.menubar button { color: #ffffff; border-radius: 3px; }
+.menubar button:hover, .menubar button:checked { background: linear-gradient(180deg, #7f9094, #3c5054);
+  color: #ffffff; }
+.bar, .menu .head, .panel .head { background: linear-gradient(180deg, #6f8a8e, #2f4f54 48%, #1d3a3f 52%, #35595f); }
+box.menu, popover.menu > contents { background: #f5f6f6; border: 1px solid #979797; }
+.menu button, popover.menu button { border: 1px solid transparent; border-radius: 3px; }
+.menu button:focus, popover.menu button:focus { background: linear-gradient(180deg, #eef8fa, #cde8ee);
+  border-color: #a5d2dc; }
+.menu button:focus label, popover.menu button:focus label, popover.menu .layouts button:focus { color: #000000; }
+.front { border: 1px solid #000000; border-radius: 6px; padding: 3px 6px; }
+.front .line { background: #6a7a7e; }
+.front .tile { background: none; border: 1px solid transparent; border-radius: 4px; }
+.front button.tile:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1));
+  border-color: rgba(255, 255, 255, 0.45); }
+.front .dot { background: #bdf0f6; }
+.circle { background: #1d2628; border-color: #9fb9bd; }
+"""},
+    "win7": {"name": "Windows 7", "face": "#f0f0f0", "light": "#ffffff", "dark": "#8ba0b8", "title": "#3273b8",
+             "on_title": "#ffffff", "over": "#dcebfa", "panel": "#e4edf7", "mark": "#3399ff", "back": "#2a78b8",
+             "dim": "#0c3a66", "font": '"Segoe UI", "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif',
+             "bars": ("#b9d1ea", "#dbe5f0", "#6f8cab", "#000000", "#5a6672", "#e6f0fa"),
+             "buttons": (("#d2624b", "#c5d9ee", "#c5d9ee"), ("#f08a6c", "#e9f4ff", "#e9f4ff")), "more": """
+window.desk { background: radial-gradient(circle at 50% 45%, #8fd0f0, #3a90cc 38%, #1d5f9e 72%, #0f3f74); }
+.menubar { background: linear-gradient(180deg, #e3eef9, #bcd3eb 48%, #a5c3e2 52%, #bfd8f0); border-color: #6f8cab; }
+.bar, .menu .head, .panel .head { background: linear-gradient(180deg, #e3eef9, #bcd3eb 48%, #a5c3e2 52%, #bfd8f0);
+  color: #000000; }
+.menu .head label, .panel .head > label { color: #000000; }
+box.menu, popover.menu > contents { background: #f5f6f7; border: 1px solid #979797; }
+.menu button, popover.menu button { border: 1px solid transparent; border-radius: 3px; }
+.menu button:focus, popover.menu button:focus, .menubar button:hover, .menubar button:checked {
+  background: linear-gradient(180deg, #eaf4fe, #cde4fb); }
+.menu button:focus, popover.menu button:focus { border-color: #aecff7; }
+.menu button:focus label, popover.menu button:focus label, popover.menu .layouts button:focus, .menubar button:hover,
+.menubar button:checked { color: #000000; }
+.menubar button { border-radius: 3px; }
+.front { background: linear-gradient(180deg, #7fa6cf, #40699a 46%, #27507f 54%, #3b6797); border: 1px solid #16324f;
+  border-radius: 6px; padding: 3px 6px; }
+.front .line { background: #16324f; }
+.front .tile { background: none; border: 1px solid transparent; border-radius: 4px; }
+.front button.tile:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2));
+  border-color: rgba(255, 255, 255, 0.6); }
+.front .dot { background: #d8f0ff; }
+.circle { background: #40699a; border-color: #b9d1ea; }
+"""},
+    "win8": {"name": "Windows 8", "face": "#ffffff", "light": "#ffffff", "dark": "#b0b0b0", "title": "#2d89ef",
+             "on_title": "#ffffff", "over": "#dfeefc", "panel": "#f4f4f4", "mark": "#2d89ef", "back": "#1f0068",
+             "dim": "#12003d", "font": '"Segoe UI", "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif',
+             "bars": ("#6fb4f2", "#ebebeb", "#4a98e0", "#000000", "#8a8a8a", "#6fb4f2"),
+             "buttons": (("#c75050", "#6fb4f2", "#6fb4f2"), ("#e04343", "#a5d2fa", "#a5d2fa")), "more": """
+.menubar { background: #180052; border-color: #180052; }
+.menubar button { color: #ffffff; }
+.menubar button:hover, .menubar button:checked { background: #2d89ef; color: #ffffff; }
+box.menu, popover.menu > contents { border: 1px solid #b0b0b0; padding: 2px 0; }
+.bar, .menu .head, .panel .head { background: #2d89ef; color: #ffffff; }
+.front { background: none; border: none; padding: 0; }
+.front .line { background: #ffffff; }
+.front .tile { border: 2px solid #1f0068; background: #2d89ef; }
+.front .tile:nth-child(4n+2) { background: #00a300; }
+.front .tile:nth-child(4n+3) { background: #da532c; }
+.front .tile:nth-child(4n+4) { background: #7e3878; }
+.front button.tile:hover { border-color: #ffffff; }
+.dot { background: #ffffff; border-radius: 0; }
+.card { border: 1px solid #b0b0b0; background: #ffffff; }
+.circle { background: #2d89ef; border-color: #ffffff; }
+"""},
+    "win10": {"name": "Windows 10", "face": "#f2f2f2", "light": "#f2f2f2", "dark": "#cccccc", "title": "#0078d7",
+              "on_title": "#ffffff", "over": "#e5e5e5", "panel": "#f2f2f2", "mark": "#0078d7", "back": "#0a4a8c",
+              "dim": "#06264a", "font": '"Segoe UI", "Open Sans", "Noto Sans", "DejaVu Sans", sans-serif',
+              "bars": ("#ffffff", "#ffffff", "#b4b4b4", "#000000", "#999999", "#ffffff"),
+              "buttons": (("#ffffff",) * 3, ("#f1707a", "#e5e5e5", "#e5e5e5")), "more": """
+window.desk { background: radial-gradient(circle at 68% 48%, #7fd0ff, #1a78c8 22%, #0a4a8c 52%, #041c3c); }
+.menubar { background: #101010; border-color: #101010; }
+.menubar button { color: #ffffff; }
+.menubar button:hover, .menubar button:checked { background: #3a3a3a; color: #ffffff; }
+box.menu, popover.menu > contents { border: 1px solid #a0a0a0; padding: 3px 0; }
+.bar, .menu .head, .panel .head { background: #0078d7; color: #ffffff; }
+.front { background: #101010; border: none; padding: 0 4px; }
+.front .line { background: #4a4a4a; }
+.front .tile { background: none; border-color: transparent; }
+.front button.tile:hover { background: #3a3a3a; }
+.dot { background: #76b9ed; border-radius: 0; min-width: 22px; min-height: 2px; }
+.card { border: 1px solid #cccccc; background: #ffffff; }
+.circle { background: #101010; border-color: #0078d7; }
+"""},
+    "win11": {"name": "Windows 11", "face": "#f9f9f9", "light": "#ffffff", "dark": "#d0d0d4", "title": "#0067c0",
+              "on_title": "#ffffff", "over": "#eaeaec", "panel": "#f3f3f3", "mark": "#0067c0", "back": "#8fb8e0",
+              "dim": "#1b3a5e", "font": '"Segoe UI", "Inter", "Open Sans", "Noto Sans", sans-serif',
+              "bars": ("#f3f3f3", "#fafafa", "#d0d0d4", "#1a1a1a", "#8a8a8e", "#ffffff"),
+              "buttons": (("#f3f3f3",) * 3, ("#e0665c", "#dcdcde", "#dcdcde")), "more": ROUND + """
+window.desk { background: radial-gradient(circle at 50% 78%, #1f6fe0, #4f9bf0 24%, #a9cdf0 52%, #d3e3f2); }
+.menubar { background: rgba(243, 243, 243, 0.92); border-color: #d8d8dc; }
+.menubar button:hover, .menubar button:checked { background: #dfdfe2; color: #1a1a1a; }
+box.menu, popover.menu > contents { background: #f9f9f9; border-radius: 8px; padding: 4px; }
+.menu button, popover.menu button { border-radius: 4px; }
+.menu button:focus, popover.menu button:focus { background: #e6e6e9; }
+.menu button:focus label, popover.menu button:focus label, popover.menu .layouts button:focus { color: #1a1a1a; }
+.bar { background: #f3f3f3; color: #1a1a1a; border-color: #ffffff #d0d0d4 #d0d0d4 #ffffff; }
+.front { background: rgba(243, 243, 243, 0.92); border: 1px solid #d8d8dc; border-radius: 8px; }
+.front .line { background: #c8c8cc; }
+.front .tile, .front button.tile:hover { border-radius: 5px; }
+.front button.tile:hover { background: rgba(255, 255, 255, 0.85); }
+.front button.tile:hover image { -gtk-icon-transform: none; }
+.dot { background: #0067c0; min-width: 14px; min-height: 3px; border-radius: 2px; }
+.circle { background: rgba(243, 243, 243, 0.92); border-color: #0067c0; }
 """},
     "motif": {"name": "Motif", "face": "#c4c4c4", "light": "#ffffff", "dark": "#6b6b6b", "title": "#5f9ea0",
               "on_title": "#000000", "over": "#d6d6d6", "panel": "#c4c4c4", "mark": "#6b6b6b", "back": "#2f4f4f",

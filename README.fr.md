@@ -23,7 +23,7 @@ principale, décide de tout le reste.
 
 - **Vos mains le connaissent déjà.** Un dock, une barre de menus, des fenêtres qui se calent sur les bords, `Super` + flèches :
   peu de choses à apprendre, d'où que vous veniez.
-- **Il est petit.** Environ 4500 lignes de Python et un seul fichier C.
+- **Il est petit.** Environ 4600 lignes de Python et un seul fichier C.
 - **Il tourne là où vous êtes :** dans une fenêtre, sur un vrai écran depuis la page de connexion, ou [loin de là, dans un navigateur](#votre-bureau-partout-avec-freerdp).
 - **Les programmes s'en servent aussi.** Une ligne suffit pour demander les fenêtres, un clic, une touche ou une image : les tests et
   les agents travaillent sur le même bureau que vous.
@@ -167,7 +167,7 @@ Choisissez-en un dans le menu du cercle. Il y a quatre familles :
 | Famille | Thèmes |
 |---|---|
 | Soul et les bureaux d'aujourd'hui | l'aspect propre à Soul, macOS, GNOME |
-| Microsoft | DOS, Windows 3.1, 95, 2000, XP |
+| Microsoft | DOS, Windows 3.1, 95, 98, 2000, XP, Vista, 7, 8, 10, 11 |
 | Motif | Motif, Solaris (CDE) |
 | NeXTSTEP | NeXTSTEP, Window Maker |
 

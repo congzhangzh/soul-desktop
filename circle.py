@@ -158,7 +158,10 @@ class Circle:
             while old := box.get_first_child():
                 box.remove(old)
             head("Theme")
-            names = {}
+            names, looks = {}, Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.append(Gtk.ScrolledWindow(      # it scrolls with larger text on a low screen
+                child=looks, hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+                max_content_height=self.room[1] - 44))
 
             def show(now):
                 for key, name in names.items():
@@ -166,11 +169,11 @@ class Circle:
 
             for key, look in THEMES.items():
                 if "line" in look:
-                    box.append(Gtk.Separator())
+                    looks.append(Gtk.Separator())
                 names[key] = text("")
                 button = row(names[key])
                 button.connect("clicked", lambda _, key=key: show(ask("dock", theme=key)))
-                box.append(button)
+                looks.append(button)
             now = ask("dock")
             show(now)
             place()
