@@ -78,6 +78,12 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 
 它们都是 Soul 参照这些系统自己画的，没有复制任何东西。
 
+### 看看内部
+
+`Super+I` 用平实的文字显示 Soul 正在做什么，并在指针下的窗口周围画一条线。圆钮菜单里的“A Soul inside this one”在窗口里打开第二个桌面，可以放心试验，不影响你自己的桌面。
+
+![窗口移动时检查器在计数；然后在第一个 Soul 里打开第二个](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
+
 ### 还有
 
 - 右上角的**圆钮**管理 Soul 自己，就像虚拟机查看器里的那种：最小化、最大化、全屏、退出，以及在这个 Soul 里再开一个 Soul。
@@ -135,39 +141,7 @@ X11 程序还需要 Xwayland：`sudo apt install xwayland`。
 
 **Soul 能在哪些系统上运行：** x86_64 上的 Debian 13 和 testing、Ubuntu 26.04 和 26.10、Fedora 44 和 45、openSUSE Tumbleweed、Arch Linux；Debian、Ubuntu 26.04、Fedora 和 Tumbleweed 在 arm64 上也可以，但要从源码构建。不支持 Debian 12、Ubuntu 24.04、openSUSE Leap 和 Red Hat。
 
-<details>
-<summary>全部系统（2027-01-01 测试），以及有些系统不支持的原因</summary>
-
-| 家族 | 系统 | 版本类型 | x86_64 | arm64 | 说明 |
-|---|---|---|:-:|:-:|---|
-| Debian | 12 | 旧稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Debian | 13 | 稳定版 | ✅ | ✅ | |
-| Debian | testing | 测试版 | ✅ | ✅ | |
-| Ubuntu | 24.04 | 旧稳定版，LTS | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
-| Ubuntu | 26.04 | 稳定版，LTS | ✅ | ✅ | |
-| Ubuntu | 26.10 | 稳定版，短期支持 | ✅ | – | |
-| Fedora | 44 | 旧稳定版 | ✅ | ✅ | |
-| Fedora | 45 | 稳定版 | ✅ | ✅ | |
-| Fedora | Rawhide | 测试版 | ✅ | ⛔ | arm64 不支持：GTK 程序会自行退出，原因不明 |
-| Red Hat | 9 | 旧稳定版 | ⛔ | ⛔ | 不支持：它的 Python 是 3.9，太旧 |
-| Red Hat | 10 (AlmaLinux) | 稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| Red Hat | CentOS Stream 10 | 测试版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Leap 16.0 | 旧稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Leap 16.1 | 稳定版 | ⛔ | ⛔ | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
-| SUSE | openSUSE Tumbleweed | 滚动更新 | ✅ | ✅ | |
-| Arch | Arch Linux | 滚动更新 | ✅ | – | |
-| BSD | FreeBSD 14.5 | 旧稳定版 | 🔧 | – | 需要从源码构建，做法见 `test/system-bsd.sh` |
-| BSD | FreeBSD 15.2 | 稳定版 | 🔧 | 🔧 | 需要从源码构建，做法见 `test/system-bsd.sh` |
-| BSD | NetBSD 11.1 | 稳定版 | ⛔ | ⛔ | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
-| GNU | Hurd | 测试版 | ⛔ | ⛔ | 不支持：没有 Wayland 库 |
-
-✅ Soul 的全部功能 · 🔧 程序、打字和程序坞都能用，其余没有测试 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
-
-- x86_64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x86_64 上的 Linux 有可安装的软件包。
-- 在 riscv64 上，Debian testing 能启动 Soul，程序、打字和程序坞都能用。
-- 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
-
-</details>
+FreeBSD 和 riscv64 上的 Debian testing 也能用基本功能，需要从源码构建。[全部系统，逐个版本](#支持的系统)
 
 上面的软件包名称是 Debian 的；你的系统上缺什么，`soul doctor` 会告诉你，并给出安装命令。
 
@@ -242,12 +216,6 @@ soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
 
 然后在登录界面选择 Soul（在 GDM 里：选好用户名之后点齿轮）。Ctrl+Alt+F1 到 F12 照常切换终端，离开 Soul 时窗口会等着你。有两块显卡时，`soul gpu` 列出它们，`soul gpu nvidia` 选择负责绘图的那块，下次登录生效。如果你已经登录了另一个桌面，GDM 会先要求结束那一个。
 
-## 看看内部
-
-`Super+I` 用平实的文字显示 Soul 正在做什么，并在指针下的窗口周围画一条线。圆钮菜单里的“A Soul inside this one”在窗口里打开第二个桌面，可以放心试验，不影响你自己的桌面。
-
-![窗口移动时检查器在计数；然后在第一个 Soul 里打开第二个](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
-
 ## 给智能体和测试
 
 ```
@@ -294,6 +262,38 @@ Soul 站在许多人的工作之上。
 - **KDE 和 GNOME：** 它们争论，我倾听，两个我都爱，更偏爱 GNOME 一点。
 - **DOS，还有 QBasic、Turbo C 和 Turbo Pascal：** 我的黑客岁月，那时我用 `DEBUG.EXE` 写汇编。
 - **Windows 3.2、95、98、2000、Me、XP、7、8、10 和 11** 也是这一路的一部分。我自己最喜欢 Windows 2000。
+
+## 支持的系统
+
+2027-01-01 测试。不支持的系统也各占一行，并写明原因。
+
+| 家族 | 系统 | 版本类型 | x86_64 | arm64 | riscv64 | 说明 |
+|---|---|---|:-:|:-:|:-:|---|
+| Debian | 12 | 旧稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Debian | 13 | 稳定版 | ✅ | ✅ | – | |
+| Debian | testing | 测试版 | ✅ | ✅ | ✅<br><sub>基本功能，源码构建</sub> | riscv64：在模拟的处理器上测试过程序、打字和程序坞 |
+| Ubuntu | 24.04 | 旧稳定版，LTS | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏 |
+| Ubuntu | 26.04 | 稳定版，LTS | ✅ | ✅ | – | |
+| Ubuntu | 26.10 | 稳定版，短期支持 | ✅ | – | – | |
+| Fedora | 44 | 旧稳定版 | ✅ | ✅ | – | |
+| Fedora | 45 | 稳定版 | ✅ | ✅ | – | |
+| Fedora | Rawhide | 测试版 | ✅ | ⛔ | – | arm64 不支持：GTK 程序会自行退出，原因不明 |
+| Red Hat | 9 | 旧稳定版 | ⛔ | ⛔ | – | 不支持：它的 Python 是 3.9，太旧 |
+| Red Hat | 10 (AlmaLinux) | 稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| Red Hat | CentOS Stream 10 | 测试版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Leap 16.0 | 旧稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Leap 16.1 | 稳定版 | ⛔ | ⛔ | – | 不支持：软件包里没有 GTK 4 layer shell，所以没有程序坞和菜单栏；其余部分能启动 |
+| SUSE | openSUSE Tumbleweed | 滚动更新 | ✅ | ✅ | – | |
+| Arch | Arch Linux | 滚动更新 | ✅ | – | – | |
+| BSD | FreeBSD 14.5 | 旧稳定版 | ✅<br><sub>基本功能，源码构建</sub> | – | – | 已测试：程序、打字和程序坞；构建方法见 `test/system-bsd.sh` |
+| BSD | FreeBSD 15.2 | 稳定版 | ✅<br><sub>基本功能，源码构建</sub> | ✅<br><sub>基本功能，源码构建</sub> | – | 已测试：程序、打字和程序坞；构建方法见 `test/system-bsd.sh` |
+| BSD | NetBSD 11.1 | 稳定版 | ⛔ | ⛔ | – | 不支持：GTK 4 会停止，只有 Soul 的核心能启动 |
+| GNU | Hurd | 测试版 | ⛔ | ⛔ | – | 不支持：没有 Wayland 库 |
+
+✅ 能用，Soul 的全部功能；带小字的只测试了基本功能 · ⛔ 不支持，原因见说明：没有支持计划，也不再测试 · – 没有测试
+
+- x86_64 上的 Debian 13 是必须的：只有它能拦住发布，其他系统在每次发布之后再试。只有 x86_64 上的 Linux 有可安装的软件包。
+- 以上都在容器、虚拟机或模拟器里测试，没有真实的屏幕、显卡和声音。
 
 ## 许可证
 

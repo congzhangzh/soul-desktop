@@ -92,6 +92,13 @@ Choose one in the circle's menu. There are four families:
 
 Soul draws them all itself, after those systems; nothing is copied from them.
 
+### Look inside
+
+`Super+I` shows what Soul is doing, in plain words, and draws a line around the window under the pointer. "A Soul inside this
+one" in the circle's menu opens a second desktop in a window, to try things without a risk to yours.
+
+![The inspector counts while a window moves; then a second Soul opens inside the first](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
+
 ### And more
 
 - **The circle** in the upper right corner is for Soul itself, as in a virtual machine's viewer: minimize, maximize, full
@@ -160,41 +167,7 @@ X11 programs need Xwayland too: `sudo apt install xwayland`.
 **Where Soul runs:** Debian 13 and testing, Ubuntu 26.04 and 26.10, Fedora 44 and 45, openSUSE Tumbleweed and Arch Linux, on x86_64;
 Debian, Ubuntu 26.04, Fedora and Tumbleweed on arm64 too, built from the source. Not on Debian 12, Ubuntu 24.04, openSUSE Leap or Red Hat.
 
-<details>
-<summary>Every system, tested on 2027-01-01, and why some are unsupported</summary>
-
-| Family | System | Release | x86_64 | arm64 | Remarks |
-|---|---|---|:-:|:-:|---|
-| Debian | 12 | old stable | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Debian | 13 | stable | ✅ | ✅ | |
-| Debian | testing | testing | ✅ | ✅ | |
-| Ubuntu | 24.04 | old stable, LTS | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
-| Ubuntu | 26.04 | stable, LTS | ✅ | ✅ | |
-| Ubuntu | 26.10 | stable, short-term | ✅ | – | |
-| Fedora | 44 | old stable | ✅ | ✅ | |
-| Fedora | 45 | stable | ✅ | ✅ | |
-| Fedora | Rawhide | testing | ✅ | ⛔ | arm64 unsupported: GTK programs end there, cause unknown |
-| Red Hat | 9 | old stable | ⛔ | ⛔ | Unsupported: its Python, 3.9, is too old |
-| Red Hat | 10 (AlmaLinux) | stable | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| Red Hat | CentOS Stream 10 | testing | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| SUSE | openSUSE Leap 16.0 | old stable | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| SUSE | openSUSE Leap 16.1 | stable | ⛔ | ⛔ | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
-| SUSE | openSUSE Tumbleweed | rolling | ✅ | ✅ | |
-| Arch | Arch Linux | rolling | ✅ | – | |
-| BSD | FreeBSD 14.5 | old stable | 🔧 | – | to build from the source, the way `test/system-bsd.sh` does it |
-| BSD | FreeBSD 15.2 | stable | 🔧 | 🔧 | to build from the source, the way `test/system-bsd.sh` does it |
-| BSD | NetBSD 11.1 | stable | ⛔ | ⛔ | Unsupported: GTK 4 stops there, only Soul's core starts |
-| GNU | Hurd | testing | ⛔ | ⛔ | Unsupported: it has no Wayland library |
-
-✅ all of Soul · 🔧 programs, typing and the dock work, the rest is not tested · ⛔ unsupported, for the reason named: not planned, and no
-longer tested · – not tested
-
-- Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has
-  a package to install.
-- On riscv64, Debian testing starts Soul, with programs, typing and the dock.
-- All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
-
-</details>
+FreeBSD, and Debian testing on riscv64, run the basics too, built from the source. [Every system, release by release](#where-soul-runs)
 
 The package names above are Debian's; `soul doctor` names what is missing on yours, with the command that installs it.
 
@@ -278,13 +251,6 @@ usual, and your windows wait while Soul is away. With two graphics cards, `soul 
 chooses the one that draws, from the next login. If you are already logged in to another desktop, GDM asks to end that one
 first.
 
-## Look inside
-
-`Super+I` shows what Soul is doing, in plain words, and draws a line around the window under the pointer. "A Soul inside this
-one" in the circle's menu opens a second desktop in a window, to try things without a risk to yours.
-
-![The inspector counts while a window moves; then a second Soul opens inside the first](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
-
 ## For agents and tests
 
 ```
@@ -336,6 +302,40 @@ Soul stands on the work of many people.
 - **KDE and GNOME:** they argue, I listen, and I love them both, GNOME a little more.
 - **DOS, with QBasic, Turbo C and Turbo Pascal:** my hacker days, when I wrote assembly in `DEBUG.EXE`.
 - **Windows 3.2, 95, 98, 2000, Me, XP, 7, 8, 10 and 11** were part of the way too. My own favourite is Windows 2000.
+
+## Where Soul runs
+
+Tested on 2027-01-01. An unsupported system keeps its row too, with the reason.
+
+| Family | System | Release | x86_64 | arm64 | riscv64 | Remarks |
+|---|---|---|:-:|:-:|:-:|---|
+| Debian | 12 | old stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Debian | 13 | stable | ✅ | ✅ | – | |
+| Debian | testing | testing | ✅ | ✅ | ✅<br><sub>basics, from source</sub> | riscv64: tested on an emulated processor: programs, typing and the dock |
+| Ubuntu | 24.04 | old stable, LTS | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar |
+| Ubuntu | 26.04 | stable, LTS | ✅ | ✅ | – | |
+| Ubuntu | 26.10 | stable, short-term | ✅ | – | – | |
+| Fedora | 44 | old stable | ✅ | ✅ | – | |
+| Fedora | 45 | stable | ✅ | ✅ | – | |
+| Fedora | Rawhide | testing | ✅ | ⛔ | – | arm64 unsupported: GTK programs end there, cause unknown |
+| Red Hat | 9 | old stable | ⛔ | ⛔ | – | Unsupported: its Python, 3.9, is too old |
+| Red Hat | 10 (AlmaLinux) | stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| Red Hat | CentOS Stream 10 | testing | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| SUSE | openSUSE Leap 16.0 | old stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| SUSE | openSUSE Leap 16.1 | stable | ⛔ | ⛔ | – | Unsupported: no GTK 4 layer shell in its packages, so no dock and bar; the rest starts |
+| SUSE | openSUSE Tumbleweed | rolling | ✅ | ✅ | – | |
+| Arch | Arch Linux | rolling | ✅ | – | – | |
+| BSD | FreeBSD 14.5 | old stable | ✅<br><sub>basics, from source</sub> | – | – | tested: programs, typing and the dock; build it the way `test/system-bsd.sh` does |
+| BSD | FreeBSD 15.2 | stable | ✅<br><sub>basics, from source</sub> | ✅<br><sub>basics, from source</sub> | – | tested: programs, typing and the dock; build it the way `test/system-bsd.sh` does |
+| BSD | NetBSD 11.1 | stable | ⛔ | ⛔ | – | Unsupported: GTK 4 stops there, only Soul's core starts |
+| GNU | Hurd | testing | ⛔ | ⛔ | – | Unsupported: it has no Wayland library |
+
+✅ it works, all of Soul; with the small note, only the basics are tested · ⛔ unsupported, for the reason named: not planned, and no
+longer tested · – not tested
+
+- Debian 13 on x86_64 is the must: only it can hold a release. The other systems are tried after each one. Only Linux on x86_64 has
+  a package to install.
+- All of this ran in containers, virtual machines or emulators, without a real screen, a graphics card or sound.
 
 ## License
 

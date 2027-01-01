@@ -94,6 +94,13 @@ Choisissez-en un dans le menu du cercle. Il y a quatre familles :
 
 Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 
+### Regarder à l'intérieur
+
+`Super+I` montre ce que fait Soul, en mots simples, et trace une ligne autour de la fenêtre sous le pointeur. « A Soul inside this one »,
+dans le menu du cercle, ouvre un second bureau dans une fenêtre, pour essayer des choses sans risque pour le vôtre.
+
+![L'inspecteur compte pendant qu'une fenêtre bouge ; puis un second Soul s'ouvre dans le premier](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
+
 ### Et encore
 
 - **Le cercle**, en haut à droite, concerne Soul lui-même, comme dans la visionneuse d'une machine virtuelle : réduire, agrandir, plein
@@ -164,41 +171,7 @@ Les programmes X11 ont aussi besoin de Xwayland : `sudo apt install xwayland`.
 **Où Soul fonctionne :** Debian 13 et testing, Ubuntu 26.04 et 26.10, Fedora 44 et 45, openSUSE Tumbleweed et Arch Linux, sur x86_64 ;
 Debian, Ubuntu 26.04, Fedora et Tumbleweed aussi sur arm64, à construire depuis les sources. Pas sur Debian 12, Ubuntu 24.04, openSUSE Leap ni Red Hat.
 
-<details>
-<summary>Tous les systèmes, testés le 2027-01-01, et pourquoi certains ne sont pas pris en charge</summary>
-
-| Famille | Système | Version | x86_64 | arm64 | Remarques |
-|---|---|---|:-:|:-:|---|
-| Debian | 12 | ancienne stable | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| Debian | 13 | stable | ✅ | ✅ | |
-| Debian | testing | testing | ✅ | ✅ | |
-| Ubuntu | 24.04 | ancienne stable, LTS | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
-| Ubuntu | 26.04 | stable, LTS | ✅ | ✅ | |
-| Ubuntu | 26.10 | stable, courte durée | ✅ | – | |
-| Fedora | 44 | ancienne stable | ✅ | ✅ | |
-| Fedora | 45 | stable | ✅ | ✅ | |
-| Fedora | Rawhide | testing | ✅ | ⛔ | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |
-| Red Hat | 9 | ancienne stable | ⛔ | ⛔ | Non pris en charge : son Python, 3.9, est trop ancien |
-| Red Hat | 10 (AlmaLinux) | stable | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| Red Hat | CentOS Stream 10 | testing | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| SUSE | openSUSE Leap 16.0 | ancienne stable | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| SUSE | openSUSE Leap 16.1 | stable | ⛔ | ⛔ | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
-| SUSE | openSUSE Tumbleweed | continue | ✅ | ✅ | |
-| Arch | Arch Linux | continue | ✅ | – | |
-| BSD | FreeBSD 14.5 | ancienne stable | 🔧 | – | à construire depuis les sources, comme le fait `test/system-bsd.sh` |
-| BSD | FreeBSD 15.2 | stable | 🔧 | 🔧 | à construire depuis les sources, comme le fait `test/system-bsd.sh` |
-| BSD | NetBSD 11.1 | stable | ⛔ | ⛔ | Non pris en charge : GTK 4 s'y arrête, seul le cœur de Soul démarre |
-| GNU | Hurd | testing | ⛔ | ⛔ | Non pris en charge : il n'a pas de bibliothèque Wayland |
-
-✅ Soul au complet · 🔧 les programmes, la saisie et le dock marchent, le reste n'est pas testé · ⛔ non pris en charge, pour la
-raison indiquée : pas prévu, et plus testé · – non testé
-
-- Debian 13 sur x86_64 est indispensable : lui seul peut retenir une version. Les autres systèmes sont essayés après chacune. Seul Linux
-  sur x86_64 a un paquet à installer.
-- Sur riscv64, Debian testing démarre Soul, avec les programmes, la saisie et le dock.
-- Tout cela a tourné dans des conteneurs, des machines virtuelles ou des émulateurs, sans vrai écran, ni carte graphique, ni son.
-
-</details>
+Sur FreeBSD, et sur Debian testing en riscv64, l'essentiel marche aussi, à construire depuis les sources. [Tous les systèmes, version par version](#où-soul-fonctionne)
 
 Les noms de paquets ci-dessus sont ceux de Debian ; `soul doctor` indique ce qui manque sur le vôtre,
 avec la commande qui l'installe.
@@ -285,13 +258,6 @@ terminal comme d'habitude, et vos fenêtres attendent pendant l'absence de Soul.
 `soul gpu nvidia` choisit celle qui dessine, dès la prochaine connexion. Si vous êtes déjà connecté à un autre bureau, GDM demande
 d'abord de fermer celui-là.
 
-## Regarder à l'intérieur
-
-`Super+I` montre ce que fait Soul, en mots simples, et trace une ligne autour de la fenêtre sous le pointeur. « A Soul inside this one »,
-dans le menu du cercle, ouvre un second bureau dans une fenêtre, pour essayer des choses sans risque pour le vôtre.
-
-![L'inspecteur compte pendant qu'une fenêtre bouge ; puis un second Soul s'ouvre dans le premier](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/debug.webp)
-
 ## Pour les agents et les tests
 
 ```
@@ -344,6 +310,40 @@ Soul repose sur le travail de beaucoup de gens.
 - **KDE et GNOME :** ils débattent, j'écoute, et j'aime les deux, GNOME un peu plus.
 - **DOS, avec QBasic, Turbo C et Turbo Pascal :** mes années de hacker, quand j'écrivais de l'assembleur dans `DEBUG.EXE`.
 - **Windows 3.2, 95, 98, 2000, Me, XP, 7, 8, 10 et 11** ont aussi fait partie du chemin. Mon préféré est Windows 2000.
+
+## Où Soul fonctionne
+
+Testé le 2027-01-01. Un système non pris en charge garde aussi sa ligne, avec la raison.
+
+| Famille | Système | Version | x86_64 | arm64 | riscv64 | Remarques |
+|---|---|---|:-:|:-:|:-:|---|
+| Debian | 12 | ancienne stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Debian | 13 | stable | ✅ | ✅ | – | |
+| Debian | testing | testing | ✅ | ✅ | ✅<br><sub>l'essentiel, depuis les sources</sub> | riscv64 : testé sur un processeur émulé : les programmes, la saisie et le dock |
+| Ubuntu | 24.04 | ancienne stable, LTS | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre |
+| Ubuntu | 26.04 | stable, LTS | ✅ | ✅ | – | |
+| Ubuntu | 26.10 | stable, courte durée | ✅ | – | – | |
+| Fedora | 44 | ancienne stable | ✅ | ✅ | – | |
+| Fedora | 45 | stable | ✅ | ✅ | – | |
+| Fedora | Rawhide | testing | ✅ | ⛔ | – | arm64 non pris en charge : les programmes GTK s'y arrêtent, cause inconnue |
+| Red Hat | 9 | ancienne stable | ⛔ | ⛔ | – | Non pris en charge : son Python, 3.9, est trop ancien |
+| Red Hat | 10 (AlmaLinux) | stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| Red Hat | CentOS Stream 10 | testing | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| SUSE | openSUSE Leap 16.0 | ancienne stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| SUSE | openSUSE Leap 16.1 | stable | ⛔ | ⛔ | – | Non pris en charge : ses paquets n'ont pas le « layer shell » de GTK 4, donc ni dock ni barre ; le reste démarre |
+| SUSE | openSUSE Tumbleweed | continue | ✅ | ✅ | – | |
+| Arch | Arch Linux | continue | ✅ | – | – | |
+| BSD | FreeBSD 14.5 | ancienne stable | ✅<br><sub>l'essentiel, depuis les sources</sub> | – | – | testé : les programmes, la saisie et le dock ; à construire comme le fait `test/system-bsd.sh` |
+| BSD | FreeBSD 15.2 | stable | ✅<br><sub>l'essentiel, depuis les sources</sub> | ✅<br><sub>l'essentiel, depuis les sources</sub> | – | testé : les programmes, la saisie et le dock ; à construire comme le fait `test/system-bsd.sh` |
+| BSD | NetBSD 11.1 | stable | ⛔ | ⛔ | – | Non pris en charge : GTK 4 s'y arrête, seul le cœur de Soul démarre |
+| GNU | Hurd | testing | ⛔ | ⛔ | – | Non pris en charge : il n'a pas de bibliothèque Wayland |
+
+✅ ça marche, Soul au complet ; avec la petite note, seul l'essentiel est testé · ⛔ non pris en charge, pour la
+raison indiquée : pas prévu, et plus testé · – non testé
+
+- Debian 13 sur x86_64 est indispensable : lui seul peut retenir une version. Les autres systèmes sont essayés après chacune. Seul Linux
+  sur x86_64 a un paquet à installer.
+- Tout cela a tourné dans des conteneurs, des machines virtuelles ou des émulateurs, sans vrai écran, ni carte graphique, ni son.
 
 ## Licence
 
