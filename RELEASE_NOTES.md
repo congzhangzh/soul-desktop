@@ -1,5 +1,12 @@
 # Release notes
 
+## next
+
+- The size of the text: small, medium or large, in the circle's menu. Soul's own menus, messages, title bars and lock follow
+  at once, and so do programs that know the setting, such as GTK's.
+- Light or dark reaches the programs also on a system without the tool gsettings.
+- The circle's menu stays whole in a low window: its rows move together, and what is still too much scrolls.
+
 ## 20270102.7
 
 - Slides that show Soul, as PDFs in the book's five languages: 15 pages with contents and bookmarks, the first ten for

@@ -165,7 +165,7 @@ if password:            # only where the user is made for this test: never try p
         """Open its page; is a row lit, so one that copies a command?"""
         with open(f"{folder}/doctor.py", "w", encoding="utf-8") as f:
             f.write(code)
-        pick(inner, circle_menu(inner, 15), 11)
+        pick(inner, circle_menu(inner, 16), 12)
         hangs = code is HANGS and wait(doctors, 3)
         hangs = not wait(lambda: not doctors(), 1 if hangs else 12)
         still(inner)
@@ -219,7 +219,7 @@ if password:            # only where the user is made for this test: never try p
         pid = f.read()
     save(code.replace("cannot do", "never heard of"))
     check("saved code waits", lambda: "cannot do" in door("nothing"))
-    pick(inner, circle_menu(inner, 15), 12)
+    pick(inner, circle_menu(inner, 16), 13)
     check("the circle loads it", lambda: "never heard of" in door("nothing"))
     check("the windows are the same, in the same process", lambda: windows and inner.ask("state") == own
           and [(w["id"], w["box"]) for w in inner.ask("windows")] == windows and os.path.exists(f"/proc/{pid}"))
@@ -379,9 +379,9 @@ def nested():
     return found
 
 
-def nest(soul):
+def nest(soul, how=None):
     before = nested()
-    pick(soul, circle_menu(soul, 15), 13)
+    how() if how else pick(soul, circle_menu(soul, 16), 14)
     if not wait(lambda: nested() - before, 10):
         return None
     new = Nested((nested() - before).pop())
@@ -404,7 +404,7 @@ with open(saved, "w", encoding="utf-8") as own:
     own.write(text)
 deeper = first and nest(first)
 check("and that one a Soul inside itself", lambda: deeper and len(first.ask("windows")) == 1)
-deepest = deeper and nest(deeper)
+deepest = deeper and nest(deeper, lambda: deeper.ask("nest"))      # so low that its menu scrolls
 check("three levels deep too", lambda: deepest and len(deeper.ask("windows")) == 1)
 for soul in filter(None, (deepest, deeper, first)):
     soul.ask("quit")

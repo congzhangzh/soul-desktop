@@ -70,14 +70,14 @@ from theme import wear  # noqa: E402
 CSS = """
 window { background: linear-gradient(160deg, #2b3145, #14161f); }
 label { color: #ffffff; }
-.time { font-size: 72px; font-weight: 700; }
-.day { font-size: 18px; }
+.time { font-size: 54pt; font-weight: 700; }
+.day { font-size: 13.5pt; }
 .user { margin-top: 48px; font-weight: 700; }
 .wrong { color: #ffb4a8; }
 .who { border-radius: 0; background: none; color: #ffffff; border: 2px solid transparent; box-shadow: none; }
 .who:checked { background: #3b4564; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2; }
 .desks { margin-top: 28px; }
-.desks .who { font-size: 13px; }
+.desks .who { font-size: 9.75pt; }
 entry { border-radius: 0; min-width: 240px; min-height: 34px; background: #b4b4bc; color: #1f1f24; border: 2px solid;
   border-color: #5c5c66 #dcdce2 #dcdce2 #5c5c66; box-shadow: none; outline: none; }
 """

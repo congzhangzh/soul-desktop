@@ -61,11 +61,13 @@ def buttons(under, faces, overs, edge, sign):
     return made
 
 
-def words(text, colours):
+def words(text, colours, scale=1.0):
     """A window's title in two rows, in the colour for the active title bar and in the one for the others."""
     def layout(c):
         words = PangoCairo.create_layout(c)
-        words.set_font_description(Pango.FontDescription("Sans Bold 10"))
+        font = Pango.FontDescription("Sans Bold 10")
+        font.set_size(round(10 * min(scale, 1.5) * Pango.SCALE))        # larger ones do not fit the bar
+        words.set_font_description(font)
         words.set_text(" ".join(text.split())[:300], -1)
         words.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
         words.set_width(600 * Pango.SCALE)

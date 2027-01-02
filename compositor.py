@@ -84,6 +84,7 @@ class Soul:
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
         self.look = "soul", False       # the theme, and is it dark
+        self.text = 0       # how large words are, 1 as they were made; the system's own setting. 0: nobody chose
         self.menu = None        # the layout menu, while it is open: [its window, x, y, what is under the pointer]
         self.soon = None        # a timer: the menu opens, or closes
         self.over = None        # where the dragged window would go now: (place, the box of the monitor)
@@ -508,7 +509,7 @@ class Soul:
                 "box": self.box(win) if win else None}
 
     # -- the dock's size, side and apps, and the theme; the parts follow the file --
-    def dock(self, size="", side="", look="", keep=None, light="", night=""):
+    def dock(self, size="", side="", look="", keep=None, light="", night="", text=""):
         """What is chosen, after a new choice if there is one. Without "apps" in it the dock finds its own."""
         wish = {"size": "medium", "side": "bottom", "theme": "soul", "light": "light", "night": "off"}
         may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right"),
@@ -534,9 +535,15 @@ class Soul:
             with open(f"{DOCK}.new", "w", encoding="utf-8") as f:
                 json.dump(wish, f)
             os.replace(f"{DOCK}.new", DOCK)
-        if light and shutil.which("gsettings"):     # where programs look for it: GTK's, Chrome, Firefox
-            self.task(self.tell_programs("prefer-dark" if light == "dark" else "default"))
-        self.publish("dock", json.dumps(wish))
+        if light:
+            self.task(self.setting("color-scheme", "'prefer-dark'" if light == "dark" else "'default'"))
+        if text:
+            if text not in TEXT:
+                raise ValueError(f"the text is one of {', '.join(TEXT)}")
+            self.text = TEXT[text]
+            self.task(self.setting("text-scaling-factor", str(self.text)))
+        wish["text"] = next((name for name, scale in TEXT.items() if abs(scale - (self.text or 1)) < 0.01), "")
+        self.publish("dock", json.dumps(wish | {"scale": self.text}))
         core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"], wish["light"] == "dark")))
         self.look = wish["theme"], wish["light"] == "dark"
         if (wish["night"] == "on") != self.warm:        # a core from before it knows nothing of it
@@ -548,16 +555,26 @@ class Soul:
         self.kick()
         return wish
 
-    async def tell_programs(self, scheme):
+    async def setting(self, key, value=""):
+        """Read or write it where programs look for it: GTK's, Chrome, Firefox."""
         said = await asyncio.create_subprocess_exec(
-            "gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme,
-            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)      # no such setting here: so be it
-        await said.wait()
+            "dconf", "write" if value else "read", f"/org/gnome/desktop/interface/{key}", *([value] if value else []),
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        return (await said.communicate())[0].decode().strip()
+
+    async def read_text(self):
+        """How large words are now: it may be the choice of another desktop."""
+        try:
+            self.text = float(await self.setting("text-scaling-factor"))
+        except ValueError:
+            return
+        self.dock()
 
     # -- the title bars that Soul draws, and the menu of layouts over their green button --
     def write_title(self, win):
         if core.soul_has_bar(win.id):
-            core.soul_words(win.id, *pixels(drawing.words(win.title or win.app, theme.for_core(*self.look)[3:5])))
+            core.soul_words(win.id, *pixels(drawing.words(win.title or win.app, theme.for_core(*self.look)[3:5],
+                                                       self.text or 1)))
 
     def draw_buttons(self, under=0):
         core.soul_buttons(*pixels(drawing.buttons(under, *theme.for_buttons(*self.look))))
@@ -1111,7 +1128,7 @@ class Soul:
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
     def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme="",
-            keep=None, light="", night=""):
+            keep=None, light="", night="", text=""):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -1155,7 +1172,7 @@ class Soul:
                 return [{"name": n, "model": model, "box": box, "main": n == main,
                          "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
             case "dock":
-                return self.dock(size, side, theme, keep, light, night)
+                return self.dock(size, side, theme, keep, light, night, text)
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":
@@ -1294,6 +1311,7 @@ class Soul:
     def watch(self):
         """At the start and after a reload: follow the rules and who looks at the screen, with the code of now."""
         self.dock()
+        self.task(self.read_text())
         self.publish("themes", code_saved("theme.py"))
         for task in self.following:
             task.cancel()
@@ -1446,6 +1464,7 @@ def code_saved(name="compositor.py"):
 
 
 # What a program that the message bus starts needs to know. Soul's own bus has the rest from Soul, the login's has not.
+TEXT = {"small": 1.0, "medium": 1.25, "large": 1.5}        # small: as programs are made
 FOR_BUS = ("WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP", "GTK_IM_MODULE")
 FOR_LOGIN_BUS = ("XDG_SESSION_TYPE", "SOUL_STATE", "SOUL_HOME", "SOUL_NAME", "DCONF_PROFILE", "GSK_RENDERER",
                  "GVFS_DISABLE_FUSE")

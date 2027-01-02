@@ -71,6 +71,7 @@ class Circle:
         self.watch = self.asked.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES)
         self.watch.connect("changed", self.by_key)
         self.seen = self.count()
+        Gtk.Settings.get_default().connect("notify::gtk-xft-dpi", lambda *_: self.menu and self.fit())  # larger words
 
     def count(self):
         return self.asked.load_contents()[1] if self.asked.query_exists() else b""
@@ -118,12 +119,14 @@ class Circle:
         if self.menu:       # a double click: one menu is enough, a second would stay for good
             return self.close()
         self.menu = overlay(self.app, (E.TOP, E.BOTTOM, E.LEFT, E.RIGHT))
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
-                      css_classes=["menu", "tight"] if self.room[1] < 450 else ["menu"])     # a low window
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["menu"])
+        hold = Gtk.ScrolledWindow(      # what is too much for the screen, scrolls
+            child=box, hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+            propagate_natural_width=True, max_content_height=self.room[1])
         if self.right > self.room[0] / 2:       # the circle is on the left: open to the right
-            box.props.halign, box.props.margin_start = Gtk.Align.START, self.room[0] - self.right - SIZE
+            hold.props.halign, hold.props.margin_start = Gtk.Align.START, self.room[0] - self.right - SIZE
         else:
-            box.props.halign, box.props.margin_end = Gtk.Align.END, self.right
+            hold.props.halign, hold.props.margin_end = Gtk.Align.END, self.right
         box.set_size_request(WIDTH, -1)
 
         def text(words, **more):
@@ -242,9 +245,13 @@ class Circle:
             """Below the circle when that is high on the screen, else above it; always all of it on the screen."""
             wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).natural)
             tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
+            if tall > self.room[1]:                 # a low window, or large text
+                box.add_css_class("tight")
+                tall = min(self.room[1], box.measure(Gtk.Orientation.VERTICAL, wide).natural)
             y = self.top + SIZE + 6 if self.top < self.room[1] / 2 else self.top - 6 - tall
-            box.props.valign, box.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
+            hold.props.valign, hold.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
 
+        self.fit = place
         host = ask("host")
         head("Soul")
         app = next((w for w in ask("windows") if w["focused"] and w["mode"] == "fullscreen"), None)
@@ -262,6 +269,7 @@ class Circle:
         choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
         choice("Look", "light", (("light", "☀"), ("dark", "☾")))
         choice("Night vision", "night", (("off", "○"), ("on", "●")))
+        choice("Text", "text", (("small", "S"), ("medium", "M"), ("large", "L")))
         look = row(text(f"Theme: {THEMES[ask('dock')['theme']]['name']}  ▸"))
         look.connect("clicked", themes)
         box.append(look)
@@ -278,7 +286,7 @@ class Circle:
         hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
         box.append(hide)
         place()
-        self.menu.set_child(box)
+        self.menu.set_child(hold)
         outside = Gtk.GestureClick()
         outside.connect("released", lambda _, n, x, y: self.menu and self.menu.pick(x, y, 0) in (None, self.menu)
                         and self.close())

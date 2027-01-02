@@ -110,11 +110,12 @@ Choisissez-en un dans le menu du cercle. Il y a quatre familles :
 
 Soul les dessine tous lui-même, d'après ces systèmes ; rien n'en est copié.
 
-Deux réglages s'ajoutent à tous les thèmes, dans le même menu :
+Trois réglages s'ajoutent à tous les thèmes, dans le même menu :
 
 - **Look** (aspect), ☀ ou ☾ : chaque thème a une face claire et une face sombre. Les programmes qui connaissent ce réglage suivent aussitôt.
 - **Night vision** (vision de nuit) : moins de bleu et de vert sur tout l'écran, pour le soir. Cela marche aussi sur un bureau à distance.
   Sur l'écran de l'ordinateur, c'est la carte graphique qui s'en charge ; quelques-unes, surtout dans les machines virtuelles, ne savent pas le faire.
+- **Text** (texte), S, M ou L : la taille des mots, dans Soul et dans les programmes qui connaissent ce réglage, comme ceux de GTK.
 
 ### Regarder à l'intérieur
 

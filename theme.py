@@ -8,7 +8,7 @@ SANS = '"Tahoma", "Helvetica", "Nimbus Sans", "Liberation Sans", sans-serif'
 # What the two themes with round corners share.
 ROUND = """
 box.menu, popover.menu > contents { border: 1px solid #c4c4ca; border-radius: 9px; padding: 5px; }
-.menu .head { background: none; color: #77777f; font-size: 11px; }
+.menu .head { background: none; color: #77777f; font-size: 8.25pt; }
 .menu button, popover.menu button { border-radius: 5px; }
 .menubar button { border-radius: 5px; margin: 2px 0; }
 .front { border-radius: 18px; padding: 4px 8px; margin-bottom: 6px; }
@@ -383,6 +383,8 @@ def wear(css):
             wear.now = now
             provider.load_from_string(dress(css, *now))
             Gtk.Settings.get_default().props.gtk_application_prefer_dark_theme = now[1]     # fields, sliders
+        if scale := wish.get("scale"):      # GTK finds it itself only where the system's list of settings is installed
+            Gtk.Settings.get_default().props.gtk_xft_dpi = round(96 * 1024 * scale)
 
     wear.now = None
     follow()

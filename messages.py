@@ -28,7 +28,7 @@ window { background: transparent; }
 .panel .none { color: #1f1f24; padding: 24px; }
 .card { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2; padding: 8px; }
 .card label { color: #1f1f24; }
-.card .from { font-size: 11px; }
+.card .from { font-size: 8.25pt; }
 .card .title { font-weight: 700; }
 button { min-height: 0; min-width: 0; padding: 3px 9px; border-radius: 0; box-shadow: none; border: 2px solid;
   border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2; background: linear-gradient(135deg, #b9b9c2, #85858f); }

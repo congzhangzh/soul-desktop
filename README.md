@@ -107,11 +107,12 @@ Choose one in the circle's menu. There are four families:
 
 Soul draws them all itself, after those systems; nothing is copied from them.
 
-Two switches stand above the themes, in the same menu:
+Three switches stand above the themes, in the same menu:
 
 - **Look**, ☀ or ☾: each theme has a light and a dark side. Programs that know the setting follow at once.
 - **Night vision**: less blue and green on the whole screen, for the evening. It also works on a remote desktop. On a
   computer's own screen the graphics card does it; a few, mostly those of virtual machines, cannot.
+- **Text**, S, M or L: the size of the words, in Soul and in programs that know the setting, such as GTK's.
 
 ### Look inside
 

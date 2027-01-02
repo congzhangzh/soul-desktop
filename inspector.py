@@ -24,7 +24,7 @@ label { color: #ffffff; }
 .verdict.look { background: #a35a00; }
 .rows { padding: 6px 10px 8px 10px; }
 .name { font-weight: 700; }
-.note { color: #a9a9b4; font-size: 11px; margin-bottom: 4px; }
+.note { color: #a9a9b4; font-size: 8.25pt; margin-bottom: 4px; }
 """
 WIDTH = 380
 PARTS = {"soul-dock": "the dock", "soul-menubar": "the menu bar", "soul-title": "Soul's title bar",
