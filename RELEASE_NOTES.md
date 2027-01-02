@@ -6,6 +6,9 @@
   The keyboard's volume keys do the same. On a remote desktop it changes the sound that goes to you.
 - Light or dark: a switch in the circle's menu, above the themes. Every theme has a dark side now, and programs that are
   open follow at once.
+- Night vision: a switch in the same menu, for the evening. Less blue and green, in every program, also on a remote
+  desktop.
+- `soul` works where no home folder is set, in a service of the system.
 - Soul ends without a complaint in its log when it is told to end twice. The login screen's test on Debian sid found it.
 
 ## 20270102.5
