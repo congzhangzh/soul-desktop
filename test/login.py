@@ -138,6 +138,7 @@ check("the manager is killed at the login screen: a new one comes",
       lambda: running("soul-login") not in ([], first) and field(screen), 20)
 with open("/run/login.log", encoding="utf-8", errors="replace") as f:
     text = f.read()
+check("the log tells of the one crash of the lock, and of no other", lambda: text.count("the lock ended") == 1)
 check("no password is in the log", lambda: not any(word in text for word in PASSWORDS.values()))
 check("the manager never fell over", lambda: manager.poll() is None and "Traceback" not in text)
 manager.terminate()

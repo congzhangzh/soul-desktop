@@ -626,6 +626,8 @@ class Soul:
 
     async def wait_for_password(self):
         while (code := await self.run_part("lock")) != 42:      # 42: the password was right; see lock.py
+            if self.done.is_set():      # Soul itself ends, and its parts with it
+                return
             print(f"the lock ended with code {code}, it starts again", file=sys.stderr, flush=True)
             await asyncio.sleep(0.5)
         if LOGIN:       # the login screen has done its work; login.py starts the desktop of that user

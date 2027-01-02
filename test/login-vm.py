@@ -89,7 +89,8 @@ class Machine:
                 text += self.line.recv(65536).decode("utf-8", "replace")
         except TimeoutError:
             print(f"   the shell inside gave no answer to: {command[:80]}")
-        text = re.sub(r"\x1b\[[?0-9;:]*[a-zA-Z]", "", text)         # the shell's colours and signs for a terminal
+        # signs for a terminal: the shell's colours, and from systemd 263 on who runs what
+        text = re.sub(r"\x1b\[[?0-9;:]*[a-zA-Z]|\x1b\][^\x1b\x07]*(\x1b\\|\x07)", "", text)
         return text.replace("\r", "").split(mark)[0].split(f"echo {mark[:3]}''{mark[3:]}\n")[-1]
 
 
