@@ -47,6 +47,13 @@ facts = {"Edition": EDITION, "CoreLines": core.count("\n"), "CompositorLines": c
          "Keys": len(re.findall(r"^    \(.*\): lambda soul", read("rules.py"), re.M))}
 if facts["Keys"] != 21:
     sys.exit(f"rules.py has {facts['Keys']} keys now: look at the table \"All keys\" in back.tex, in every language")
+# a translation has the same headings, keys, pictures and pieces of code as the English text
+SHAPE = r"\\(?:SoulSection|SoulChapter|SoulExcerpt|SoulFile|SoulPicture|SoulDiagram|SoulSee|key|begin)\b"
+for language in sorted({"ja", "fr", "zh-Hans"} & set(os.listdir(HERE))):
+    for name in sorted(n for n in os.listdir(f"{HERE}/en") if not n.startswith("fig-")):
+        here, english = (len(re.findall(SHAPE, read(f"book/{one}/{name}"))) for one in (language, "en"))
+        if here != english:
+            sys.exit(f"{language}/{name}: {here} headings, keys, pictures and pieces of code; in English {english}")
 write("facts.tex", "".join(f"\\newcommand\\Fact{name}{{{value}}}\n" for name, value in facts.items()))
 write("dispatch.txt", python("compositor.py", "dispatch"))
 write("event.txt", python("compositor.py", "event"))

@@ -21,6 +21,8 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 
 [安装方法和支持的系统](#试一试)
 
+**Soul 之书**，写给使用它的人，也写给好奇的人：怎么用，为什么这样设计，怎么运转，怎么保持活力。每次发布都有新版，PDF 格式：[English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
+
 它有程序坞、一条菜单栏、适用于大多数程序的统一标题栏、窗口平铺和多个桌面。窗口的行为写在一个 Python 文件里：保存后桌面立刻照做，已打开的窗口不会关闭。绘图和协议由 C 语言的 wlroots 负责；其余一切由 Python 决定，asyncio 是它唯一的主循环。
 
 **Alpha 阶段。** 它为一位每天使用它的用户，以及在旁边一起工作的智能体而做，一小步一小步地前进。

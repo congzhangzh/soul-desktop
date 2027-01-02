@@ -1,4 +1,4 @@
-# Runs for a release tag, yyyymmdd.N: test.yml first, then the tested wheel goes to a GitHub release and to PyPI.
+# Runs for a release tag, yyyymmdd.N: test.yml first, then the tested wheel goes to a GitHub release, with the book, and to PyPI.
 # PyPI by trusted publishing (no token): the publisher on PyPI names this file and the environment pypi.
 # If PyPI refuses because that is not set up yet, set it up and re-run the failed job.
 name: release
@@ -25,6 +25,10 @@ jobs:
         with:
           name: wheel
           path: wheel/
+      - uses: actions/download-artifact@v6
+        with:
+          name: book
+          path: book-pdf/
       - name: Release, with this tag's section of the notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,7 +38,10 @@ jobs:
           grep -q '[^[:space:]]' notes.md || { echo "::error::RELEASE_NOTES.md has no section '## $GITHUB_REF_NAME'"; exit 1; }
           ls wheel/*"-$GITHUB_REF_NAME-"*.whl
           printf '\nTested on Debian 13: every suite green. The same code beside it on %s.\n' "${SID:-Debian sid: no result}" >> notes.md
-          gh release create "$GITHUB_REF_NAME" wheel/*.whl --title "Soul $GITHUB_REF_NAME" --notes-file notes.md
+          set --; for l in "en English" "ja 日本語" "fr Français" "zh-Hans 简体中文" "zh-Hant 繁體中文"; do
+            set -- "$@" "book-pdf/soul-desktop.${l%% *}.pdf#The book of Soul, v$GITHUB_REF_NAME, ${l#* }"
+          done
+          gh release create "$GITHUB_REF_NAME" wheel/*.whl "$@" --title "Soul $GITHUB_REF_NAME" --notes-file notes.md
 
   pypi:
     needs: test

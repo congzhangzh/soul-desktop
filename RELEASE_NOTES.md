@@ -1,5 +1,14 @@
 # Release notes
 
+## 20270102.4
+
+- The book of Soul is here, in English, Japanese, French, Simplified and Traditional Chinese. The first part is for everybody who
+  uses Soul; the others tell why it is built this way, how it works and how it stays alive. Each release brings it, as five PDFs
+  beside the package, with its own number on the cover. The code shown in it is read from that release's code.
+- The README shows two films side by side: Soul on your Linux, and Soul OS on the GNU Hurd.
+
+Soul itself did not change.
+
 ## 20270102.3
 
 - A program started from the dock no longer gets a setting (LD_PRELOAD) that was meant for the dock alone.

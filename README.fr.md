@@ -21,6 +21,9 @@ uvx soul-desktop run        # s'ouvre dans une fenêtre de votre bureau Wayland 
 
 [L'installer, et les systèmes où il fonctionne](#lessayer)
 
+**Le livre de Soul**, pour qui l'utilise et pour les curieux : s'en servir, pourquoi il est bâti ainsi, comment il marche,
+comment il reste en vie. À jour à chaque version, en PDF : [English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
+
 Il a un dock, une seule barre de menus, une même barre de titre pour la plupart des programmes, des fenêtres en mosaïque et
 plusieurs bureaux. Un seul fichier Python dit comment les fenêtres se comportent : enregistrez-le, et le bureau suit aussitôt,
 vos fenêtres toujours ouvertes. wlroots s'occupe du dessin et des protocoles en C ; Python, avec asyncio pour seule boucle

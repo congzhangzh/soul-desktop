@@ -21,6 +21,8 @@ uvx soul-desktop run        # Wayland デスクトップのウィンドウとし
 
 [インストール方法と対応システム](#試す)
 
+**Soul の本**。使う人にも、中を知りたい人にも。使い方、この形にした理由、動く仕組み、元気に保つ方法。リリースごとに新しくなる PDF です：[English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
+
 ドック、1 本のメニューバー、ほとんどのプログラムに共通のタイトルバー、タイル配置、複数のデスクトップがあります。ウィンドウの動作は 1 つの Python ファイルに書かれています。保存すると、開いているウィンドウはそのままで、デスクトップがすぐに従います。描画とプロトコルは C の wlroots が受け持ち、それ以外はすべて Python が決めます。メインループは asyncio だけです。
 
 **アルファ版です。** 毎日使う 1 人のユーザーと、そのそばで働くエージェントのために、小さな一歩ずつ作っています。

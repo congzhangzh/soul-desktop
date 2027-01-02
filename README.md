@@ -21,6 +21,9 @@ uvx soul-desktop run        # opens in a window of your Wayland desktop; close t
 
 [How to install it, and the systems it runs on](#try-it)
 
+**The book of Soul**, for users and for the curious: how to use it, why it is built this way, how it works, how it stays
+alive. New with each release, as a PDF: [English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
+
 It has a dock, one menu bar, one title bar for most programs, tiling and several desktops. One Python file says how windows
 behave: save it, and the desktop follows at once, with your windows still open. wlroots does the drawing and the protocols
 in C; Python, with asyncio as its only main loop, decides everything else.
