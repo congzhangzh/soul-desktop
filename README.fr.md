@@ -4,9 +4,16 @@
 
 **Un bureau Linux assez petit pour être lu, et que l'on modifie pendant qu'il tourne.**
 
-![Soul en action : des applications démarrent depuis le dock, la barre de menus agrandit une fenêtre, des fenêtres se déplacent, et la vue d'ensemble les montre toutes](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="Soul en action : des applications démarrent depuis le dock, la barre de menus agrandit une fenêtre, des fenêtres se déplacent, et la vue d'ensemble les montre toutes"></a><br>
+<b>Soul Desktop, sur votre Linux</b></td>
+<td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="Soul OS sur GNU Hurd : l’écran verrouillé, le mot de passe, un terminal qui nomme son noyau, deux fenêtres côte à côte, une page du web, et toutes les fenêtres à la fois"></a><br>
+<b>Soul OS : le même bureau sur GNU Hurd</b></td>
+</tr>
+</table>
 
-*Ce n'est pas une maquette : chaque film de cette page est enregistré depuis le vrai Soul par un script, en CI ou dans un conteneur de test.*
+*Ce n'est pas une maquette : chaque film de cette page est enregistré depuis le vrai Soul par un script : en CI, dans un conteneur de test, et Soul OS dans une machine virtuelle.*
 
 ```
 uvx soul-desktop run        # s'ouvre dans une fenêtre de votre bureau Wayland ; fermez la fenêtre pour quitter
@@ -149,9 +156,9 @@ fenêtre est là où vous l'avez laissée.
 
 <table>
 <tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="Une connexion démarre Soul, la page est fermée, et la connexion suivante, depuis un écran plus petit, retrouve les deux mêmes fenêtres"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="Une connexion démarre Soul, la page est fermée, et la connexion suivante, depuis un écran plus petit, retrouve les deux mêmes fenêtres"></a><br>
 <b>Le gestionnaire de sessions : votre bureau vous attend</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul dans un navigateur : ouvrir des programmes, écrire, déplacer des fenêtres, regarder une vidéo"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul dans un navigateur : ouvrir des programmes, écrire, déplacer des fenêtres, regarder une vidéo"></a><br>
 <b>Soul dans un navigateur, rien à installer là où vous êtes</b></td>
 </tr>
 </table>

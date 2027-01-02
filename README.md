@@ -4,9 +4,16 @@ English · [日本語](https://github.com/congzhangzh/soul-desktop/blob/main/REA
 
 **A Linux desktop small enough to read, that you change while it runs.**
 
-![Soul in use: apps start from the dock, the menu bar maximizes a window, windows move, and the overview shows them all](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="Soul in use: apps start from the dock, the menu bar maximizes a window, windows move, and the overview shows them all"></a><br>
+<b>Soul Desktop, on your Linux</b></td>
+<td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="Soul OS on the GNU Hurd: the locked screen, the password, a terminal that names its kernel, two windows side by side, a page from the web, and all windows at once"></a><br>
+<b>Soul OS: the same desktop on GNU Hurd</b></td>
+</tr>
+</table>
 
-*Not a mock-up: every film on this page is recorded from the real Soul by a script, in CI or in a test container.*
+*Not a mock-up: every film on this page is recorded from the real Soul by a script: in CI, in a test container, and Soul OS in a virtual machine.*
 
 ```
 uvx soul-desktop run        # opens in a window of your Wayland desktop; close the window to leave
@@ -142,9 +149,9 @@ your password and shows the desktop. So you start at one computer and go on at t
 
 <table>
 <tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="A login starts Soul, the page is closed, and the next login from a smaller screen finds the same two windows"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="A login starts Soul, the page is closed, and the next login from a smaller screen finds the same two windows"></a><br>
 <b>The session manager: your desktop waits for you</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul in a browser: open programs, type, move windows, watch a video"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="Soul in a browser: open programs, type, move windows, watch a video"></a><br>
 <b>Soul in a browser, nothing to install where you sit</b></td>
 </tr>
 </table>

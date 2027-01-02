@@ -4,9 +4,16 @@
 
 **一个小到可以通读代码、还能边用边改的 Linux 桌面。**
 
-![使用中的 Soul：从程序坞启动应用，用菜单栏最大化窗口，移动窗口，总览里显示所有窗口](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="使用中的 Soul：从程序坞启动应用，用菜单栏最大化窗口，移动窗口，总览里显示所有窗口"></a><br>
+<b>Soul Desktop：在你的 Linux 上</b></td>
+<td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="GNU Hurd 上的 Soul OS：锁屏、密码、显示内核名称的终端、左右并排的两个窗口、一个网页，以及所有窗口的总览"></a><br>
+<b>Soul OS：同一个桌面，运行在 GNU Hurd 上</b></td>
+</tr>
+</table>
 
-*这不是效果图：本页的每段动画都由脚本在 CI 或测试容器里从真实的 Soul 录制。*
+*这不是效果图：本页的每段动画都由脚本从真实的 Soul 录制：在 CI 或测试容器里，Soul OS 则在虚拟机里。*
 
 ```
 uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关掉窗口就退出
@@ -118,9 +125,9 @@ Soul 有一个大家庭：我们的 [FreeRDP 套件](https://github.com/congzhan
 
 <table>
 <tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="登录后 Soul 启动，关掉网页，再从较小的屏幕登录，还是原来的两个窗口"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="登录后 Soul 启动，关掉网页，再从较小的屏幕登录，还是原来的两个窗口"></a><br>
 <b>会话管理器：你的桌面在等你</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="浏览器里的 Soul：打开程序、打字、移动窗口、看视频"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="浏览器里的 Soul：打开程序、打字、移动窗口、看视频"></a><br>
 <b>浏览器里的 Soul，你面前的电脑什么都不用装</b></td>
 </tr>
 </table>

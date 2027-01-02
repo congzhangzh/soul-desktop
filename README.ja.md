@@ -4,9 +4,16 @@
 
 **コードを読み通せるほど小さく、使いながら変えられる Linux デスクトップ。**
 
-![使用中の Soul：ドックからアプリを起動し、メニューバーでウィンドウを最大化し、ウィンドウを動かし、一覧ですべてを見る](https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp)
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="使用中の Soul：ドックからアプリを起動し、メニューバーでウィンドウを最大化し、ウィンドウを動かし、一覧ですべてを見る"></a><br>
+<b>Soul Desktop：お使いの Linux で</b></td>
+<td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="GNU Hurd 上の Soul OS：ロック画面、パスワード、カーネル名を示す端末、左右に並ぶ二つのウィンドウ、ウェブのページ、そして全ウィンドウの一覧"></a><br>
+<b>Soul OS：同じデスクトップを GNU Hurd で</b></td>
+</tr>
+</table>
 
-*イメージ画像ではありません。このページの動画はすべて、CI かテスト用コンテナの中で、スクリプトが本物の Soul を録画したものです。*
+*イメージ画像ではありません。このページの動画はすべて、CI かテスト用コンテナの中で（Soul OS は仮想マシンの中で）、スクリプトが本物の Soul を録画したものです。*
 
 ```
 uvx soul-desktop run        # Wayland デスクトップのウィンドウとして開く。ウィンドウを閉じれば終了
@@ -118,9 +125,9 @@ Soul には家族がいます。サーバーからブラウザーまで 1 つの
 
 <table>
 <tr>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="ログインすると Soul が起動する。ページを閉じ、小さい画面から再びログインすると、同じ 2 つのウィンドウがある"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-sesman-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-sesman-soul.webp" alt="ログインすると Soul が起動する。ページを閉じ、小さい画面から再びログインすると、同じ 2 つのウィンドウがある"></a><br>
 <b>セッションマネージャー：デスクトップが待っていてくれる</b></td>
-<td width="50%"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="ブラウザーの中の Soul：プログラムを開き、文字を打ち、ウィンドウを動かし、動画を見る"></a><br>
+<td width="50%" valign="top"><a href="https://congzhangzh.github.io/freerdp-web/#web-soul"><img src="https://raw.githubusercontent.com/congzhangzh/freerdp-web/main/docs/media/web-soul.webp" alt="ブラウザーの中の Soul：プログラムを開き、文字を打ち、ウィンドウを動かし、動画を見る"></a><br>
 <b>ブラウザーの中の Soul。手元には何もインストールしない</b></td>
 </tr>
 </table>
