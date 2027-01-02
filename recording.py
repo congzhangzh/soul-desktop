@@ -25,7 +25,7 @@ class Recording:
         self.objects = {}       # PipeWire's, by number
         self.cameras = set()    # the programs that watch one
         self.loud, self.was = loud, None        # loud(volume()) is called after each change
-        self.turning = asyncio.Lock()
+        self.turning, self.wanted = asyncio.Lock(), None
 
     def volume(self):
         """How loud the chosen loudspeaker is, as people count it: {"percent": 43, "mute": False}; {} without one."""
@@ -51,15 +51,28 @@ class Recording:
         """Louder or softer by so many percent, at most 100; 0: silent, and back. One after the other: each step begins
         where the last one ended."""
         async with self.turning:
-            for words in ([["set-mute", "toggle"]] if not by else
-                          [*([["set-mute", "0"]] if by > 0 else []),
-                           ["set-volume", "-l", "1.0", f"{abs(by)}%{'+' if by > 0 else '-'}"]]):
-                try:
-                    step = await asyncio.create_subprocess_exec(
-                        "wpctl", *words[:-1], "@DEFAULT_AUDIO_SINK@", words[-1])
-                    await step.wait()
-                except OSError as e:
-                    print("volume:", e, flush=True)
+            if not by:
+                return await self.say("set-mute", "toggle")
+            if by > 0:
+                await self.say("set-mute", "0")
+            await self.say("set-volume", "-l", "1.0", f"{abs(by)}%{'+' if by > 0 else '-'}")
+
+    async def turn_to(self, percent):
+        """As loud as that, and not silent. A slider says it many times in a second: only its last word counts."""
+        self.wanted = max(0, min(100, percent))
+        async with self.turning:
+            if self.wanted is not None:
+                to, self.wanted = self.wanted, None
+                if self.was and self.was["mute"]:
+                    await self.say("set-mute", "0")
+                await self.say("set-volume", f"{to}%")
+
+    async def say(self, *words):
+        try:
+            step = await asyncio.create_subprocess_exec("wpctl", *words[:-1], "@DEFAULT_AUDIO_SINK@", words[-1])
+            await step.wait()
+        except OSError as e:
+            print("volume:", e, flush=True)
 
     def now(self):
         """{(program, its process): {"microphone", ...}}"""

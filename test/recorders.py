@@ -132,15 +132,43 @@ at = speaker()
 check("the chosen loudspeaker's volume is in the bar", lambda: at and volume() == {"percent": 43, "mute": False})
 soul.ask("point", x=at or 0, y=14)
 wheel(2)
-asked = []
-check("the wheel upwards: louder", lambda: asked.extend(turned()) or asked == [
-    "set-mute 0", "set-volume -l 1.0 5%+"] * 2)
-wheel(-1)
-asked = []
-check("and downwards: softer", lambda: asked.extend(turned()) or asked == ["set-volume -l 1.0 5%-"])
+check("the wheel over it changes nothing, it would be by accident", lambda: not turned())
+
+
+def slider():
+    """Where the open slider begins, and how long it is: its dark part, with half the knob, is as long as the volume."""
+    pixel, width, _ = soul.picture()
+    best = (0, 0)
+    for y in range(40, 60):
+        run = 0
+        for x in range(width - 420, width):
+            run = run + 1 if max(pixel(x, y)) < 0x38 else 0
+            best = max(best, (run, x - run + 1))
+    return best[1], (best[0] - 7) / (volume()["percent"] / 100)
+
+
 soul.click(at or 0, 14)
+time.sleep(0.6)
+begin, long = slider()
+check("a click opens a slider, and alone changes nothing", lambda: 150 < long < 260 and not turned())
+soul.shot("volume-slider")
+soul.click(round(begin + long * 0.8), 48)
+
+
+def last():
+    """The last volume asked for. In between the slider may say more."""
+    said = [int(words.split()[1][:-1]) for words in turned() if words.startswith("set-volume")]
+    return said[-1] if said else None
+
+
+got = last()
+check("a click on it: as loud as that", lambda: got and 77 <= got <= 83 or print("asked for", got))
+soul.click(begin - 28, 48)
 asked = []
-check("a click: silent, or back", lambda: asked.extend(turned()) or asked == ["set-mute toggle"])
+check("the button beside it: silent, or back", lambda: asked.extend(turned()) or asked == ["set-mute toggle"])
+subprocess.run(["wtype", "-k", "Escape"], env=os.environ | {"WAYLAND_DISPLAY": soul.display()}, check=True)
+time.sleep(0.6)
+check("Escape closes it", lambda: slider()[1] < 100)
 loud(50, mute=True)
 check("silent is known", lambda: volume() == {"percent": 50, "mute": True})
 soul.shot("volume")

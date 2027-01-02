@@ -2,8 +2,8 @@
 
 ## next
 
-- The volume is in the bar at the top: turn the wheel over the loudspeaker, click it for silence and click again to hear.
-  The keyboard's volume keys do the same. On a remote desktop it changes the sound that goes to you.
+- The volume is in the bar at the top: a click on the loudspeaker opens a slider, with a button for silence beside it.
+  The keyboard's volume keys work too. On a remote desktop it changes the sound that goes to you.
 - Light or dark: a switch in the circle's menu, above the themes. Every theme has a dark side now, and programs that are
   open follow at once.
 - Night vision: a switch in the same menu, for the evening. Less blue and green, in every program, also on a remote

@@ -1169,8 +1169,11 @@ class Soul:
                 self.launch(rules.TERMINAL)
             case "circle":
                 self.circle()
-            case "volume":          # x: percent more, or less; 0: silent, and back
-                self.volume(x)
+            case "volume":          # x: percent more, or less; 0: silent, and back; place "to": as loud as x
+                if place == "to":
+                    self.task(self.recording.turn_to(x))
+                else:
+                    self.volume(x)
             case "overview" | "lock" | "preferences" | "language":
                 getattr(self, do)()
             case "hears":

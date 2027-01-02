@@ -31,7 +31,17 @@ CSS = """
 .menubar .clock { padding: 0 12px; }
 .menubar .language { min-width: 30px; padding: 0; }
 .menubar .recording button { padding: 0 8px; }
-.menubar .volume { padding: 0 8px; }
+.menubar .volume button { padding: 0 8px; }
+popover.menu .loudness { padding: 6px 10px; color: #1f1f24; }
+popover.menu .loudness button { padding: 5px; color: #1f1f24; }
+popover.menu .loudness button:focus { color: #ffffff; }
+popover.menu .loudness scale { padding: 6px 8px; outline: none; color: #1f1f24; }
+popover.menu .loudness trough, popover.menu .loudness highlight { border: none; min-height: 5px; border-radius: 3px;
+  outline: none; }
+popover.menu .loudness trough { background: alpha(currentColor, 0.25); }
+popover.menu .loudness highlight { background: currentColor; margin: 0; }
+popover.menu .loudness slider { color: #1f1f24; background: currentColor; border: none; border-radius: 50%;
+  min-width: 15px; min-height: 15px; margin: -5px; box-shadow: none; }
 popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
@@ -104,7 +114,12 @@ def popover(rows, layouts_for=None, side=Gtk.Align.START):
     pop.set_child(page(rows, layouts_for and layouts(
         lambda name: chosen(None, "tile", {"id": layouts_for, "place": name}))))
 
-    # the bar and the dock leave the keyboard to the windows, but not while a menu of theirs is open: arrows, Escape
+    return with_keys(pop)
+
+
+def with_keys(pop):
+    """The bar and the dock leave the keyboard to the windows, but not while a menu of theirs is open: arrows, Escape.
+    """
     def keyboard(pop, mode):
         Layer.set_keyboard_mode(pop.get_root(), mode)
         pop.get_root().queue_draw()     # the wish goes out with the next picture
@@ -153,48 +168,71 @@ def recording():
 
 
 def volume():
-    """How loud the computer is. The wheel over it turns it up and down, a click makes it silent, the next one brings it
-    back. The number shows for a moment after each change."""
+    """How loud the computer is. A click opens a slider, with a button beside it for silence. After a change by a key or
+    a program the number shows in the bar for a moment."""
     icon, number = Gtk.Image(), Gtk.Label(visible=False)
-    box = Gtk.Box(spacing=5)
-    box.append(number)
-    box.append(icon)
-    button = Gtk.Button(child=box, css_classes=["volume"])
-    button.connect("clicked", lambda _: ask("volume", x=0))
-    wheel = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
-    button.add_controller(wheel)
-    button.rest, button.hide, button.known = 0.0, 0, None
+    face = Gtk.Box(spacing=5)
+    face.append(number)
+    face.append(icon)
+    slider = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+    slider.set_size_request(200, -1)
+    sign, percent = Gtk.Image(), Gtk.Label(width_chars=4, xalign=1)
+    silence = Gtk.Button(child=sign, tooltip_text="Silence, and back")
+    line = Gtk.Box(css_classes=["loudness"], spacing=6)
+    for part in (silence, slider, percent):
+        line.append(part)
+    pop = with_keys(Gtk.Popover(child=line, has_arrow=False, halign=Gtk.Align.END, css_classes=["menu"]))
+    pop.connect("map", lambda _: slider.grab_focus())
+    button = Gtk.MenuButton(child=face, popover=pop, css_classes=["volume"])
+    button.hide, button.known, button.moved = 0, None, 0.0
+    silence.connect("clicked", lambda _: ask("volume", x=0))
 
-    def turned(_, x, y):
-        button.rest -= y        # a touchpad gives small parts of a step
-        steps = int(button.rest)
-        button.rest -= steps
-        if steps:
-            ask("volume", x=5 * steps)
-        return True
+    def moved(_, kind, value):
+        button.moved = time.monotonic()
+        value = max(0, min(100, round(value)))
+        percent.set_label(f"{value}%")
+        ask("volume", x=value, place="to")
+        return False
+
+    slider.connect("change-value", moved)       # only the user's moves, not those below
 
     def later():
+        if pop.is_visible():        # the slider stands below the button: that must not become smaller now
+            return True
         button.hide = 0
         number.set_visible(False)
+        return False
+
+    def follow_slider():
+        """What the system says comes a little after the hand: the slider must not jump back under it."""
+        if button.known and time.monotonic() - button.moved > 0.4:
+            slider.set_value(button.known["percent"])
+            percent.set_label(f"{button.known['percent']}%")
+        elif button.known:
+            GLib.timeout_add(450, follow_slider)
+        return False
 
     def changed(now):
         button.set_visible(bool(now))
         if not now:
             button.known = None
+            pop.popdown()
             return
-        percent, mute = now["percent"], now["mute"]
-        level = "muted" if mute or not percent else "low" if percent < 34 else "medium" if percent < 67 else "high"
-        icon.set_from_icon_name(f"audio-volume-{level}-symbolic")
-        number.set_label("off" if mute else f"{percent}%")
-        button.set_tooltip_text(f"Volume {percent}%{', off' if mute else ''}: wheel to change, click for silence")
-        if button.known not in (None, now):
+        loud, mute = now["percent"], now["mute"]
+        level = "muted" if mute or not loud else "low" if loud < 34 else "medium" if loud < 67 else "high"
+        for image in (icon, sign):
+            image.set_from_icon_name(f"audio-volume-{level}-symbolic")
+        number.set_label("off" if mute else f"{loud}%")
+        button.set_tooltip_text(f"Volume {loud}%{', off' if mute else ''}")
+        slider.set_opacity(0.5 if mute else 1)
+        if button.known not in (None, now) and not pop.is_visible():
             number.set_visible(True)
             if button.hide:
                 GLib.source_remove(button.hide)
             button.hide = GLib.timeout_add(1500, later)
         button.known = now
+        follow_slider()
 
-    wheel.connect("scroll", turned)
     follow_file(button, "volume", changed)
     return button
 
