@@ -31,10 +31,12 @@ def log(*words):
 
 
 class NoSeat:
-    """No screen and no keyboard: for tests, and for a desktop that is only seen from afar."""
+    """No screen and no keyboard: for tests, and for a desktop that is only seen from afar.
+    take() runs as root, before PAM opens the session of who (a passwd entry), and returns variables for it. Files that
+    it marks as inheritable reach Soul. give_back() runs after the session, also when take() failed halfway."""
     mode, tty = "headless", None
 
-    def take(self):
+    def take(self, who):
         return {}
 
     def give_back(self):
@@ -45,9 +47,9 @@ class Terminal(NoSeat):
     """Linux: a virtual terminal of its own for each session. logind lends the session of the terminal that is shown the
     screen and the keyboard, and takes them back from all others, also from open files."""
     mode = "session"
-    FREE, ACTIVATE, WAIT, GIVE_BACK, CONTROL = 0x5600, 0x5606, 0x5607, 0x5608, 0x540E       # linux/vt.h, TIOCSCTTY
+    FREE, ACTIVATE, WAIT, CONTROL = 0x5600, 0x5606, 0x5607, 0x540E       # linux/vt.h, TIOCSCTTY
 
-    def take(self):
+    def take(self, who):
         with open("/dev/tty0", "wb", buffering=0) as console:
             number = bytearray(4)
             fcntl.ioctl(console, self.FREE, number)
@@ -130,33 +132,46 @@ class Session:
             return 1
         os.close(hear)
         who, seat = pwd.getpwnam(self.user), SEATS[os.environ.get("SOUL_SEAT", "terminal")]()
+        try:
+            return self.show(login, who, seat)
+        finally:
+            seat.give_back()
+
+    def show(self, login, who, seat):
         env = {"HOME": who.pw_dir, "USER": who.pw_name, "LOGNAME": who.pw_name, "SHELL": who.pw_shell or "/bin/sh",
                "PATH": "/usr/local/bin:/usr/bin:/bin", "XDG_SESSION_TYPE": "wayland", "XDG_SESSION_CLASS": self.kind,
-               "XDG_SESSION_DESKTOP": "soul", **seat.take()}
+               "XDG_SESSION_DESKTOP": "soul", **seat.take(who)}
         env = login.open(env, seat.tty) | self.more
-        if "XDG_RUNTIME_DIR" not in env:        # no logind here
-            env["XDG_RUNTIME_DIR"] = own_folder(f"/run/user/{who.pw_uid}", who)
-        child = os.fork()
-        if not child:
-            try:
-                become(who)
-                os.execve(SOUL[0], [*SOUL, seat.mode], env)
-            except BaseException as e:
-                log(f"{self.user}: {type(e).__name__}: {e}")
-            finally:
-                os._exit(1)
+        try:
+            if "XDG_RUNTIME_DIR" not in env:        # no logind here
+                env["XDG_RUNTIME_DIR"] = own_folder(f"/run/user/{who.pw_uid}", who)
+            child = os.fork()
+            if not child:
+                self.soul(who, seat, env)
 
-        def end(*_):            # the whole group: a message bus stands between this process and Soul
-            signal.signal(signal.SIGTERM, signal.SIG_IGN)
-            os.killpg(0, signal.SIGTERM)
+            def end(*_):        # the whole group: a message bus stands between this process and Soul
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                os.killpg(0, signal.SIGTERM)
 
-        signal.signal(signal.SIGTERM, end)
-        signal.signal(signal.SIGHUP, signal.SIG_IGN)
-        code = os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
-        end()       # after a crash its message bus is still there; what runs in a terminal has a group of its own
-        login.close()
-        seat.give_back()
-        return code & 0xFF
+            signal.signal(signal.SIGTERM, end)
+            signal.signal(signal.SIGHUP, signal.SIG_IGN)
+            code = os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
+            end()       # after a crash its message bus is still there; what runs in a terminal has a group of its own
+            return code & 0xFF
+        finally:
+            login.close()
+
+    def soul(self, who, seat, env):
+        """In a process of its own: that user's Soul, from here on."""
+        try:
+            with open("/dev/null", "rb") as nothing:        # the terminal stays with this program
+                os.dup2(nothing.fileno(), 0)
+            become(who)
+            os.execve(SOUL[0], [*SOUL, seat.mode], env)
+        except BaseException as e:
+            log(f"{self.user}: {type(e).__name__}: {e}")
+        finally:
+            os._exit(1)
 
 
 def become(who):
