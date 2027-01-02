@@ -23,6 +23,7 @@ import pam  # noqa: E402
 GREETER, RUN = "soul-login", "/run/soul-login"
 SOUL = ("/bin/bash", f"{HERE}/soul")
 ALIVE = set()           # the processes of the logins: they end with this program
+NOTES = f"{RUN}/logins"         # the same on disk, one file for each: a manager that was killed leaves them behind
 WRONG, CLOSED = "That is not your password", "This account can not log in now"
 
 
@@ -95,6 +96,8 @@ class Session:
         self.no = "" if answer == "+" else answer[1:] or "The login failed"
 
     def start(self):
+        with open(f"{NOTES}/{self.pid}", "w", encoding="utf-8") as f:
+            f.write(self.kind)
         os.write(self.go, b"+")
         os.close(self.go)
 
@@ -104,14 +107,19 @@ class Session:
 
     def wait(self):
         code = os.waitstatus_to_exitcode(os.waitpid(self.pid, 0)[1])
-        ALIVE.discard(self.pid)
+        self.gone()
         return code
 
     def ended(self):
         if os.waitpid(self.pid, os.WNOHANG)[0]:
-            ALIVE.discard(self.pid)
+            self.gone()
             return True
         return False
+
+    def gone(self):
+        ALIVE.discard(self.pid)
+        if os.path.exists(f"{NOTES}/{self.pid}"):
+            os.unlink(f"{NOTES}/{self.pid}")
 
     def run(self, password, say, hear):
         """In the new process, as root."""
@@ -172,6 +180,27 @@ class Session:
             log(f"{self.user}: {type(e).__name__}: {e}")
         finally:
             os._exit(1)
+
+
+def left_over():
+    """After a manager that was killed: its login screen ends, a desktop goes on until its user logs out."""
+    def alive(pid):
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                return b"login.py" in f.read()          # the number may be another program's by now
+        except OSError:
+            return False
+
+    for pid in sorted(os.listdir(NOTES), key=int):
+        with open(f"{NOTES}/{pid}", encoding="utf-8") as f:
+            desktop = f.read() == "user"
+        if alive(pid):
+            log("a desktop still runs, this waits for its end" if desktop else "ends the login screen before it")
+            if not desktop:
+                os.kill(int(pid), signal.SIGTERM)
+        while alive(pid):
+            time.sleep(0.3)
+        os.unlink(f"{NOTES}/{pid}")
 
 
 def become(who):
@@ -267,6 +296,7 @@ def main():
     os.makedirs(RUN, exist_ok=True)
     os.chmod(RUN, 0o711)
     own_folder(f"{RUN}/door", greeter)
+    os.makedirs(NOTES, exist_ok=True)
     path = f"{RUN}/door/socket"
     if os.path.lexists(path):
         os.unlink(path)
@@ -282,6 +312,7 @@ def main():
 
     signal.signal(signal.SIGTERM, end)
     signal.signal(signal.SIGINT, end)
+    left_over()
     while True:
         login = welcome(listener)
         log(login.user, "logs in")

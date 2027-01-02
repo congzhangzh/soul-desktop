@@ -55,9 +55,15 @@ def red(soul):
 
 os.environ["XDG_RUNTIME_DIR"] = "/run/soul-test"        # wtype and grim want one
 os.makedirs("/run/soul-test", mode=0o700, exist_ok=True)
-with open("/run/login.log", "wb") as log:
-    manager = subprocess.Popen([sys.executable, "-I", f"{HOME}/login.py"], stdout=log, stderr=log,
-                               env={"PATH": os.environ["PATH"], "SOUL_SEAT": "none"})
+
+
+def start():
+    with open("/run/login.log", "ab") as log:
+        return subprocess.Popen([sys.executable, "-I", f"{HOME}/login.py"], stdout=log, stderr=log,
+                                env={"PATH": os.environ["PATH"], "SOUL_SEAT": "none"})
+
+
+manager = start()
 screen = There("soul-login")
 check("the login screen comes", lambda: screen.ask("state")["locked"] and field(screen), 20)
 still(screen)
@@ -89,6 +95,13 @@ check("with her rights alone", lambda: status["Uid"].split() == [str(who.pw_uid)
       and sorted(map(int, status["Groups"].split())) == sorted(os.getgrouplist("anna", who.pw_gid)))
 check("the socket of the login is closed to her", lambda: subprocess.run(
     ["su", "anna", "-s", "/bin/sh", "-c", "ls /run/soul-login/door"], capture_output=True).returncode != 0)
+hers = running("anna")
+manager.kill()
+manager.wait()
+manager = start()
+time.sleep(2)
+check("the manager is killed and comes back: Anna works on", lambda: running("anna") == hers and len(tiles(anna)) > 0
+      and not running("soul-login"))
 subprocess.run(["su", "anna", "-s", "/bin/sh", "-c", "setsid sleep 1234 >/dev/null 2>&1 &"], check=True)
 anna.ask("quit")
 check("she logs out: the login screen is back", lambda: not running("anna") and field(screen), 20)
@@ -108,6 +121,12 @@ check("its lock alone crashes: it comes back, and the log tells it",
 first = running("soul-login")
 subprocess.run(["pkill", "-KILL", "-u", "soul-login", "-f", "compositor.py"], check=True)
 check("the login screen crashes: a new one comes",
+      lambda: running("soul-login") not in ([], first) and field(screen), 20)
+first = running("soul-login")
+manager.kill()
+manager.wait()
+manager = start()
+check("the manager is killed at the login screen: a new one comes",
       lambda: running("soul-login") not in ([], first) and field(screen), 20)
 with open("/run/login.log", encoding="utf-8", errors="replace") as f:
     text = f.read()

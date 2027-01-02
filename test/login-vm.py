@@ -2,6 +2,7 @@
   python3 test/login-vm.py FOLDER [PICTURE_FOLDER]     FOLDER: vmlinuz, initrd, disk; the disk is not changed
 Inside, the kernel's serial line has a shell of root (systemd.debug_shell), for the questions a picture cannot answer.
 Needs qemu-system-x86_64 and /dev/kvm."""
+import base64
 import json
 import os
 import re
@@ -86,7 +87,8 @@ class Machine:
             while mark not in text:
                 text += self.line.recv(65536).decode("utf-8", "replace")
         except TimeoutError:
-            return text
+            print(f"   the shell inside gave no answer to: {command[:80]}")
+        text = re.sub(r"\x1b\[[?0-9;:]*[a-zA-Z]", "", text)         # the shell's colours and signs for a terminal
         return text.replace("\r", "").split(mark)[0].split(f"echo {mark[:3]}''{mark[3:]}\n")[-1]
 
 
@@ -177,13 +179,13 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
         print("  ", hers)
         check("her session has the screen", lambda: hers.get("Active") == "yes" and hers.get("Class") == "user")
         check("the login screen is gone", lambda: not of("soul-login"))
-        vm.root(f"cat > /run/spy.py <<'END'\n{SPY}\nEND")
-        vm.root("python3 /run/spy.py > /run/spy 2>&1 &")
+        vm.root(f"echo {base64.b64encode(SPY.encode()).decode()} | base64 -d > /run/spy.py")
+        vm.root("(setsid python3 /run/spy.py > /run/spy 2>&1 &)")
         vm.type("abc")
         check("a program that keeps her keyboard open hears her keys",
               lambda: re.search("heard [1-9]", vm.root("cat /run/spy")))
         vm.root("su anna -s /bin/sh -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) SOUL_STATE=/run/user/$(id -u)/soul-session "
-                "/opt/soul/soul_desktop/soul stop' > /run/stop 2>&1")
+                "bash /opt/soul/soul_desktop/soul stop' > /run/stop 2>&1")
         check("she logs out: the login screen is back", lambda: not of("anna") and field(), 25)
         before = vm.root("tail -1 /run/spy").strip()
         vm.key("down")
@@ -198,8 +200,13 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
         vm.picture("vm-bob-in")
         vm.root("pkill -KILL -u bob -f compositor.py")
         check("his desktop crashes: the login screen is back", lambda: not of("bob") and field(), 25)
+        old = of("soul-login")
         vm.root("systemctl kill -s KILL soul-login")
-        check("the display manager is killed: it comes back by itself", lambda: of("soul-login") and field(), 25)
+        check("the display manager is killed: it comes back by itself, with a new login screen",
+              lambda: (new := of("soul-login")) and not set(new) & set(old) and field(), 25)
+        vm.type("anna-secret-1")
+        vm.key("ret")
+        check("and one can log in there", lambda: of("anna", "dock[.]py") and not field(), 25)
         log = vm.root("journalctl -b --no-pager -o cat -u soul-login; journalctl -b --no-pager -o cat | grep -c secret")
         check("no password is in the journal", lambda: log.strip().endswith("0"))
         check("no error of the display manager", lambda: "Traceback" not in log and "Error" not in log)
