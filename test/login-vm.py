@@ -186,9 +186,8 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
         check("she may open the screen herself", lambda: "open: /dev/dri/card0" in vm.root(OPEN), 1)
         vm.root(f"echo {base64.b64encode(SPY.encode()).decode()} | base64 -d > /run/spy.py")
         vm.root("(setsid python3 /run/spy.py > /run/spy 2>&1 &)")
-        vm.type("abc")
         check("a program that keeps her keyboard open hears her keys",
-              lambda: re.search("heard [1-9]", vm.root("cat /run/spy")))
+              lambda: vm.type("abc") or re.search("heard [1-9]", vm.root("cat /run/spy")))     # and so does her desktop
         vm.root("su anna -s /bin/sh -c 'XDG_RUNTIME_DIR=/run/user/$(id -u) SOUL_STATE=/run/user/$(id -u)/soul-session "
                 "bash /opt/soul/soul_desktop/soul stop' > /run/stop 2>&1")
         check("she logs out: the login screen is back", lambda: not of("anna") and field(), 25)
@@ -199,7 +198,8 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
         vm.type("bob-secret-2")
         after = vm.root("tail -1 /run/spy").strip()
         print("  ", before, "→", after)
-        check("her kept keyboard hears nothing of Bob's password", lambda: before == after and "heard" in after)
+        check("her kept keyboard hears nothing of Bob's password", lambda: before == after and "heard" in after
+              and after.endswith("taken back " + vm.root("head -1 /run/spy").split()[-1]))
         vm.key("ret")
         check("Bob comes in after her", lambda: of("bob", "dock[.]py") and not of("anna"), 25)
         time.sleep(1)
