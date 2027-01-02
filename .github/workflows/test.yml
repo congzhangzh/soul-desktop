@@ -1,5 +1,8 @@
 # Builds the wheel (wlroots inside) and uses it the way a user does, in a clean Debian. release.yml runs this
 # same file on a tag, so what is published is exactly what was tested.
+# A and B: the job "wheel" tests on Debian 13, and a release waits for it. "forky" runs the same suites on the next Debian,
+# with newer parts below Soul, and only reports. Red on B alone: look at what is newer there. Red on both: look at Soul.
+# Now red, now green on the same commit: look at the test.
 name: test
 
 on:
@@ -91,4 +94,30 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: shots
+          path: shots/
+
+  forky:
+    name: "B · Debian 14 forky, x64"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true         # a system that is not finished holds no release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v5
+        with:
+          path: dist/sources
+          key: sources-${{ hashFiles('packaging/sources.lock') }}
+      - name: The package, built here too, so nobody waits for the other job
+        run: test/system-wheel.sh "$PWD/dist/wheel"
+      - name: The same suites as on Debian 13
+        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" docker.io/library/debian:forky
+      - if: always()
+        run: sudo chown -R "$USER" shots        # or the upload cannot read them
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: shots-forky
           path: shots/

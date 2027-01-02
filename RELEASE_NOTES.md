@@ -1,5 +1,13 @@
 # Release notes
 
+## 20270102.2
+
+Soul itself did not change; its tests did.
+
+- Each push and each release is now tested on two Debians side by side: on 13, which a release waits for, and on 14 "forky",
+  which reports. When only one of them fails, we know where to look.
+- The test of the recording sign says what it saw.
+
 ## 20270102.1
 
 The core did not change: no need to log out.

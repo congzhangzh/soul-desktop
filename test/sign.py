@@ -225,6 +225,7 @@ for _ in range(8):          # Soul starts it again after half a second: a pictur
     seen = soul.picture()[0]
     if bare := min(seen(WIDE - 60, 4)) < 0x90:
         break
+print("a picture without the bar:", bare, "the signs in it:", [sign(i, seen) for i in (0, 1)])
 check("the dock was ended, the bar is gone: red", lambda: bare and [sign(i, seen) for i in (0, 1)] == ["red"] * 2, 0.1)
 check("the dock is back: red over its bar", lambda: soul.ask("usable")[1] == TOP and both("red")(), 10)
 soul.ask("lock")
