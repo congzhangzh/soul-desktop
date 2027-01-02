@@ -154,6 +154,9 @@ while mine:
         print("heard", heard, "taken back", gone, flush=True)
 """
 
+OPEN = ("su anna -s /bin/sh -c 'for f in /dev/dri/* /dev/input/event* /dev/tty[0-9] /dev/fb* /dev/vcs*;"
+        " do [ -c $f ] && (: < $f) 2>/dev/null && echo open: $f; done'")
+
 with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-login-vm-") as place:
     vm = Machine(FOLDER, place)
     try:
@@ -180,6 +183,7 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
         print("  ", hers)
         check("her session has the screen", lambda: hers.get("Active") == "yes" and hers.get("Class") == "user")
         check("the login screen is gone", lambda: not of("soul-login"))
+        check("she may open the screen herself", lambda: "open: /dev/dri/card0" in vm.root(OPEN), 1)
         vm.root(f"echo {base64.b64encode(SPY.encode()).decode()} | base64 -d > /run/spy.py")
         vm.root("(setsid python3 /run/spy.py > /run/spy 2>&1 &)")
         vm.type("abc")
@@ -189,6 +193,7 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
                 "bash /opt/soul/soul_desktop/soul stop' > /run/stop 2>&1")
         check("she logs out: the login screen is back", lambda: not of("anna") and field(), 25)
         before = vm.root("tail -1 /run/spy").strip()
+        check("now she can open no screen, no keyboard and no terminal", lambda: "open:" not in vm.root(OPEN), 1)
         vm.key("down")
         vm.picture("vm-bob")
         vm.type("bob-secret-2")
