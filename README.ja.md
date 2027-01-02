@@ -225,6 +225,19 @@ soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
 
 あとはログイン画面で Soul を選びます（GDM では、名前を選んだあとの歯車）。Ctrl+Alt+F1 から F12 はいつもどおり端末を切り替え、その間もウィンドウは待っています。グラフィックカードが 2 枚あるときは、`soul gpu` で一覧を表示し、`soul gpu nvidia` で描画するほうを選びます。次のログインから有効です。すでに別のデスクトップにログインしていると、GDM は先にそれを終えるよう求めます。
 
+## Soul のログイン画面（Debian）
+
+Debian パッケージ（x86_64）には、Soul 自身のログイン画面が入っています。GNOME など、このパソコンにあるほかの Wayland デスクトップも起動できます。パスワードを打つ前に左右のキーで選び、選んだものは次回も覚えています。
+
+```bash
+curl -LO https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop_amd64.deb
+sudo apt install ./soul-desktop_amd64.deb    # ほかのログイン画面があれば、どれを使うか apt が尋ねます
+soul dm                                      # いまのログイン画面と、ほかにあるもの
+soul dm soul                                 # これからは Soul。現れなければ、前のものに戻ります
+```
+
+`soul dm gdm` で元に戻せます。ログイン画面が壊れたときも、ssh やテキスト端末（Ctrl+Alt+F3）から使えます。おかしなところは `soul doctor` が知らせます。GDM が更新されても、選んだものは変わりません。GNOME の画面ロックは、GDM がログイン画面のときだけ働きます。
+
 ## エージェントとテストのために
 
 ```

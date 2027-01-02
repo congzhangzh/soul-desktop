@@ -1,0 +1,12 @@
+# The choice, as each of Debian's display managers sets it: the file, and systemd's link to the same one
+choice=/etc/X11/default-display-manager
+link=/etc/systemd/system/display-manager.service
+set_link() {
+    [ "$(readlink "$link")" != /dev/null ] || { echo "the display manager is masked" >&2; return 0; }
+    if [ -e "$choice" ]; then
+        unit=/lib/systemd/system/$(basename "$(cat "$choice")").service
+        if [ -e "$unit" ]; then ln -sf "$unit" "$link"; else rm -f "$link"; fi
+    else
+        rm -f "$link"
+    fi
+}

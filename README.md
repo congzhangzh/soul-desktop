@@ -262,6 +262,21 @@ usual, and your windows wait while Soul is away. With two graphics cards, `soul 
 chooses the one that draws, from the next login. If you are already logged in to another desktop, GDM asks to end that one
 first.
 
+## Soul's own login screen, on Debian
+
+The Debian package (x86_64) brings Soul with a login screen of its own. That one also starts the other Wayland desktops of this
+computer, GNOME say: Left and Right choose one before you type, and your choice is remembered.
+
+```bash
+curl -LO https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop_amd64.deb
+sudo apt install ./soul-desktop_amd64.deb    # apt asks who shall greet you, if another one is here
+soul dm                                      # who greets you now, and who else is here
+soul dm soul                                 # Soul from now on; if it does not come up, the one before returns
+```
+
+`soul dm gdm` goes back, also over ssh or on a text terminal (Ctrl+Alt+F3) when a login screen is broken; `soul doctor` tells when
+something is wrong with it. An update of GDM keeps your choice. GNOME locks its screen only when GDM is the login screen.
+
 ## For agents and tests
 
 ```

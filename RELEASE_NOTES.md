@@ -1,5 +1,15 @@
 # Release notes
 
+## 20270102.5
+
+- Soul's own login screen can be installed: a Debian package (x86_64), beside the Python package. It joins Debian's choice of display
+  managers, next to GDM and SDDM, and an update of those keeps your choice.
+- The login screen starts the other Wayland desktops too, GNOME say: Left and Right choose one, and it remembers what you chose.
+- `soul dm` shows who greets you on this computer's screen, and changes it, also over ssh. If the new one does not come up, the one
+  before returns by itself. `soul doctor` looks at it too.
+- A login screen that can not start gives up after a few tries, and a text login comes.
+- Tried in virtual machines with Debian 13 and sid. GNOME can lock its screen only when GDM is the login screen.
+
 ## 20270102.4
 
 - The book of Soul is here, in English, Japanese, French, Simplified and Traditional Chinese. The first part is for everybody who

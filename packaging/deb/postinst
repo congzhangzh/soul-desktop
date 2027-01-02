@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+. /usr/share/debconf/confmodule
+@LINK@
+if [ "$1" = configure ]; then
+    getent passwd soul-login > /dev/null ||
+        useradd --system --create-home --home-dir /var/lib/soul-login --shell /usr/sbin/nologin soul-login
+    if [ -e "$choice.debconf-update" ] || [ ! -e "$choice" ]; then
+        rm -f "$choice.debconf-update"
+        db_get shared/default-x-display-manager
+        chosen=${RET:-soul-desktop}
+        if db_get "$chosen/daemon_name" && [ -n "$RET" ]; then mkdir -p /etc/X11; echo "$RET" > "$choice"; fi
+    fi
+    set_link
+    # A running login screen stays: somebody may be logged in. The new one comes with the next start.
+    [ ! -d /run/systemd/system ] || systemctl daemon-reload || true
+fi
+db_stop

@@ -29,6 +29,10 @@ jobs:
         with:
           name: book
           path: book-pdf/
+      - uses: actions/download-artifact@v6
+        with:
+          name: deb
+          path: deb/
       - name: Release, with this tag's section of the notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,7 +45,9 @@ jobs:
           set --; for l in "en English" "ja 日本語" "fr Français" "zh-Hans 简体中文" "zh-Hant 繁體中文"; do
             set -- "$@" "book-pdf/soul-desktop.${l%% *}.pdf#The book of Soul, v$GITHUB_REF_NAME, ${l#* }"
           done
-          gh release create "$GITHUB_REF_NAME" wheel/*.whl "$@" --title "Soul $GITHUB_REF_NAME" --notes-file notes.md
+          dpkg-deb -f deb/*.deb Version | grep -qx "$GITHUB_REF_NAME"
+          mv deb/*.deb deb/soul-desktop_amd64.deb         # one name for ever, so that the README's link stays
+          gh release create "$GITHUB_REF_NAME" wheel/*.whl "deb/soul-desktop_amd64.deb#Soul $GITHUB_REF_NAME for Debian, with its login screen" "$@" --title "Soul $GITHUB_REF_NAME" --notes-file notes.md
 
   pypi:
     needs: test

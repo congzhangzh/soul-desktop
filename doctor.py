@@ -9,6 +9,8 @@ import subprocess
 import sys
 import threading
 
+import dm
+
 INSTALL = {     # the first one that is here says which of the names below are right
     "apt": "sudo apt install", "dnf": "sudo dnf install", "zypper": "sudo zypper install", "pacman": "sudo pacman -S"}
 NEEDS = {       # what: its packages in Debian, Fedora, openSUSE and Arch
@@ -219,9 +221,22 @@ def hints(env):
 
 def for_menu(name, words, repair):
     """A line for the circle's menu: a first line of the repair that is a command is one to copy."""
-    command = repair[0] if repair and repair[0].startswith(("sudo ", "systemctl ", "echo ")) else None
+    command = repair[0] if repair and repair[0].startswith(("sudo ", "soul ", "systemctl ", "echo ")) else None
     print(json.dumps({"name": name, "ok": not repair, "words": words, "command": command,
                       "then": repair[1:] if command else repair}), flush=True)
+
+
+def line(name, words, repair):
+    print(f"{'look' if repair else 'ok':8}{name}: {words}")
+    for more in repair:
+        print(f"{'':10}{more}")
+
+
+def greets():
+    if not shutil.which("systemctl"):
+        return "this system has its own way", []
+    words, *repair = dm.look()
+    return words, repair
 
 
 missing, menu, env = [], "--json" in sys.argv, running()
@@ -235,16 +250,17 @@ how = "" if KIND is None else [*INSTALL.values()][KIND]
 if menu:
     for_menu("Packages", f"missing: {', '.join(missing)}" if missing else "all are here", missing and [
         f"{how} {packages}" if how else f"install them; Debian's names for them: {packages}"])
+    for_menu("Display manager", *greets())
     for hint in hints(env) if env else ():
         for_menu(*hint)
     sys.exit(bool(missing))
 if missing:
     print(f"\ninstall them with:\n  {how} {packages}" if how else
           f"\ninstall them; Debian's names for them:\n  {packages}")
+print()
+line("Display manager", *greets())
 print("\nThe desktop that runs:" if env else
       "\nNo Soul runs now. Run this again while it does: it then looks at the desktop too.")
-for name, words, repair in hints(env) if env else ():
-    print(f"{'look' if repair else 'ok':8}{name}: {words}")
-    for line in repair:
-        print(f"{'':10}{line}")
+for hint in hints(env) if env else ():
+    line(*hint)
 sys.exit(bool(missing))

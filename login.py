@@ -2,9 +2,9 @@
   python3 -I login.py        as root; SOUL_SEAT=none: without a screen of its own, for tests
 This program is small because it is root. It draws nothing: the login screen is a Soul of its own that shows only its
 lock (lock.py), run by the user GREETER, who has no rights. That one sends a name and a password through a socket which
-only it can open. Each login is a process of its own here: it asks PAM, opens the session, starts Soul as that user,
-waits for its end and closes the session. What a user's programs leave running stays, as a terminal multiplexer wants;
-the screen and the keyboard are taken from it with the session: see Seat."""
+only it can open. Each login is a process of its own here: it asks PAM, opens the session, starts the desktop that was
+chosen (sessions.py) as that user, waits for its end and closes the session. What a user's programs leave running stays,
+as a terminal multiplexer wants; the screen and the keyboard are taken from it with the session: see Seat."""
 import fcntl
 import json
 import os
@@ -19,11 +19,13 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path[:0] = [HERE] if HERE not in sys.path else []       # python3 -I leaves it out
 
 import pam  # noqa: E402
+from sessions import sessions  # noqa: E402
 
 GREETER, RUN = "soul-login", "/run/soul-login"
 SOUL = ("/bin/bash", f"{HERE}/soul")
 ALIVE = set()           # the processes of the logins: they end with this program
 NOTES = f"{RUN}/logins"         # the same on disk, one file for each: a manager that was killed leaves them behind
+GIVES_UP = 78           # the login screen can not start: the system shows its text login and does not try again
 WRONG, CLOSED = "That is not your password", "This account can not log in now"
 
 
@@ -81,8 +83,9 @@ SEATS = {"none": NoSeat, "terminal": Terminal}
 class Session:
     """One login, in a process of its own. With a password it first says if that is right, and waits for start()."""
 
-    def __init__(self, user, service, kind, password=None, more=None):
+    def __init__(self, user, service, kind, password=None, more=None, desktop="soul"):
         self.user, self.service, self.kind, self.more = user, service, kind, more or {}
+        self.desktop, self.other = desktop, sessions().get(desktop)     # None: Soul
         said, say = os.pipe()
         hear, self.go = os.pipe()
         self.pid = os.fork()
@@ -156,14 +159,16 @@ class Session:
     def show(self, login, who, seat):
         env = {"HOME": who.pw_dir, "USER": who.pw_name, "LOGNAME": who.pw_name, "SHELL": who.pw_shell or "/bin/sh",
                "PATH": "/usr/local/bin:/usr/bin:/bin", "XDG_SESSION_TYPE": "wayland", "XDG_SESSION_CLASS": self.kind,
-               "XDG_SESSION_DESKTOP": "soul", **seat.take(who)}
+               "XDG_SESSION_DESKTOP": self.desktop, **seat.take(who)}
+        if self.other and self.other[2]:
+            env["XDG_CURRENT_DESKTOP"] = self.other[2]
         env = login.open(env, seat.tty) | self.more
         try:
             if "XDG_RUNTIME_DIR" not in env:        # no logind here
                 env["XDG_RUNTIME_DIR"] = own_folder(f"/run/user/{who.pw_uid}", who)
             child = os.fork()
             if not child:
-                self.soul(who, seat, env)
+                self.desk(who, seat, env)
 
             def end(*_):        # the whole group: a message bus stands between this process and Soul
                 signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -177,13 +182,15 @@ class Session:
         finally:
             login.close()
 
-    def soul(self, who, seat, env):
-        """In a process of its own: that user's Soul, from here on."""
+    def desk(self, who, seat, env):
+        """In a process of its own: that user's desktop, from here on. Another one than Soul gets a login shell around
+        it, for the settings in /etc/profile and ~/.profile; Soul's terminals read them."""
         try:
             with open("/dev/null", "rb") as nothing:        # the terminal stays with this program
                 os.dup2(nothing.fileno(), 0)
             become(who)
-            os.execve(SOUL[0], [*SOUL, seat.mode], env)
+            command = ["/bin/sh", "-lc", 'exec "$@"', "sh", *self.other[1]] if self.other else [*SOUL, seat.mode]
+            os.execve(command[0], command, env)
         except BaseException as e:
             log(f"{self.user}: {type(e).__name__}: {e}")
         finally:
@@ -239,18 +246,20 @@ def own_folder(path, who):
 
 
 def asked(door):
-    """{"user": …, "password": …} of the login screen, or None."""
+    """{"user": …, "password": …, "desktop": …} of the login screen, or None."""
     door.settimeout(2)
     try:
         text = b""
         while not text.endswith(b"\n") and len(text) < 8192 and (more := door.recv(8192)):
             text += more
         wish = json.loads(text)
-        user, password = wish["user"], wish["password"]
+        user, password, desktop = wish["user"], wish["password"], wish.get("desktop", "soul")
+        known = desktop in sessions()
         who = pwd.getpwnam(user)
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return (user, password) if isinstance(password, str) and "\0" not in password and pam.person(who) else None
+    good = isinstance(password, str) and "\0" not in password and pam.person(who) and known
+    return (user, password, desktop) if good else None
 
 
 def welcome(listener):
@@ -269,7 +278,7 @@ def welcome(listener):
                 door, _ = listener.accept()
                 with door:
                     wish = asked(door)
-                    attempt = wish and Session(wish[0], "soul-login", "user", password=wish[1])
+                    attempt = wish and Session(wish[0], "soul-login", "user", password=wish[1], desktop=wish[2])
                     wish = None
                     no = attempt.no if attempt else WRONG
                     try:
@@ -290,6 +299,9 @@ def welcome(listener):
                 screen.wait()
             return login
         tries = tries + 1 if time.monotonic() - began < 20 else 1
+        if tries > 5:       # each try takes the screen, also from somebody who repairs this on a text terminal
+            log("the login screen does not start; 'soul dm' changes to another display manager")
+            sys.exit(GIVES_UP)
         log("the login screen ended, it starts again")
         time.sleep(min(tries, 10))
 
@@ -322,7 +334,7 @@ def main():
     left_over()
     while True:
         login = welcome(listener)
-        log(login.user, "logs in")
+        log(login.user, "logs in:", login.desktop)
         login.start()
         log(login.user, "is logged out, code", login.wait())
 

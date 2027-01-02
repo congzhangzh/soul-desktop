@@ -1,0 +1,15 @@
+Template: soul-desktop/daemon_name
+Type: string
+Default: /usr/sbin/soul-login
+Description: for internal use only
+
+Template: shared/default-x-display-manager
+Type: select
+Choices: ${choices}
+Description: Default display manager:
+ A display manager is the program that greets you on this computer's screen
+ and logs you in.
+ .
+ Only one of them can run on the screen. Please choose the one that starts
+ with the computer. To change it later, also over ssh or on a text terminal:
+ soul dm NAME

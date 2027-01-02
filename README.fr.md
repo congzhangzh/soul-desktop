@@ -270,6 +270,22 @@ terminal comme d'habitude, et vos fenêtres attendent pendant l'absence de Soul.
 `soul gpu nvidia` choisit celle qui dessine, dès la prochaine connexion. Si vous êtes déjà connecté à un autre bureau, GDM demande
 d'abord de fermer celui-là.
 
+## L'écran de connexion de Soul, sur Debian
+
+Le paquet Debian (x86_64) apporte Soul avec son propre écran de connexion. Celui-ci lance aussi les autres bureaux Wayland de
+l'ordinateur, GNOME par exemple : les flèches gauche et droite en choisissent un avant la saisie, et votre choix est retenu.
+
+```bash
+curl -LO https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop_amd64.deb
+sudo apt install ./soul-desktop_amd64.deb    # apt demande qui doit vous accueillir, s'il y en a un autre
+soul dm                                      # qui vous accueille, et qui d'autre est là
+soul dm soul                                 # Soul désormais ; s'il n'apparaît pas, le précédent revient
+```
+
+`soul dm gdm` revient en arrière, aussi par ssh ou depuis un terminal texte (Ctrl+Alt+F3) quand un écran de connexion est en panne ;
+`soul doctor` signale ce qui ne va pas. Une mise à jour de GDM garde votre choix. GNOME ne verrouille son écran que si GDM est
+l'écran de connexion.
+
 ## Pour les agents et les tests
 
 ```

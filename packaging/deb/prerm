@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+@LINK@
+if [ "$1" = remove ] && [ -e /usr/share/debconf/confmodule ]; then
+    . /usr/share/debconf/confmodule
+    db_unregister shared/default-x-display-manager || true
+    if [ "$(cat "$choice" 2> /dev/null)" = /usr/sbin/soul-login ]; then
+        rm "$choice"
+        if db_get shared/default-x-display-manager; then    # another one is here: it greets from now on
+            db_metaget shared/default-x-display-manager owners
+            db_subst shared/default-x-display-manager choices "$RET"
+            db_fset shared/default-x-display-manager seen false
+            db_input critical shared/default-x-display-manager || true
+            db_go
+            db_get shared/default-x-display-manager
+            [ "$RET" != soul-desktop ] || { db_metaget shared/default-x-display-manager owners; RET=${RET%%,*}; }
+            if db_get "$RET/daemon_name"; then echo "$RET" > "$choice"; fi
+        fi
+    fi
+    set_link
+    db_stop
+fi
+rm -rf /usr/lib/soul-desktop/soul_desktop/__pycache__       # Python's own, dpkg does not know it

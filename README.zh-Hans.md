@@ -225,6 +225,19 @@ soul entry | sudo tee /usr/local/share/wayland-sessions/soul.desktop
 
 然后在登录界面选择 Soul（在 GDM 里：选好用户名之后点齿轮）。Ctrl+Alt+F1 到 F12 照常切换终端，离开 Soul 时窗口会等着你。有两块显卡时，`soul gpu` 列出它们，`soul gpu nvidia` 选择负责绘图的那块，下次登录生效。如果你已经登录了另一个桌面，GDM 会先要求结束那一个。
 
+## Soul 自己的登录界面（Debian）
+
+Debian 包（x86_64）里的 Soul 带有自己的登录界面。它也能启动这台电脑上的其他 Wayland 桌面，比如 GNOME：输入密码之前用左右方向键选择，下次会记住。
+
+```bash
+curl -LO https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop_amd64.deb
+sudo apt install ./soul-desktop_amd64.deb    # 如果已有别的登录界面，apt 会问用哪一个
+soul dm                                      # 现在用的是哪个，还有哪些
+soul dm soul                                 # 以后用 Soul；如果它没有出现，就回到原来的那个
+```
+
+`soul dm gdm` 换回去；登录界面坏了的时候，也可以通过 ssh 或文本终端（Ctrl+Alt+F3）执行。哪里不对，`soul doctor` 会告诉你。GDM 更新之后，你的选择不变。只有用 GDM 登录时，GNOME 才能锁屏。
+
 ## 给智能体和测试
 
 ```

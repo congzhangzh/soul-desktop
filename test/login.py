@@ -1,6 +1,7 @@
 """The display manager, in a container and as root: the login screen, a wrong and a right password, log out, the next
 user. Without a screen of its own (SOUL_SEAT=none); test/login.sh prepares the container.
   python3 test/login.py SOUL_FOLDER [PICTURE_FOLDER]      exit 1 when one check fails"""
+import json
 import os
 import pwd
 import subprocess
@@ -47,6 +48,14 @@ def field(soul):
     return any(pixel(wide // 2 - 40, y) == GREY for y in range(high // 2, high))
 
 
+def knock(**wish):
+    """What the display manager says to this wish, as the login screen sends it."""
+    return subprocess.run(["python3", "-c", "import json, socket, sys; s = socket.socket(socket.AF_UNIX);"
+                           "s.connect('/run/soul-login/door/socket'); s.sendall(sys.argv[1].encode() + b'\\n');"
+                           "print(json.loads(s.makefile().readline())['no'])", json.dumps(wish)],
+                          capture_output=True, text=True, encoding="utf-8").stdout.strip()
+
+
 def red(soul):
     pixel, wide, high = soul.picture()
     return any(r - b > 60 for y in range(high // 2, high - 40) for x in range(wide // 2 - 60, wide // 2 + 60)
@@ -76,21 +85,20 @@ check("a wrong password is refused", lambda: red(screen) and field(screen))
 screen.shot("login-wrong")
 check("and nobody is logged in", lambda: not running("anna") and running("soul-login"))
 for user, password in (("closed", "closed-secret-3"), ("root", ""), ("nobody", "x"), ("anna", "")):
-    said = subprocess.run(["python3", "-c", "import json, socket, sys; s = socket.socket(socket.AF_UNIX);"
-                           "s.connect('/run/soul-login/door/socket'); s.sendall(sys.argv[1].encode() + b'\\n');"
-                           "print(json.loads(s.makefile().readline())['no'])",
-                           f'{{"user": "{user}", "password": "{password}"}}'], capture_output=True, text=True,
-                          encoding="utf-8").stdout.strip()
+    said = knock(user=user, password=password)
     check(f"no way in for {user} with the password {password!r}",
           lambda said=said: said == "That is not your password", 1)
+for wrong in ("../../../tmp/evil", "nothing", ["x"]):
+    check(f"no desktop of the name {wrong!r}", lambda wrong=wrong: knock(
+        user="anna", password=PASSWORDS["anna"], desktop=wrong) == "That is not your password", 3)
 keys(screen, PASSWORDS["anna"], "-k", "Return")
 anna = There("anna")
 check("the right one opens Anna's desktop", lambda: running("anna") and len(tiles(anna)) > 0, 20)
 check("and the login screen is gone", lambda: not running("soul-login", "."))
 anna.shot("login-anna")
-told = subprocess.run(["su", "anna", "-s", "/bin/sh", "-c", f"cat /proc/{running('anna')[0]}/environ"],
+hers = subprocess.run(["su", "anna", "-s", "/bin/sh", "-c", f"cat /proc/{running('anna')[0]}/environ"],
                       capture_output=True, check=True).stdout       # root in a container may not read it
-env = dict(part.split(b"=", 1) for part in told.split(b"\0") if b"=" in part)
+env = dict(part.split(b"=", 1) for part in hers.split(b"\0") if b"=" in part)
 print("her environment:", sorted(name.decode() for name in env))
 check("it is hers: home, name, folder", lambda: env[b"HOME"] == b"/home/anna" and env[b"USER"] == b"anna"
       and env[b"XDG_RUNTIME_DIR"].endswith(str(pwd.getpwnam("anna").pw_uid).encode()))
@@ -123,6 +131,22 @@ subprocess.run(["pkill", "-KILL", "-u", "bob", "-f", "compositor.py"], check=Tru
 check("his desktop crashes: the login screen is back, nothing of his is left",
       lambda: not running("bob", ".") and field(screen), 20)
 check("what Anna left running on purpose goes on", lambda: running("anna", "sleep 1234"))
+os.makedirs("/usr/local/share/wayland-sessions", exist_ok=True)
+with open("/usr/local/share/wayland-sessions/other.desktop", "w", encoding="utf-8") as f:
+    f.write("[Desktop Entry]\nName=Other\nExec=sh -c 'env > ~/other; exec sleep 4321' %U\nDesktopNames=Other;Test;\n")
+check("another desktop can be chosen", lambda: knock(user="anna", password=PASSWORDS["anna"], desktop="other") == "")
+check("and it is started for her, not Soul", lambda: running("anna", "sleep 4321") and not running("anna"))
+
+
+def told():
+    with open("/home/anna/other", encoding="utf-8") as f:
+        return f.read()
+
+
+check("it knows its name", lambda: os.path.exists("/home/anna/other") and all(line in told().splitlines() for line in (
+    "XDG_CURRENT_DESKTOP=Other:Test", "XDG_SESSION_DESKTOP=other", "HOME=/home/anna")))
+subprocess.run(["pkill", "-u", "anna", "-f", "sleep 4321"], check=True)
+check("it ends: the login screen is back", lambda: field(screen), 20)
 subprocess.run(["pkill", "-KILL", "-u", "soul-login", "-f", "lock.py"], check=True)
 check("its lock alone crashes: it comes back, and the log tells it",
       lambda: field(screen) and "the lock ended" in open("/run/login.log", encoding="utf-8").read(), 20)

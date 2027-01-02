@@ -17,6 +17,7 @@
 #   soul stop         end the running Soul
 #   soul rules        print rules.py, how windows behave; yours go in ~/.config/soul/rules.py
 #   soul doctor       is everything here that Soul needs?
+#   soul dm [NAME]    who greets you on this computer's screen: Soul, GDM, SDDM, ...; with a NAME: that one from now on
 # SOUL_LOCKED=1 starts it locked: nothing is shown before the password, on a computer that logs in by itself, say.
 # SOUL_COMPOSITOR=labwc uses labwc in place of Soul's own compositor.
 set -eu
@@ -135,7 +136,9 @@ case $mode in
               # A login on a seat gets a privilege (CAP_WAKE_ALARM) that sandboxes refuse: GTK then has no icons and aborts.
               drop=(setpriv --ambient-caps=-all --inh-caps=-all); start ;;
     entry)    command=$here/soul
-              if [ -f "$here/libsoul.so" ]; then      # a package: its folder changes with each version, this name stays
+              if [ "$here" = /usr/lib/soul-desktop/soul_desktop ]; then
+                  command=/usr/bin/soul
+              elif [ -f "$here/libsoul.so" ]; then      # a package: its folder changes with each version, this name stays
                   command=$HOME/.local/bin/soul
                   [ -x "$command" ] || { echo "first: uv tool install soul-desktop" >&2; exit 1; }
               fi
@@ -152,6 +155,7 @@ case $mode in
     rules)    cat "$here/rules.py" ;;
     gpu)      needs_python; exec "$python" "$here/gpu.py" "${2:-}" ;;
     doctor)   needs_python; exec "$python" "$here/doctor.py" ;;
+    dm)       needs_python; shift; exec "$python" "$here/dm.py" "$@" ;;
     log)      shift; follow=() asked=']: agent: '
               for word; do case $word in -f) follow=(-f) ;; -a) asked='^$' ;; *) echo "soul log [-f] [-a]" >&2; exit 2 ;; esac; done
               [ -e "$state/pid" ] || { echo "no Soul has run here since this computer started" >&2; exit 1; }

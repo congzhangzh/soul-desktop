@@ -3,11 +3,16 @@ Description=Soul's login screen
 After=systemd-user-sessions.service plymouth-quit.service getty@tty1.service dbus.service systemd-logind.service
 Conflicts=getty@tty1.service
 OnFailure=getty@tty1.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
-ExecStart=/usr/bin/python3 -I /opt/soul/soul_desktop/login.py
+ExecStart=/usr/sbin/soul-login
 Restart=always
 RestartSec=1
+RestartMode=direct
+# the login screen does not start: a text login comes instead (login.py, GIVES_UP)
+RestartPreventExitStatus=78
 KillMode=mixed
 
 [Install]

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Debian's common question: which display manager starts with the computer
+set -e
+. /usr/share/debconf/confmodule
+db_get shared/default-x-display-manager; old=$RET
+db_metaget shared/default-x-display-manager owners; owners=$RET
+db_metaget shared/default-x-display-manager choices
+if [ "$owners" != "$RET" ]; then
+    db_subst shared/default-x-display-manager choices "$owners"
+    db_fset shared/default-x-display-manager seen false
+fi
+db_input high shared/default-x-display-manager || true
+db_go
+db_get shared/default-x-display-manager
+if [ "$old" != "$RET" ]; then
+    mkdir -p /etc/X11
+    touch /etc/X11/default-display-manager.debconf-update
+fi
