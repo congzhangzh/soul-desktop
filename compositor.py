@@ -1510,6 +1510,8 @@ async def main():
         soul.task(soul.keep_languages())
     print("Soul is up on", os.environ["WAYLAND_DISPLAY"], flush=True)
     await soul.done.wait()
+    for sig in (signal.SIGTERM, signal.SIGINT):       # a second one would find the loop closed already
+        signal.signal(sig, signal.SIG_IGN)
     server.close()
     for task in list(soul.tasks):
         task.cancel()
