@@ -25,6 +25,7 @@ import theme
 from bridge import bridge
 
 HOME = os.environ["SOUL_HOME"]
+LOGIN = os.environ.get("SOUL_LOGIN", "")        # set for the login screen: the lock alone, no desktop behind it
 DOCK = os.path.expanduser("~/.config/soul/dock.json")       # {"size": "small", "side": "left"}, from the menus
 MINE = os.path.expanduser("~/.config/soul/rules.py")        # your own rules win; they start from Soul's, as soul_rules
 
@@ -626,6 +627,8 @@ class Soul:
     async def wait_for_password(self):
         while await self.run_part("lock") != 42:        # 42: the password was right; see lock.py
             await asyncio.sleep(0.5)
+        if LOGIN:       # the login screen has done its work; login.py starts the desktop of that user
+            return self.done.set()
         self.locked = False
         core.soul_lock(0)
         self.kick()
@@ -1471,7 +1474,7 @@ async def main():
         viewer = f"{os.environ['XDG_RUNTIME_DIR']}/sway-ipc.{os.getuid()}.{os.getpid()}.sock"
         await asyncio.start_unix_server(lambda *ends: soul.serve_viewer(*ends), viewer)
     soul.start()
-    if os.environ.pop("SOUL_LOCKED", ""):       # before the first picture; not for a Soul inside this one
+    if os.environ.pop("SOUL_LOCKED", "") or LOGIN:      # before the first picture; not for a Soul inside this one
         soul.lock()
     for sig in (signal.SIGTERM, signal.SIGINT):
         soul.loop.add_signal_handler(sig, soul.done.set)
@@ -1483,7 +1486,7 @@ async def main():
             f.write(token)
         soul.task(bridge(tcp, f"{STATE}/control.sock", token))
     # your rules.py may be a whole copy from before IBus
-    input_method = getattr(rules, "IBUS", True) and languages.languages() and languages.command()
+    input_method = not LOGIN and getattr(rules, "IBUS", True) and languages.languages() and languages.command()
     if input_method:        # with ibus-gtk3 or ibus-gtk4 installed, GTK's programs would go past Soul, straight to IBus
         os.environ["GTK_IM_MODULE"] = "wayland"
     login_bus = os.environ.pop("SOUL_LOGIN_BUS", "")        # not for a Soul inside this one
@@ -1494,9 +1497,8 @@ async def main():
         f.write(str(os.getpid()))
     soul.publish("code", saved)
     soul.watch()
-    soul.task(soul.keep("dock"))
-    soul.task(soul.keep("circle"))
-    soul.task(soul.keep("messages"))
+    for part in () if LOGIN else ("dock", "circle", "messages"):
+        soul.task(soul.keep(part))
     if input_method:
         soul.task(soul.keep_languages())
     print("Soul is up on", os.environ["WAYLAND_DISPLAY"], flush=True)

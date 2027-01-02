@@ -1,0 +1,14 @@
+[Unit]
+Description=Soul's login screen
+After=systemd-user-sessions.service plymouth-quit.service getty@tty1.service dbus.service systemd-logind.service
+Conflicts=getty@tty1.service
+OnFailure=getty@tty1.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/soul/soul_desktop/login.py
+Restart=always
+RestartSec=1
+KillMode=mixed
+
+[Install]
+Alias=display-manager.service
