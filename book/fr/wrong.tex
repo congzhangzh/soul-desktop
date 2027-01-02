@@ -1,0 +1,33 @@
+\SoulChapter{Chapitre 8}{Quand quelque chose cloche}
+Sur tous les bureaux, il arrive que quelque chose aille de travers. Ce qui fait la différence, c’est de pouvoir découvrir pourquoi.
+
+\SoulSection{8.1}{Consulter le docteur}
+Cliquez sur le cercle, puis sur «~{\NoAutoSpacing Is all well?}~». Ou tapez :
+
+\begin{SoulCode}
+soul doctor
+\end{SoulCode}
+
+Le docteur examine ce qui fait défaut sans que l’on sache pourquoi : les mots de passe que les programmes n’arrivent pas à garder, le partage d’écran, le son, les programmes plus anciens. Pour chaque problème, il montre la commande qui le répare. Un clic copie la commande. Rien ne s’exécute tout seul.
+
+\SoulSection{8.2}{Premiers secours}
+\begin{longtable}{@{}S{48mm}S{72mm}@{}}
+\toprule
+\textbf{Ce que vous voyez} & \textbf{Ce qu’il faut faire}\\
+\midrule\endhead
+Un programme ne répond plus & \key{Super} + \key{Q} ferme sa fenêtre. Les autres continuent.\\
+Le dock ou la barre a disparu & Attendez une seconde. Ils reviennent tout seuls.\\
+Le cercle a disparu & Vous l’avez caché. \key{Ctrl} + \key{Alt} + \key{0} ouvre son menu, où se trouve «~Show the circle~» (montrer le cercle).\\
+Un film remplit l’écran et ne veut plus partir & \key{Super} + \key{F}, ou la première ligne du menu du cercle.\\
+Vos propres règles ont cassé quelque chose & Mettez votre fichier \code{\textasciitilde/.config/soul/rules.py} ailleurs. Soul continue avec ses propres règles.\\
+Le partage d’écran ne montre rien & \code{sudo apt install xdg-desktop-portal-wlr slurp}, puis rouvrez votre session.\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{8.3}{L’écran noir}
+Il s’agit ici de Soul comme bureau de votre session, et non de Soul dans une fenêtre. Si l’écran reste noir, appuyez sur \key{Ctrl} + \key{Alt} + \key{F3}. Un écran de texte apparaît. Identifiez-vous, et vous avez un ordinateur qui marche, où l’on peut réparer. Sur la plupart des systèmes, \key{Ctrl} + \key{Alt} + \key{F1} ou \key{F2} ramène en arrière.
+
+\SoulSection{8.4}{Racontez-nous}
+La commande \code{soul log} affiche ce que Soul a écrit pendant qu’il tournait. Relisez d’abord ces lignes, car des noms de vos fichiers et de vos fenêtres peuvent s’y trouver. Envoyez-nous ensuite celles qui entourent la panne, et dites ce que vous faisiez juste avant : \url{https://github.com/congzhangzh/soul-desktop/issues}
+
+Une panne bien décrite est à moitié réparée. Et qui répare la sienne, puis nous envoie le remède, fait ce qui a donné naissance à tous les bons systèmes de ce livre. C’est là que commence la partie suivante.

@@ -1,0 +1,36 @@
+\SoulChapter{Chapitre 16}{Une image}
+Un écran montre une nouvelle image environ 60 fois par seconde. Les développeurs appellent chacune d’elles une «~frame~», et elle dispose de 16,7 millisecondes. Suivons-en une.
+
+\SoulSection{16.1}{Le chemin d’une image}
+\begin{enumerate}
+\item Vous tapez une lettre. L’éditeur de texte repeint sa fenêtre, dans son propre processus et dans sa propre mémoire. Il dit à Soul : nouvelle image, et seul ce petit rectangle a changé.
+\item Soul ne dessine pas tout de suite. Il note le rectangle, et attend que l’écran demande.
+\item L’écran est prêt pour l’image suivante. La moitié de Soul écrite en C prend les fenêtres de l’arrière vers l’avant et assemble leurs images, mais seulement à l’intérieur des rectangles qui ont changé.
+\item L’image terminée part vers l’écran, et Soul dit à l’éditeur : affichée, vous pouvez repeindre.
+\end{enumerate}
+
+La dernière étape passe facilement inaperçue, et c’est elle qui garde un bureau calme. Un programme qui attend ce mot ne peint jamais plus que l’écran ne peut montrer. Et une fenêtre que personne ne voit ne reçoit pas le mot : son programme se repose donc aussi.
+
+\SoulSection{16.2}{Dessiner moins}
+L’image la plus rapide est celle que l’on ne dessine pas. Quand rien ne change, Soul ne dessine rien du tout : zéro image, et non soixante pareilles. Quand une horloge avance, il dessine l’horloge.
+
+Ces chiffres viennent d’une vraie journée de travail, avec deux grands écrans et sans l’aide d’une carte graphique :
+
+\begin{longtable}{@{}S{84mm}>{\raggedleft\arraybackslash}p{36mm}@{}}
+\toprule
+\textbf{En une vingtaine de minutes} & \\
+\midrule\endhead
+images dessinées & 14\,944\\
+temps pour une image, en moyenne & 1,08~ms\\
+part d’un écran dessinée pour elle, en moyenne & 28~\%\\
+images arrivées trop tard & 2\\
+\bottomrule
+\end{longtable}
+
+Si vous vous demandez comment un bureau sans carte graphique peut sembler léger : voilà comment. On ne lui a jamais demandé grand-chose.
+
+\SoulSection{16.3}{Avec ou sans carte graphique}
+Sur un vrai écran, Soul laisse la carte graphique assembler les fenêtres. Dans une fenêtre, ou pour un bureau que l’on ne regarde que de loin, c’est le processeur qui le fait. La première est plus rapide pour les films. Le second marche partout, dans une machine virtuelle, dans un conteneur, sur un serveur sans la moindre carte, et il donne toujours la même image. Pour les tests, cela vaut de l’or.
+
+\SoulSection{16.4}{De loin}
+Par le réseau, chaque rectangle modifié doit en plus voyager. Tout ce que dit ce chapitre y compte donc double, et cela explique deux de nos habitudes. Le fond est sobre, parce qu’un fond sobre ne coûte rien quand une fenêtre s’en écarte. Et rien, sur l’écran de Soul, ne clignote, ne tourne ni ne brille de lui-même. Une animation que personne ne regarde est un caillou dans le sac du voyageur.

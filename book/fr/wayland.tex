@@ -1,0 +1,44 @@
+\SoulChapter{Chapitre 15}{Wayland en une soirée}
+Derrière chaque fenêtre d’un bureau Linux, il y a une conversation. Pendant trente ans, elle s’est tenue dans une langue nommée X. Aujourd’hui, la plupart des bureaux parlent Wayland. L’idée s’apprend en une soirée, et cette soirée, la voici.
+
+\SoulSection{15.1}{Qui est qui}
+Il y a deux côtés. Un \emph{client} est un programme qui a une fenêtre. Le \emph{compositeur} est le programme à qui appartiennent l’écran, le clavier et la souris. Soul est un compositeur. Un client ne touche jamais l’écran. Il peint son image dans un morceau de mémoire et dit : tenez, voilà de quoi j’ai l’air maintenant.
+
+Ils se parlent par un socket. Client et compositeur échangent de courts messages, et chaque message appartient à un objet que tous deux connaissent : cette surface, ce clavier, cette fenêtre.
+
+\begin{longtable}{@{}S{22mm}S{98mm}@{}}
+\toprule
+\textbf{Qui} & \textbf{dit}\\
+\midrule\endhead
+Programme & Je voudrais une fenêtre. Son titre est «~Lettre~».\\
+Soul & Bien. Faites-la large de 800 et haute de 600.\\
+Programme & Voici mon image, dans cette mémoire.\\
+Soul & Affichée. Vous pouvez peindre la suivante.\\
+Soul & Quelqu’un a appuyé sur A, et c’est vous qui avez le clavier.\\
+Programme & Voici une nouvelle image. Seul ce coin a changé.\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{15.2}{Ce qu’un programme n’apprend pas}
+Sous X, n’importe quel programme pouvait demander où étaient toutes les fenêtres, lire leurs images et écouter chaque touche. C’était amical, et fait pour une époque où l’on connaissait tous ses programmes par leur nom.
+
+Sous Wayland, un programme ne voit que lui-même. Il ne sait pas où se trouve sa fenêtre, ni qui sont ses voisins. Il ne reçoit des touches que tant qu’il est devant. S’il veut davantage, il lui faut l’aide du compositeur, par un chapitre supplémentaire de la langue, que le compositeur parle ou ne parle pas.
+
+Soul parle certains de ces chapitres supplémentaires, parce que les gens en ont besoin : des images de l’écran pour le partage, de la frappe pour les assistants. Et pour le moment, il les parle avec tous les programmes. Le chapitre~6 vous l’a dit sous forme d’avertissement ; voilà d’où il vient.
+
+\SoulSection{15.3}{Qui place les fenêtres}
+Voilà qui surprend ceux qui viennent de X. Un programme ne peut pas dire «~mettez-moi au milieu~». Il peut seulement demander une taille, et le compositeur a le droit d’en répondre une autre. C’est pourquoi \code{rules.py} est si court et si puissant : la place de chaque fenêtre se décide là, et aucun programme ne peut le contourner.
+
+\SoulSection{15.4}{L’ancien monde à l’intérieur du nouveau}
+Beaucoup de bons programmes parlent encore X. Pour eux, il y a Xwayland, un serveur X qui est lui-même un client du compositeur. Le vieux programme croit être dans l’ancien monde, et Soul n’y voit que quelques fenêtres de plus. C’est une belle politesse : personne n’a dû jeter quoi que ce soit.
+
+\SoulSection{15.5}{Voyez par vous-même}
+Lancez n’importe quel programme Wayland de cette façon, depuis un terminal, et toute la conversation défile sous vos yeux :
+
+\begin{SoulCode}
+WAYLAND_DEBUG=1 foot
+\end{SoulCode}
+
+Amenez la souris dans la fenêtre, appuyez sur une touche, et lisez. Il n’y a pas de meilleure introduction à Wayland, et elle était sur votre ordinateur depuis le début.
+
+\SoulSee{Comment Wayland est arrivé sur GNU Hurd, dans le livre de Soul OS}{https://github.com/congzhangzh/soul-os/releases/latest}

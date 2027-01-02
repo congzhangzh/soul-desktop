@@ -1,0 +1,24 @@
+\SoulChapter{Chapitre 24}{De chez nous à chez vous}
+Un changement est fait. Comment arrive-t-il chez vous, et pourquoi lui faire confiance ?
+
+\SoulSection{24.1}{Le chemin}
+\begin{enumerate}
+\item Le changement est testé sur l’ordinateur de la personne qui l’a fait, avec les mêmes tests que partout.
+\item Il part sur GitHub. Là, le paquet est construit à partir de rien, et les tests s’en servent comme vous le feriez : installé dans une Debian toute propre, sans nos outils.
+\item Quand tout est vert, la version reçoit son nom, qui est la date et un numéro. \code{20270102.3} est la troisième du 2 janvier 2027. Personne n’a à débattre pour savoir si le pas est grand ou petit.
+\item \emph{Le paquet qui a été testé} est publié. On ne le reconstruit pas. Ce que vous installez est, bit pour bit, ce qui a réussi les tests.
+\item Ensuite, on le démarre sur tous les autres systèmes, et le tableau montre comment cela s’est passé.
+\end{enumerate}
+
+Si un seul test du groupe A est rouge, rien ne sort. Il n’y a pas de bouton «~mais aujourd’hui c’est urgent~».
+
+\SoulSection{24.2}{Ce qu’il y a dans le paquet}
+Des fichiers Python que vous pouvez lire, et une bibliothèque qui contient la moitié en C et wlroots. Les sources de tout ce qui y est intégré sont prises là où elles naissent, et chacune est comparée à une empreinte inscrite dans notre code. Si un fichier n’est pas exactement celui que nous connaissons, la construction s’arrête.
+
+\SoulSection{24.3}{Et ce livre}
+Le livre suit le même chemin, avec le même numéro sur sa couverture. Il est écrit en LaTeX et composé par une machine, en cinq langues. Les extraits du code de Soul sont découpés dans le code à ce moment-là, et les nombres de lignes aussi. Si nous renommons une fonction que le livre montre, le livre ne se construit plus, et quelqu’un doit relire le chapitre.
+
+Il peut tout de même se tromper. Les explications ne cassent pas quand le code change ; elles ne font que vieillir. Si vous trouvez un tel endroit, vous avez trouvé une bonne première chose à réparer.
+
+\SoulSection{24.4}{De petits pas}
+Dans sa première semaine, Soul est sorti près de trente fois. Ce n’est pas un record dont il faudrait être fier. C’est une façon de rester calme. Quand il sort peu de chose, peu de chose peut casser, et quand cela casse, on sait ce que c’était.

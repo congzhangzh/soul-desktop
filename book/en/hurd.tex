@@ -12,7 +12,7 @@ Four things that Soul never asks for by name turned out to be Linux, and not the
 \begin{itemize}
 \item \textbf{Waiting.} \code{epoll}, the list with a number from chapter 9, does not exist there. Somebody had to build one.
 \item \textbf{The screen.} There was no graphics driver of the kind that modern desktops expect, so a small server was written that offers the same file as on Linux.
-\item \textbf{The guest.} Linux tells a server which process is at the other end of a socket. The Hurd does not, so the lock on the folder has to be enough.
+\item \textbf{The guest.} Linux tells a server which process is at the other end of a socket. The Hurd does not, so the access rights of the folder have to be enough.
 \item \textbf{Small numbers.} An error number on Linux is small. On the Hurd it is large, and a program that kept a mark of its own in the high bits read a harmless “busy” as a promise, and waited for ever.
 \end{itemize}
 

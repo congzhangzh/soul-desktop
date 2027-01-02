@@ -1,0 +1,27 @@
+\SoulChapter{Chapitre 10}{Le droit de tomber}
+Regardez la liste des programmes pendant que Soul tourne. Il n’y a pas un Soul, il y en a plusieurs : le compositeur, le dock avec la barre, le cercle, les messages, et le verrou quand l’écran est verrouillé. Chacun est un programme à part entière.
+
+Tout mettre dans un seul demanderait moins de travail. Ils partageraient leur mémoire, et personne n’aurait à envoyer de messages. Nous ne l’avons pas fait, pour une seule raison : \emph{une partie qui tombe doit tomber seule}.
+
+\SoulSection{10.1}{Une qui doit rester, beaucoup qui peuvent partir}
+Sous Wayland, le compositeur tient tout. S’il s’arrête, toutes les fenêtres s’arrêtent avec lui. Rien ne devrait donc tourner en lui qui n’y soit obligé. Dessiner un menu, lire une icône, demander le temps qu’il fait : tout cela peut échouer, et tout cela se trouve ailleurs.
+
+Et si le dock tombe ? Voici toute la réponse :
+
+\SoulExcerpt{compositor.py}{keep.txt}
+
+Elle attend la fin d’une partie, et la redémarre. La demi-seconde est là pour qu’une partie qui retombe aussitôt n’accapare pas l’ordinateur. Ceux qui assistent à la scène croient le plus souvent que le dock a cligné des yeux.
+
+\SoulSection{10.2}{Pour le verrou, tout à l’envers}
+Le verrou aussi est une partie, et là, la même idée serait un désastre. Un verrou qui tombe ne doit pas ouvrir la porte.
+
+C’est donc le compositeur qui verrouille d’abord, tout seul : il couvre tout et n’envoie plus aucune touche à aucun programme. Ensuite seulement, il démarre le programme qui dessine l’horloge et le champ du mot de passe. Ce programme ne peut faire qu’une chose qui compte : se terminer avec le nombre 42, et il ne le fait qu’après le bon mot de passe. Toute autre fin, une panne, un arrêt forcé, une mémoire épuisée, veut dire : toujours verrouillé, redémarrez le programme.
+
+Il y a là une règle qui vaut plus que le code. \emph{Demandez, pour chaque partie, ce qui se passe quand elle meurt, et faites que la réponse soit sans danger.}
+
+\SoulSection{10.3}{Comment elles se parlent}
+Les parties ne se connaissent pas entre elles. Elles connaissent deux choses : un socket où interroger le compositeur, et quelques petits fichiers où il écrit ce qui est vrai en ce moment : quelle fenêtre est active, quelles fenêtres existent, quel thème est choisi. Chaque partie surveille les fichiers qui l’intéressent.
+
+Des fichiers, cela sonne un peu vieux jeu. Mais n’importe quel outil sait les lire, une partie qui démarre en retard y trouve tout ce qu’elle a manqué, et personne n’a besoin de retenir qui voulait être prévenu. Ils sont en mémoire et non sur le disque : ils ne coûtent donc presque rien.
+
+Chaque fichier est d’abord écrit sous un autre nom, puis renommé. Qui le lit voit l’ancien texte ou le nouveau, jamais la moitié de chacun. Si vous ne retenez qu’une astuce de ce chapitre, prenez celle-là. Elle marche partout.

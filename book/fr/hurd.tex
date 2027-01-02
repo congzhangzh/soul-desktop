@@ -1,0 +1,24 @@
+\SoulChapter{Chapitre 19}{Un autre noyau}
+Soul a été fait pour Linux. La même semaine, il tournait aussi sur GNU Hurd, un système plus ancien que Linux, écrit par des gens qui se faisaient une autre idée de ce qu’est un système, et qui n’est jamais devenu célèbre. Pourquoi faire une chose pareille ?
+
+Parce qu’on ne remarque le sol sous ses pieds que le jour où on le quitte.
+
+\SoulSection{19.1}{Un noyau fait de petits programmes}
+Dans Linux, les fichiers, le réseau et l’écran vivent dans un seul grand programme, le noyau. Dans le Hurd, chacun est un programme à part, un \emph{traducteur} (en anglais, «~translator~»), et un utilisateur ordinaire peut en écrire un et le placer derrière un nom de fichier. S’il tombe, il tombe seul. Cette phrase vous rappelle peut-être le chapitre~10. Les gens du Hurd l’ont eue avant nous.
+
+\SoulSection{19.2}{Ce sur quoi nous marchions}
+Soul tenait quatre choses pour acquises sans jamais les nommer. Ce n’était pas le monde, c’était Linux :
+
+\begin{itemize}
+\item \textbf{L’attente.} \code{epoll}, la liste à numéro du chapitre~9, n’existe pas là-bas. Il a fallu que quelqu’un en construise un.
+\item \textbf{L’écran.} Il n’y avait pas de pilote graphique comme les bureaux modernes en attendent ; un petit serveur a donc été écrit, qui présente le même fichier que sous Linux.
+\item \textbf{Le visiteur.} Linux dit à un serveur quel processus se trouve à l’autre bout d’un socket. Le Hurd ne le dit pas : la serrure du dossier doit donc suffire.
+\item \textbf{Les petits nombres.} Sous Linux, un numéro d’erreur est petit. Sur le Hurd, il est grand, et un programme qui gardait une marque à lui dans les bits de poids fort a lu un «~occupé~» bien innocent comme une promesse, et a attendu pour toujours.
+\end{itemize}
+
+Et le bureau lui-même ? Dans Soul, il n’a fallu changer qu’une poignée de lignes. Tout le travail difficile était plus bas. C’est bon signe pour une conception : ce qui repose sur des frontières claires peut se transporter dans une autre maison.
+
+\SoulSection{19.3}{Jusqu’où cela va}
+Il tourne dans une machine virtuelle, avec des correctifs qui vivent dans Soul OS. Le bureau, le terminal, un navigateur et le verrou marchent. Les programmes de l’ancien monde X, non. Il n’est pas là pour remplacer votre Linux aujourd’hui. C’est une seconde paire d’yeux sur tout ce que nous construisons.
+
+\SoulSee{Toute l’histoire, du premier écran noir jusqu’au son et au navigateur, est dans le livre de Soul OS}{https://github.com/congzhangzh/soul-os/releases/latest}

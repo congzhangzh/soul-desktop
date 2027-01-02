@@ -1,0 +1,25 @@
+\SoulChapter{Chapitre 14}{Dire non}
+Un programme prend forme par ce qu’il ne fait pas. Ce chapitre raconte quatre fois où nous avons dit non, parce que personne ne peut voir un non dans le code.
+
+\SoulSection{14.1}{Non aux vieux systèmes}
+Soul pourrait tourner sur des systèmes plus anciens s’il apportait avec lui les bibliothèques qui leur manquent. Nous avons essayé de voir où mène ce chemin. On livre une bibliothèque, puis on livre celle du dessous, puis on répare les deux quand on y découvre une faille, pour des gens qui ont choisi un vieux système \emph{justement parce qu’}ils voulaient que d’autres s’occupent de ces choses-là.
+
+La réponse est donc non, avec une raison, dans un tableau que tout le monde peut lire. «~Non pris en charge~» est une expression honnête. «~Ça marchera peut-être~» ne l’est pas.
+
+\SoulSection{14.2}{Non à un ami}
+Soul tourne aussi sur GNU Hurd, un système dont le cœur est tout autre. Il lui faut pour cela quelques modifications, et les amis qui font Soul OS ont proposé de les mettre dans Soul lui-même. Il aurait été poli de dire oui.
+
+Mais alors, à chaque changement dans Soul, des gens qui ne peuvent essayer qu’un système auraient dû penser à deux. Les modifications vivent donc là où on les comprend et où on les teste, dans Soul OS. Ce que Soul donne en échange vaut mieux que quelques lignes : les endroits où les deux se touchent ne bougent pas, et quand l’un d’eux doit bouger, nous prévenons d’avance.
+
+\emph{Une frontière stable est un plus beau cadeau que du code partagé.}
+
+\SoulSection{14.3}{Non à une seconde façon}
+Plusieurs fois, nous avions deux bonnes façons de faire une chose, et un réglage aurait pu offrir les deux. Un réglage est une question à laquelle l’auteur n’a pas répondu. Parfois c’est juste, parce que les gens sont vraiment différents : le dock peut être à gauche. Mais souvent, cela veut dire que nous étions fatigués. Chaque réglage double le nombre de bureaux que quelqu’un devra tester.
+
+Soul a peu de réglages, et il a des règles en Python. Ce que nous n’avons pas prévu, vous pouvez l’écrire.
+
+\SoulSection{14.4}{Non à une promesse}
+Le chapitre~6 dit ce que Soul ne sait pas protéger. Nous aurions pu l’omettre, et la plupart des lecteurs n’auraient rien demandé. Mais qui lit «~sûr~» fait des choses qu’il n’aurait pas faites autrement. Ce non est donc le plus important : non à un mot qui n’est pas encore vrai.
+
+\SoulSection{14.5}{Comment le dire}
+Trois choses font un bon non. Dites-le tôt, avant que quelqu’un n’ait bâti sur un peut-être. Donnez la raison, pour qu’elle puisse un jour se révéler fausse, et le non changer. Et écrivez-le là où on le cherchera.

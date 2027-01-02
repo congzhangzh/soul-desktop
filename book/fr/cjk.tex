@@ -1,0 +1,38 @@
+\SoulChapter{Chapitre 5}{Chinois, japonais et coréen}
+Soul utilise IBus, la méthode de saisie que votre Linux connaît déjà. Installez ce que vous écrivez :
+
+\begin{SoulCode}
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+\end{SoulCode}
+
+Ne prenez que ce qu’il vous faut : \code{ibus-libpinyin} pour le chinois, \code{ibus-mozc} pour le japonais, \code{ibus-hangul} pour le coréen.\sidenote{Ces noms sont ceux de Debian. Ils changent un peu sur les autres systèmes.} Puis fermez la session et rouvrez-la une fois.
+
+Il y a maintenant un signe dans la barre du haut. \key{Super} + \key{Space} passe à la langue suivante, et un clic sur le signe fait de même.
+
+\begin{longtable}{@{}S{30mm}S{20mm}S{30mm}S{26mm}@{}}
+\toprule
+\textbf{Langue} & \textbf{Signe} & \textbf{Vous tapez} & \textbf{Vous obtenez}\\
+\midrule\endhead
+lettres simples & A & hello & hello\\
+chinois & \cjk{中} & nihao & \cjk{你好}\\
+japonais & \cjk{あ} & nihongo & \cjk{日本語}\\
+coréen & \cjk{한} & gksrmf & \cjk{한글}\\
+\bottomrule
+\end{longtable}
+
+Les mots proposés apparaissent là où vous écrivez. Choisissez avec les touches ; cette liste ne répond pas aux clics.
+
+\SoulSection{5.1}{Bon à savoir}
+\begin{itemize}
+\item Avec \textbf{A} dans la barre, aucune touche ne va à la méthode de saisie.
+\item Vos mots de passe n’y passent pas non plus : ni dans le verrou de Soul, ni dans un champ qu’un programme marque comme mot de passe.
+\item Dans les programmes plus anciens, ceux qui parlent encore X11, les mots arrivent abîmés. Soul ne prend pas encore cela en charge.
+\item Pour le coréen, deux réglages rendent la saisie agréable. Ils se font une seule fois :
+\end{itemize}
+
+\begin{SoulCode}
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
+\end{SoulCode}
+
+Écrire dans sa propre langue n’est pas un supplément. Pour plus d’un milliard de personnes, c’est la première chose que l’on attend d’un ordinateur. Ce fut jusqu’ici la partie la plus difficile de ce bureau, et celle qui nous a le plus appris ; le chapitre~17 raconte l’envers du décor.

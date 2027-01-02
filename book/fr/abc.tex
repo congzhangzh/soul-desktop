@@ -1,0 +1,34 @@
+\SoulChapter{Chapitre 22}{A, B et C}
+Hier, ça marchait. Aujourd’hui, ça ne marche plus. Qu’est-ce qui a changé ?
+
+Si la réponse est «~tout~», la nuit sera longue. Ce chapitre parle d’une petite habitude qui raccourcit la nuit.
+
+\SoulSection{22.1}{Trois groupes}
+Tout ce que nous construisons tourne à trois endroits :
+
+\begin{description}[style=nextline,leftmargin=8mm,font=\normalfont\sffamily\bfseries]
+\item[A : Debian~13] Le sol qui ne bouge pas. Ici, Soul doit être vert, ou rien ne sort.
+\item[B : Debian sid] Le même Soul, le même jour, sur les versions les plus neuves de tout le reste. Il peut être rouge. Il ne retient jamais une version.
+\item[C : Debian sur GNU Hurd] Les paquets de B sur un autre noyau.
+\end{description}
+
+De A à B, une seule chose change : l’âge de ce qui se trouve en dessous. De B à C, une seule chose change : le noyau. Quand quelque chose casse, l’endroit où cela casse désigne donc déjà le suspect.
+
+\begin{longtable}{@{}S{14mm}S{14mm}S{14mm}S{70mm}@{}}
+\toprule
+\textbf{A} & \textbf{B} & \textbf{C} & \textbf{Regardez}\\
+\midrule\endhead
+rouge & rouge & rouge & Soul\\
+vert & rouge & rouge & ce qui est plus récent dans B\\
+vert & vert & rouge & le noyau, et ce qui a été construit pour lui\\
+\multicolumn{3}{@{}l}{tantôt rouge, tantôt vert} & le test, ou une situation de concurrence\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{22.2}{Un pas à la fois}
+Cela demande de la patience. Vous voulez changer trois choses, parce que vous savez que toutes les trois sont bonnes. Changez-en une, regardez, notez le résultat, et passez à la suivante. C’est plus lent les jours où tout marche. C’est dix fois plus rapide les autres, et ce sont ceux-là dont on se souvient.
+
+\SoulSection{22.3}{Laisser des marques}
+À côté du code, nous tenons une petite liste bien terne : cette étape, ce jour-là, sur A, sur B, sur C, et une image de ce que montrait l’écran. Quand on est perdu, on ne retourne pas au début. On retourne à la dernière marque.
+
+Les alpinistes font ainsi, et ceux qui traversent une grotte aussi. Cela n’a rien à voir avec les ordinateurs, et c’est peut-être la page la plus utile du livre.

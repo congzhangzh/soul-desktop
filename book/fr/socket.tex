@@ -1,0 +1,29 @@
+\SoulChapter{Chapitre 12}{Une seule porte pour tous}
+Comment teste-t-on un bureau ? Comment un script déplace-t-il une fenêtre ? Comment un assistant voit-il ce qui est ouvert ? Sur beaucoup de bureaux, ces trois questions ont trois réponses, et chacune ne connaît qu’un morceau.
+
+Soul a une seule porte. C’est un socket dans un dossier à vous, et qui a le droit de l’ouvrir peut demander, en une ligne :
+
+\begin{SoulCode}
+soul ask '{"do": "windows"}'
+soul ask '{"do": "tile", "id": 3, "place": "top left"}'
+soul ask '{"do": "click", "x": 640, "y": 400}'
+\end{SoulCode}
+
+Une ligne entre, une ligne sort, en JSON, que tout langage sait lire.
+
+\SoulSection{12.1}{Le même chemin}
+Voici le code qui répond, et il n’y en a pas d’autre :
+
+\SoulExcerpt{compositor.py}{serve.txt}
+
+L’important est ce qu’il ne contient \emph{pas}. Il n’existe pas de seconde façon de déplacer une fenêtre, réservée aux scripts. Un clic qui entre par la porte est un clic : il passe par la même fonction que celui de votre souris, touche le même bouton et réveille la même règle. Un test qui appuie ainsi sur un bouton a donc vraiment testé ce bouton.
+
+Regardez la ligne qui appelle \code{kick}. C’est la sonnette du chapitre~9.
+
+\SoulSection{12.2}{Un journal}
+Tout ce qui est demandé est noté, et \code{soul log -a} le montre. Si un assistant a fait une chose étrange pendant la nuit, vous la lisez au matin. Deux choses n’y figurent pas : ce que l’inspecteur demande à longueur de journée, qui noierait le reste, et la touche enfoncée, qui faisait peut-être partie d’un mot de passe.
+
+\SoulSection{12.3}{Qui a le droit d’entrer}
+Le dossier du socket vous appartient, et le système n’y laisse entrer personne d’autre. Voilà pour les autres. Vos propres programmes, eux, passent : tout ce qui tourne sous votre nom peut se servir de la porte, et agir sans vous demander. Un programme dans un bac à sable ne la voit pas.
+
+Nous aurions pu mettre une question devant chaque demande. Les gens auraient cliqué sur «~oui~» cent fois, et bientôt sans lire. Un mur que tout le monde enjambe n’est pas un mur. Nous disons donc franchement ce qu’est cette porte, et nous la gardons assez petite pour qu’on puisse un jour en bâtir une bonne devant.

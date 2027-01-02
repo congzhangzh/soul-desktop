@@ -1,0 +1,26 @@
+\SoulChapter{Chapitre 13}{Deux produits, une seule expérience}
+Pour la personne assise devant l’ordinateur, tout commence avant le bureau : par un nom et un champ pour le mot de passe. Et tout ne finit pas non plus avec le bureau. Quelqu’un ferme sa session, quelqu’un d’autre s’assoit. Ce premier et ce dernier écran appartiennent à un programme auquel on pense rarement, le \emph{gestionnaire de connexion} (en anglais, «~display manager~»).
+
+Soul a le sien. C’est une partie toute jeune : elle est dans le paquet, mais rien ne la met encore en service. C’est un produit à côté du bureau, et les deux doivent donner l’impression de n’en faire qu’un.
+
+\SoulSection{13.1}{Le programme le plus dangereux de la maison}
+Un gestionnaire de connexion doit pouvoir devenir n’importe quel utilisateur : il tourne donc en root, l’utilisateur qui a tous les droits. Et il se tient à la porte d’entrée, où n’importe qui peut appuyer sur ses boutons. Mauvais mélange. Le remède habituel est la prudence. Un meilleur remède est d’avoir moins de raisons d’être prudent.
+
+Le gestionnaire de connexion de Soul ne \emph{dessine donc rien}. Ce sont quelques centaines de lignes qui n’ouvrent aucune fenêtre, ne chargent aucune image et ne lisent aucune police. Ce que vous voyez est un autre programme, et celui-là tourne sous un utilisateur qui n’a aucun droit. Il peut montrer un champ, puis envoyer un nom et un mot de passe par un socket que lui seul peut ouvrir. La réponse est oui ou non.
+
+\SoulDiagram{\input{fr/fig-login}}{Le programme qui a tous les droits ne montre rien. Celui qui montre quelque chose n’a aucun droit.}
+
+\SoulSection{13.2}{Nous l’avions déjà}
+À quoi ressemble un écran de connexion ? Une horloge, un nom, un champ pour le mot de passe. C’est le verrou. L’écran de connexion \emph{est} donc le verrou, avec un choix d’utilisateurs en plus, et il tourne dans un petit Soul à lui où il n’y a rien d’autre : ni dock, ni barre, ni programmes.
+
+Cela nous a épargné beaucoup de travail, et c’est le plus petit des deux gains. Le plus grand : ce que vous apprenez devant l’un est vrai pour l’autre. Ils se ressemblent parce que c’est le même.
+
+\SoulSection{13.3}{Un processus par session}
+Quand le mot de passe est bon, quelqu’un doit ouvrir la session, démarrer le bureau, attendre, et tout ranger à la fin. Pour cela, Soul donne à chaque session un processus à elle. Il devient vous, pas à pas, et pour de bon :
+
+\SoulExcerpt{login.py}{become.txt}
+
+L’ordre n’est pas une affaire de goût. Qui change d’abord d’utilisateur n’a plus le droit de changer de groupes. Et la vérification qui suit a l’air ridicule, jusqu’au jour où l’on lit combien de programmes ont vécu sans elle et ont dû être réparés.
+
+\SoulSection{13.4}{De près et de loin}
+Un jour, il devrait être indifférent que vous soyez assis devant l’ordinateur ou loin de lui : un mot de passe, un bureau, vos fenêtres. La moitié lointaine existe (chapitre~7), la moitié proche est là, et il leur reste à faire connaissance. Cette section sera plus longue dans une prochaine édition.

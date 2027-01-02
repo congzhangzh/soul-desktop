@@ -1,0 +1,38 @@
+\SoulChapter{Chapitre 11}{Le changer pendant qu’il tourne}
+Pour modifier un bureau, d’habitude, on change son code, on le compile, on ferme la session, on la rouvre, on relance ses programmes, et l’on regarde. Au bout de trois fois, on cesse d’essayer. Ce chapitre ne parle donc pas de confort. Il parle du nombre d’idées que vous essaierez dans votre vie.
+
+Dans Soul, vous enregistrez le fichier.
+
+\SoulSection{11.1}{Ce qui revient, et comment}
+\begin{longtable}{@{}S{46mm}S{34mm}S{32mm}@{}}
+\toprule
+\textbf{Vous avez changé} & \textbf{Ce qui l’applique} & \textbf{Vos fenêtres}\\
+\midrule\endhead
+les règles & enregistrer le fichier & restent\\
+le dock, la barre, le cercle, les messages & enregistrer le fichier & restent\\
+les thèmes & enregistrer le fichier & restent\\
+\code{compositor.py} & \key{Super} + \key{R} & restent\\
+\code{core.c} & une nouvelle session & se ferment\\
+\bottomrule
+\end{longtable}
+
+Les parties, c’est facile. Chacune surveille son propre fichier, se termine quand il a changé, et se fait redémarrer, comme le raconte le chapitre~10. Les règles aussi, c’est facile : elles sont relues en entier.
+
+La ligne intéressante est la quatrième. Le compositeur ne peut pas s’arrêter, puisque toutes les fenêtres tiennent à lui. Il doit devenir un autre sans cesser de vivre.
+
+\SoulSection{11.2}{Un vieil ami en habits neufs}
+En Python, un objet connaît sa classe, et l’on peut lui en donner une autre. Soul charge donc le nouveau code à côté de l’ancien, puis il fait le tour de tout ce qui vit, le bureau lui-même, chaque fenêtre, chaque espace de travail, et change la classe :
+
+\SoulExcerpt{compositor.py, le cœur du rechargement}{reload.txt}
+
+La fenêtre est la même qu’avant : sa place, son titre, sa mémoire. Mais désormais, elle fait ce que dit le nouveau code. Les deux dernières lignes servent quand celui-ci possède une valeur que l’ancien ne connaissait pas encore.
+
+La moitié en C ne remarque rien. Elle appelle une fonction, et cette fonction va chercher le code au moment de l’appel, pas avant.
+
+\SoulSection{11.3}{Quand le nouveau code est faux}
+Le chargement vient d’abord, le changement d’habits ensuite. Un code fautif échoue au chargement, quand rien n’a encore changé. Soul garde l’ancien, et un message vous donne le fichier et la ligne.
+
+Un code qui se charge, puis fait ce qu’il ne faut pas, c’est une autre affaire. Il agit aussitôt, sur vous et sur votre travail en cours. Pour tout grand changement, choisissez d’abord «~A Soul inside this one~», et essayez là.
+
+\SoulSection{11.4}{Le prix}
+Ce n’est pas gratuit. Un programme qui change en marche peut se retrouver dans un état qu’aucun démarrage normal ne produirait. Il y a donc une frontière : quand la moitié en C a changé, Soul dit «~fermez la session et recommencez~», sans faire le malin. \emph{Sachez où s’arrête votre tour, et laissez le programme le dire.}

@@ -1,0 +1,33 @@
+\SoulChapter{Chapitre 20}{Un bon voisin}
+Personne ne construit un bureau tout seul. On prend une bibliothèque à un projet et un protocole à un autre, et les utilisateurs apportent des programmes venus de mille autres encore. Linux n’est pas un produit. C’est une ville pleine de vie, et une maison neuve devrait y avoir sa porte sur la rue que tout le monde prend déjà.
+
+\SoulSection{20.1}{Se servir de ce qui existe}
+\begin{longtable}{@{}S{40mm}S{80mm}@{}}
+\toprule
+\textbf{Pour} & \textbf{Soul utilise}\\
+\midrule\endhead
+les fenêtres et le dessin & wlroots, que beaucoup de bureaux Wayland partagent\\
+le dock, la barre, les menus & GTK 4 et le «~layer shell~», une façon commune de poser des panneaux sur l’écran\\
+les programmes du dock & les mêmes petits fichiers que lisent tous les bureaux, et les favoris de GNOME\\
+les messages & le service de notifications auquel tous les programmes parlent déjà\\
+l’écriture des langues d’Asie & IBus, avec les moteurs qu’apporte votre système\\
+les mots de passe & PAM, réglé par votre système\\
+les programmes plus anciens & Xwayland\\
+le bureau à distance & quelques mots de la langue de sway, parce que son serveur les connaissait déjà\\
+\bottomrule
+\end{longtable}
+
+Chaque ligne de ce tableau est une invention que nous n’avons \emph{pas} faite. Chacune nous a épargné du travail, certes. Mais le vrai gain est de l’autre côté : un programme qui marche ailleurs marche ici, et personne n’a rien eu à faire pour nous.
+
+\SoulSection{20.2}{Quand faire soi-même}
+Les barres de titre, la vue d’ensemble, les règles, le cercle : tout cela est propre à Soul. Le critère est simple. La chose touche-t-elle les autres ? Alors parlez la langue commune, même là où la vôtre serait plus jolie. Ne touche-t-elle que la personne devant l’écran ? Alors soyez vous-même.
+
+\SoulSection{20.3}{Beaucoup de distributions}
+Debian, Ubuntu, Fedora, openSUSE et Arch donnent au même programme cinq noms différents, et chacune a de bonnes raisons. Le docteur demande donc lequel de leurs outils est présent, puis parle la langue de celui-là. La commande qu’il vous montre est une commande qui marche sur \emph{votre} ordinateur.
+
+Soul n’apporte avec lui que ce qui est trop récent pour se trouver partout : wlroots et quelques petites bibliothèques en dessous. Tout le reste est à votre système, et réparé par les gens de votre système, qui le font bien et depuis longtemps.
+
+Après chaque version, un script démarre Soul sur une vingtaine de systèmes. Le tableau complet, avec ceux où il ne marche pas et la raison, est sur la première page du projet : \url{https://github.com/congzhangzh/soul-desktop\#where-soul-runs}
+
+\SoulSection{20.4}{Rendre quelque chose}
+Que peut donner un petit projet à une grande ville ? De bonnes questions, pour commencer : une panne décrite de telle sorte que celui qui en a la charge la voie aussitôt. Des correctifs, là où ils sont les bienvenus, sous la forme que demande la maison. Et des remerciements, en nommant les gens. Vous trouverez les nôtres à la fin de ce livre.

@@ -1,0 +1,101 @@
+\SoulChapter{Chapitre 1}{La première minute}
+Vous pouvez essayer Soul sans rien changer à votre ordinateur. Il s’ouvre dans une fenêtre du bureau que vous avez déjà, comme n’importe quel programme. Vous faites un tour, vous fermez la fenêtre, et votre bureau est comme vous l’aviez laissé.
+
+\SoulSection{1.1}{Ce qu’il vous faut}
+\begin{itemize}
+\item Un ordinateur avec un processeur Intel ou AMD 64 bits et un Linux récent : Debian~13, Ubuntu 26.04, Fedora 44, openSUSE Tumbleweed, Arch Linux, ou plus récent. Aux plus anciens, il manque une pièce dont Soul a besoin.
+\item Un petit outil nommé \emph{uv}, qui va chercher les programmes. Sa page explique comment l’obtenir : \url{https://docs.astral.sh/uv/}
+\item Un terminal : la fenêtre où l’on tape des commandes. Chaque Linux en a un.
+\end{itemize}
+
+\SoulSection{1.2}{Le démarrer}
+Demandez d’abord à Soul s’il manque quelque chose sur votre ordinateur :\sidenote{\code{uvx} lance un programme sans l’installer. Il en garde une copie : la deuxième fois, tout va plus vite.}
+
+\begin{SoulCode}
+uvx soul-desktop doctor
+\end{SoulCode}
+
+Ce docteur regarde et ne touche à rien. S’il manque un paquet, il affiche la commande qui l’installe. Copiez cette ligne, lancez-la, et consultez-le de nouveau. Quand le docteur est content, démarrez :
+
+\begin{SoulCode}
+uvx soul-desktop run
+\end{SoulCode}
+
+Une fenêtre s’ouvre, et dedans, il y a tout un bureau.
+
+\SoulSection{1.3}{Ce que vous voyez}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=\linewidth/1280,y=-\linewidth/1280]
+  \node[anchor=north west,inner sep=0] at (0,0) {\includegraphics[width=\linewidth]{pictures/two-windows}};
+  \node[soulmark] at (40,44) {1};\node[soulmark] at (190,14) {2};\node[soulmark] at (1140,14) {3};\node[soulmark] at (1210,70) {4};
+  \node[soulmark] at (28,74) {5};\node[soulmark] at (490,688) {6};\node[soulmark] at (790,688) {7};
+\end{tikzpicture}
+\caption{Soul avec deux programmes ouverts.}
+\end{figure}
+
+\begin{enumerate}[label={\SoulMark{\arabic*}},leftmargin=9mm,itemsep=.3\baselineskip]
+\item \textbf{Le menu de Soul.} Les préférences, le verrouillage, la déconnexion.
+\item \textbf{Le menu du programme.} Il appartient au programme dont vous vous servez en ce moment.
+\item \textbf{L’horloge.} Un clic, et vous lisez vos messages.
+\item \textbf{Le cercle.} Il s’occupe de Soul lui-même : sa taille, son thème, le dock, et un docteur.
+\item \textbf{Les trois boutons d’une fenêtre :} fermer, réduire, plein écran. Certains programmes dessinent les leurs.
+\item \textbf{Toutes les fenêtres.} Le premier bouton du dock montre tout ce qui est ouvert.
+\item \textbf{Le dock.} Vos programmes. Un point veut dire : celui-ci tourne.
+\end{enumerate}
+
+\SoulSection{1.4}{Cinq choses à essayer}
+\textbf{Ouvrir un programme.} Cliquez dessus dans le dock. Cliquez-y de nouveau plus tard, et vous revoilà dans sa fenêtre.
+
+\textbf{Mettre deux fenêtres côte à côte.} Prenez une fenêtre par son titre et glissez-la vers le bord gauche. Un cadre montre où elle va se poser. Lâchez. Faites de même avec une autre, à droite. Éloignez la fenêtre du bord, et elle reprend sa taille d’avant.
+
+\SoulPicture{pictures/frame}{Le cadre orange est une promesse : la fenêtre sera ici quand vous lâcherez.}
+
+\textbf{Tout voir.} Cliquez sur le premier bouton du dock. Toutes les fenêtres deviennent de petites images. Cliquez sur celle que vous voulez. En haut, \textbf{+} ajoute un second bureau, et vous pouvez y glisser une image.
+
+\SoulPicture{pictures/overview}{Toutes les fenêtres à la fois. Les bureaux sont en haut.}
+
+\textbf{Changer d’allure.} Cliquez sur le cercle, puis sur la ligne qui commence par «~Theme~», et essayez-en quelques-uns. Rien ne se ferme, et vous pouvez toujours revenir en arrière.
+
+\textbf{Demander si tout va bien.} Cliquez encore sur le cercle, puis sur «~{\NoAutoSpacing Is all well?}~» (tout va bien ?). Si quelque chose est à réparer, Soul vous dit quelle commande s’en charge. Il n’en lance jamais une derrière votre dos.
+
+\SoulSection{1.5}{Des touches bonnes à connaître}
+Tout peut se faire à la souris. Mais si vos mains aiment le clavier, cinq raccourcis suffisent pour toute une journée. \key{Super} est la touche qui porte le logo Windows.
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{Appuyez sur} & \textbf{Ce que cela fait}\\
+\midrule\endhead
+\key{Super} seule & montre toutes les fenêtres ; appuyez encore pour revenir\\
+\key{Super} + \key{←} ou \key{→} & met la fenêtre dans la moitié gauche ou droite\\
+\key{Super} + \key{Tab} & passe à la fenêtre suivante\\
+\key{Super} + \key{Q} & ferme la fenêtre\\
+\key{Super} + \key{L} & verrouille l’écran ; votre mot de passe l’ouvre\\
+\bottomrule
+\end{longtable}
+
+Quand Soul est dans une fenêtre, c’est votre bureau habituel qui entend \key{Super} le premier. Cliquez sur le cercle et choisissez «~Take all keys~» (prendre toutes les touches) : elles iront à Soul.
+
+\SoulSection{1.6}{Partir, ou rester}
+Pour partir, fermez la fenêtre de Soul.\sidenote{Les programmes ouverts dans Soul se ferment avec lui. Enregistrez d’abord votre travail, comme toujours.} Rien ne continue à tourner.
+
+Pour rester, installez-le :
+
+\begin{SoulCode}
+uv tool install soul-desktop
+\end{SoulCode}
+
+Désormais, la commande est \code{soul} : \code{soul run} l’ouvre de nouveau dans une fenêtre. Quand vous saurez que vous l’aimez, Soul pourra aussi être le bureau où vous ouvrez votre session. Et si vous changez d’avis, \code{uv tool uninstall soul-desktop} le retire.
+
+\SoulSection{1.7}{S’il ne démarre pas}
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{Vous voyez} & \textbf{Faites ceci}\\
+\midrule\endhead
+«~\code{uvx: command not found}~» (commande introuvable) & Installez uv, puis ouvrez un nouveau terminal.\\
+Le docteur nomme un paquet & Lancez la commande qu’il affiche, puis consultez-le de nouveau.\\
+\key{Super} ouvre le menu de votre autre bureau & Choisissez «~Take all keys~» dans le cercle de Soul.\\
+Autre chose & Demandez-nous, et dites-nous ce qu’a répondu le docteur : \url{https://github.com/congzhangzh/soul-desktop/issues}\\
+\bottomrule
+\end{longtable}
+
+C’était la première minute. Le chapitre suivant parle de ce que vous ferez le plus souvent : mettre les fenêtres là où vous les voulez.

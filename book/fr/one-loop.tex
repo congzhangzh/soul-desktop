@@ -1,0 +1,128 @@
+\SoulChapter{Chapitre 9}{Une seule boucle}
+Un bureau est un programme qui attend. Il attend votre main, la prochaine image de l’écran, un programme qui voudrait une fenêtre, un fichier que vous enregistrez. Il passe presque toute sa vie à ne rien faire, et il doit être prêt à tout moment.
+
+La première question, pour qui en construit un, n’est donc pas : comment dessiner ? C’est : comment attendre tout à la fois ?
+
+\SoulSection{9.1}{Deux moitiés}
+Soul a deux moitiés. L’une est écrite en C, dans le fichier \code{core.c}, et repose sur wlroots, une bibliothèque que beaucoup de bureaux Wayland partagent. Elle dessine, et elle porte les touches et les mouvements jusqu’aux programmes. L’autre est écrite en Python, dans \code{compositor.py}. Elle décide : où va une nouvelle fenêtre, qui reçoit le clavier, ce que veut dire \key{Super} + \key{←}.\sidenote{\FactCoreLines\ lignes de C et \FactCompositorLines\ de Python, comptées à la fabrication de ce livre.}
+
+La frontière entre les deux est une fonction. Le C l’appelle quand il s’est passé quelque chose qui demande une décision :
+
+\begin{SoulFile}{core.c}
+typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d,
+                       const char *text);
+\end{SoulFile}
+
+Un nom, une fenêtre, quatre nombres et un texte. Le code C l’appelle à \FactCallbacks\ endroits, et chacun est une question : une fenêtre veut s’ouvrir, et maintenant ? Une touche vient d’être enfoncée, est-elle pour nous ? La réponse est un nombre, et c’est presque toujours oui ou non.
+
+Pourquoi deux langages ? Parce que les deux moitiés ne changent pas pour les mêmes raisons. Dessiner doit aller vite, et c’est pareil pour tout le monde. Décider doit être facile à modifier, car c’est là que les gens diffèrent. La moitié rapide est donc petite et discrète, et celle que vous aurez envie de changer est celle qui se lit avec plaisir.
+
+\SoulSection{9.2}{Deux salles d’attente}
+Les deux moitiés veulent attendre. wlroots arrive avec sa propre boucle : elle attend le clavier, l’écran et tous les programmes. Python a la sienne, \emph{asyncio}, dont Soul a besoin pour ses minuteries, pour ses propres programmes et pour le socket où d’autres programmes peuvent l’interroger.
+
+Deux boucles dans un seul programme, c’est un problème célèbre, avec deux mauvaises réponses célèbres. La première : regarder dans une boucle, puis dans l’autre, encore et encore. Regardez rarement, et le bureau paraît lent. Regardez souvent, et l’ordinateur ne se repose jamais. La seconde : un fil d’exécution par boucle. Les deux moitiés travaillent alors en même temps sur les mêmes fenêtres, chaque fenêtre a besoin d’un verrou, et un jour quelqu’un en oublie un.
+
+Il existe une troisième réponse, cachée dans la façon dont Linux attend. Un programme qui attend beaucoup de choses en donne la liste au noyau, et cette liste porte elle-même un numéro, tout comme un fichier ouvert. Cela s’appelle \emph{epoll}. Et puisque la liste a un numéro, \emph{la liste peut figurer dans une autre liste}.
+
+wlroots ne remet donc qu’un seul numéro, et asyncio l’attend comme il attend tout le reste :
+
+\begin{SoulFile}{compositor.py}
+fd = core.soul_start(self.callback, ...)
+self.loop.add_reader(fd, lambda: self.dispatch())
+\end{SoulFile}
+
+Une salle d’attente se trouve à l’intérieur de l’autre. Quand une touche s’enfonce, il y a du nouveau dans la liste intérieure, et son numéro sonne dans la liste extérieure. Personne n’a eu besoin d’aller voir.
+
+\SoulDiagram{\input{fr/fig-loop}}{Un seul numéro représente tout ce que wlroots attend.}
+
+Quand il sonne, Soul laisse la moitié en C faire ce qu’il y a à faire :
+
+\SoulExcerpt{core.c}{soul_dispatch.txt}
+
+Ce \code{0} est le caractère le plus important du chapitre. Il dit combien de temps wlroots a le droit d’attendre, et la réponse est : pas du tout. Il travaille, et il revient. Dans un programme à une seule boucle, un seul endroit peut attendre, et ici cet endroit est asyncio.
+
+\SoulSection{9.3}{La sonnette qui ne sonne pas}
+Il y a là un piège, et il mérite une section, parce qu’il ressemble à un fantôme.
+
+Imaginez que vous n’êtes pas au clavier, et qu’un programme demande à Soul, par son socket, de déplacer une fenêtre. Python l’entend, décide, et appelle le C : déplace la fenêtre 3. Le C obéit, et note : il faut une nouvelle image à l’écran. Puis tout le monde s’endort, et la fenêtre ne bouge pas. Effleurez la souris, et elle saute à sa place.
+
+Que s’est-il passé ? Cette note est un travail que wlroots s’est donné à lui-même. Rien n’est venu du dehors. Il n’y a donc rien de nouveau dans la liste intérieure, son numéro ne sonne pas, et asyncio continue à dormir, avec du travail dans la maison.\sidenote{Vérifié avec libwayland seul : le numéro reste muet, et le passage suivant fait le travail.}
+
+La réparation tient en une ligne. Quiconque change quelque chose du côté de Python appuie aussi sur la sonnette :
+
+\SoulExcerpt{compositor.py}{kick.txt}
+
+Souvenez-vous du fantôme, même si vous ne construisez jamais de bureau. Chaque fois que deux boucles sont reliées par un seul numéro, demandez : quel travail peut commencer \emph{sans} ce numéro ?
+
+\SoulSection{9.4}{Ce qui n’arrive jamais jusqu’à Python}
+«~Un bureau en Python, c’est forcément lent.~» Ce serait vrai, si Python faisait le travail. Tout l’art est de le tenir à l’écart des deux choses qui arrivent sans cesse.
+
+\textbf{Dessiner.} Quand un programme a une nouvelle image, le C assemble les images de toutes les fenêtres et les donne à l’écran. Personne ne demande l’avis de Python.
+
+\textbf{Bouger la souris.} Une souris annonce sa position des centaines de fois par seconde. Le C trouve la fenêtre qui est dessous et prévient le programme. Python n’en entend parler que pendant que vous faites glisser une fenêtre, car c’est le seul moment où il y a quelque chose à décider :
+
+\SoulExcerpt{core.c, les premières lignes de pointer_moved}{pointer_moved.txt}
+
+Et quand on demande l’avis de Python ? Sur l’ordinateur où ce livre a été écrit, un appel du C vers Python et retour, sous la forme que Soul utilise, a pris environ 0,6 millionième de seconde. Un écran à 60 images par seconde laisse à chacune 16,7 \emph{millièmes}. Le voyage jusqu’à Python n’est pas ce que vous remarqueriez. Ce que Python fait une fois là-bas peut l’être, et c’est la section suivante.
+
+\SoulSection{9.5}{Le prix}
+Une seule boucle a un prix, et un livre qui le cacherait serait un prospectus.
+
+Pendant qu’une chose s’exécute, rien d’autre ne le fait. Si une décision prend un quart de seconde, alors pendant un quart de seconde aucune touche n’arrive, aucune fenêtre ne bouge, aucune image n’est dessinée. Nous avons essayé. Une règle qui dort 250 millisecondes a été attachée à une touche, et l’on a appuyé sur la touche :
+
+\SoulPicture[.72\linewidth]{pictures/pause}{L’inspecteur de Soul après la règle lente. Il dit ce que vous auriez ressenti.}
+
+À cela, la boucle n’offre aucun remède. Il n’y a qu’une habitude, en trois parties :
+
+\begin{itemize}
+\item \textbf{Garder chaque décision courte.} Chercher, comparer, noter un nombre, rentrer.
+\item \textbf{Confier à d’autres ce qui est long.} Un autre programme s’en charge, et la boucle attend qu’il finisse comme elle attend une touche. C’est aussi pour cela que le dock, le verrou et les messages sont des programmes à part.
+\item \textbf{Mesurer, et le dire tout haut.} Soul chronomètre chaque passage par le C, toute la journée, et l’inspecteur montre le plus long.
+\end{itemize}
+
+La mesure fait partie de la fonction que vous connaissez déjà :
+
+\SoulExcerpt{compositor.py}{dispatch.txt}
+
+Elle ne voit pas tout. Un morceau de Python trop lent, lancé par une minuterie et non par wlroots, arrête le bureau tout autant, et ce chronomètre ne le compte pas. Nous le savons, et maintenant vous aussi.
+
+Et au repos ? Douze secondes d’un bureau avec une fenêtre ouverte et personne au clavier : pas une image dessinée, et 20 millisecondes de travail pour le processeur. Soul s’est tout de même réveillé environ cinq fois par seconde. C’est surtout un petit péché de notre part : deux de ses guetteurs vont voir toutes les demi-secondes si un fichier a été enregistré ou si quelqu’un filme l’écran, au lieu de se faire prévenir. Ce chapitre dit que personne ne devrait aller voir encore et encore. Le code n’est pas parfait non plus.
+
+\SoulSection{9.6}{Quand une décision échoue}
+Du code Python peut échouer pendant qu’il tourne, et le vôtre échouera, puisque Soul vous invite à le modifier. La frontière a donc un garde :
+
+\SoulExcerpt{compositor.py}{event.txt}
+
+Une règle fautive écrit sa plainte dans le journal, et la réponse est 0 : ce n’est pas pour nous, continuez comme d’habitude. La fenêtre que vous vouliez dans la moitié gauche reste où elle était. Tout le reste vit.
+
+Cela vaut plus qu’il n’y paraît. On change volontiers ce qu’on n’a pas peur de casser.
+
+\SoulSection{9.7}{Essayez vous-même}
+Pas besoin d’un bureau pour voir tout cela. Voici la même idée en une page de Python. La liste intérieure contient une horloge qui réclame une image 60 fois par seconde : c’est notre écran. Puis quelqu’un traîne, une fois dans la boucle et une fois en dehors.\sidenote{Il faut Linux et Python 3.13 ou plus récent.}
+
+\tcbinputlisting{soulcode,listing file={code/oneloop.py},title={\sffamily\footnotesize oneloop.py},coltitle=soulgrey,colbacktitle=soulpaper,toptitle=1.8mm,bottomtitle=0mm,titlerule=0mm,top=.4mm}
+
+Il affiche trois lignes : une seconde calme, une lenteur dans la boucle, une lenteur en dehors. Voici celles de notre ordinateur, avec à chaque fois le nombre d’images et le plus long trou entre deux :
+
+\begin{SoulCode}
+a quiet second         60 pictures, longest gap   19 ms
+slow in the loop       49 pictures, longest gap  206 ms
+slow outside the loop  60 pictures, longest gap   17 ms
+\end{SoulCode}
+
+\SoulDiagram{\input{fr/fig-gaps}}{Les trois mêmes secondes, dessinées : chaque trait est une image. Le travail était aussi lent à la deuxième ligne qu’à la troisième.}
+
+Changez-le, maintenant. Raccourcissez la partie lente jusqu’à ne plus la retrouver dans les chiffres. Puis demandez-vous si votre œil, lui, la verrait.
+
+\SoulSection{9.8}{Ce qu’il faut garder}
+Si vous oubliez tout le reste du chapitre, gardez ceci :
+
+\begin{enumerate}
+\item Un programme ne devrait attendre qu’à un seul endroit.
+\item Tout ce que l’on peut attendre a un numéro, et une liste de numéros est un numéro aussi.
+\item Le travail qui naît dans la maison ne sonne pas à la porte. Sonnez vous-même.
+\item La moitié rapide doit être petite, et la moitié que l’on modifie doit être agréable à lire.
+\item Toute conception a un prix. Écrivez-le juste à côté.
+\end{enumerate}
+
+Rien de tout cela n’a besoin de Soul, ni de Python, ni de Wayland. Ces idées sont plus vieilles qu’eux trois, et elles seront encore vraies quand on les lira dans un musée.

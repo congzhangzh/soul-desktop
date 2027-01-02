@@ -1,0 +1,25 @@
+\SoulChapter{Chapitre 7}{Votre bureau, de loin}
+Vous êtes chez vous, et votre travail est ouvert sur l’ordinateur du bureau. Ou vous n’avez qu’un téléphone sur vous. Avec Soul, vous ouvrez d’ici \emph{le même} bureau : les mêmes fenêtres, aux mêmes places, avec la phrase à moitié écrite qui vous y attend.
+
+Soul le fait avec notre kit FreeRDP. RDP est la langue dont Windows se sert pour la même chose : il existe donc des programmes qui la parlent sur tous les ordinateurs et tous les téléphones. L’une des portes du kit est une page dans le navigateur.
+
+\SoulSection{7.1}{Sur l’ordinateur à atteindre}
+\begin{SoulCode}
+sudo apt install pipewire wireplumber libxtst6
+uv tool install soul-desktop
+uvx rdp-kit-server@latest install --mode headless
+uvx rdp-kit-server@latest desktop soul
+\end{SoulCode}
+
+La première ligne apporte ce dont le serveur a besoin, dont le son. La deuxième, c’est Soul. La troisième installe le serveur, et la quatrième lui dit quel bureau ouvrir quand vous arrivez.
+
+\SoulSection{7.2}{De là où vous êtes}
+Connectez-vous au port 3388 de cet ordinateur, avec un programme RDP ou depuis la page web, sous votre nom et avec votre mot de passe habituels. La première fois, un bureau démarre. Toutes les autres fois, vous le retrouvez comme vous l’avez laissé. Pour partir, fermez simplement le programme.
+
+\SoulSection{7.3}{En sécurité}
+Au début, le serveur ne répond que sur l’ordinateur lui-même. C’est voulu. N’ouvrez jamais son port à tout Internet : quelqu’un y frappera dans les minutes qui suivent. Prenez un chemin privé, par exemple un VPN ou SSH. La page du kit montre comment faire, pas à pas : \url{https://github.com/congzhangzh/freerdp-web\#connect}
+
+\SoulSection{7.4}{À l’usage}
+Sur une bonne ligne, on oublie que l’ordinateur est ailleurs. Sur une mauvaise, les films souffrent en premier et la frappe en dernier. Un fond uni et un thème simple aident, car seul ce qui change à l’écran doit faire le voyage.
+
+\SoulSee{Le livre de Soul OS, un système entier que l’on atteint aussi de loin}{https://github.com/congzhangzh/soul-os/releases/latest}

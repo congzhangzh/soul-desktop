@@ -1,0 +1,25 @@
+\SoulChapter{Chapitre 21}{Un test qui regarde}
+Voici un test facile à écrire : demandez au bureau s’il est verrouillé, et il répond oui. Le test est vert. Et à l’écran, devant tout le monde, s’étale votre lettre ouverte, parce que le rideau n’a jamais été dessiné.
+
+Le programme n’a pas menti. Il nous a dit ce qu’il croyait. Le test d’un bureau doit donc faire ce que fait une personne : appuyer sur la vraie touche, et regarder le vrai écran.
+
+\SoulSection{21.1}{Des mains et des yeux}
+Les tests de Soul ont les deux. Les mains passent par la porte du chapitre~12 : elles déplacent le pointeur, cliquent et tapent. Les yeux prennent une image de l’écran et y cherchent des choses, un bouton, un cadre, le champ du mot de passe. Voici un petit morceau de l’un d’eux. On tue le programme du verrou, ce qui n’est pas très poli, et ensuite :
+
+\SoulExcerpt{test/care.py}{check.txt}
+
+Attendre qu’il y en ait un autre et que son champ se \emph{voie}, et seulement alors demander : toujours verrouillé, et rien d’autre de visible ?
+
+\SoulSection{21.2}{Un bureau dans une boîte}
+Tout cela tourne sans écran, dans un conteneur sans réseau : un Soul qui dessine en mémoire, et souvent un second dans une fenêtre du premier, car pour déplacer une fenêtre, il faut bien qu’elle soit posée quelque part. Plus d’une douzaine de groupes de tests de ce genre tournent à chaque changement, et ils ont fini en quelques minutes. Personne n’a besoin d’y penser, et personne ne peut les sauter parce qu’il est tard.
+
+\SoulSection{21.3}{Quatre règles}
+\begin{enumerate}
+\item \textbf{Voyez-le d’abord rouge.} Un nouveau test doit échouer avec l’ancien code. Sinon, vous avez vérifié qu’il ne se passe rien.
+\item \textbf{Vérifiez que votre réglage a pris.} Un test qui règle quelque chose, puis mesure, doit d’abord s’assurer que le réglage est bien là.
+\item \textbf{Attendez la chose, pas le temps.} «~Dormir deux secondes~», c’est trop court un jour chargé, et trop long tous les autres jours. Attendez de voir ce que vous attendez, et renoncez en disant clairement pourquoi.
+\item \textbf{Regardez les images vous-même, de temps en temps.} Les tests voient ce à quoi quelqu’un a pensé. Vous, vous voyez que le texte est coupé.
+\end{enumerate}
+
+\SoulSection{21.4}{Les films}
+Les films de la page du projet se font de la même façon : un script guide la main, et le vrai Soul répond. Personne ne peut oublier d’en refaire un quand quelque chose change, et personne ne peut le montrer plus beau qu’il n’est. Il en va de même des images de ce livre.

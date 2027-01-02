@@ -1,0 +1,27 @@
+\SoulChapter{Chapitre 17}{Une touche}
+Vous appuyez sur A, et un A apparaît. Entre les deux, il y a un voyage à travers quatre programmes au moins. La plupart du temps, personne n’a besoin de le savoir. Ce chapitre est pour les autres fois.
+
+\SoulSection{17.1}{Les gares}
+\SoulDiagram{\input{fr/fig-key}}{Le trajet d’une touche. À chaque gare, quelqu’un peut la garder.}
+
+\begin{enumerate}
+\item \textbf{Le noyau} lit le clavier. Il ne connaît pas les lettres, seulement les numéros des touches.
+\item \textbf{Soul} change le numéro en signe, selon la disposition de votre clavier, et demande d’abord : est-ce pour moi ? Si une règle veut \key{Super} + \key{A}, le voyage s’arrête ici, et le programme n’en saura jamais rien.
+\item \textbf{La méthode de saisie}, si vous écrivez en chinois, en japonais ou en coréen, peut garder la touche et y réfléchir. Ce qui en sort plus tard n’est plus une touche, mais un mot.
+\item \textbf{Le programme} qui est devant reçoit la touche, ou le mot.
+\end{enumerate}
+
+\SoulSection{17.2}{Une touche qui n’en est une que s’il ne se passe rien d’autre}
+\key{Super} seule ouvre la vue d’ensemble. Mais \key{Super} est aussi la première moitié de \key{Super} + \key{←}. Quand vous l’enfoncez, Soul ne peut pas savoir ce que vous voulez. Il attend donc que vous lâchiez : si rien d’autre n’a été touché entre-temps, c’était \key{Super} seule. Vous ne sentez aucun retard, car l’horloge, c’est votre doigt.
+
+\SoulSection{17.3}{Quand la méthode de saisie se fige}
+Une méthode de saisie est un gros programme, plein de dictionnaires et de suppositions. Elle peut se figer. Arrive alors ce qu’un clavier peut faire de pire : rien, à chaque touche, dans chaque fenêtre. Vous ne pouvez même pas taper la commande qui y mettrait fin.
+
+Soul veille donc. Chaque touche qu’il confie devrait rapporter un mot, ou revenir. Quand plusieurs touches disparaissent et que des secondes passent sans un signe de vie, Soul reprend le clavier, arrête la méthode de saisie et la redémarre. Vous perdez un mot, et non la soirée.
+
+\emph{Qui confie une chose dont on ne peut se passer doit pouvoir la reprendre.}
+
+\SoulSection{17.4}{Deux endroits où se taire}
+Dans un champ de mot de passe, la méthode de saisie est tenue à l’écart. Sinon, elle apprendrait votre mot de passe comme un mot ordinaire, et vous le proposerait devant tout le monde. Les programmes marquent ces champs, et Soul cherche la marque. Un champ sans marque, il ne peut pas le deviner.
+
+Et certains programmes demandent \emph{toutes} les touches : un bureau à distance, une machine virtuelle, un Soul dans celui-ci. Ils les reçoivent, \key{Super} comprise. Une seule combinaison ne va jamais à aucun programme : \key{Ctrl} + \key{Alt} + \key{F1} à \key{F12}, la sortie de secours vers les écrans de texte. Sur un vrai écran, Soul la regarde avant toute autre chose. Une sortie de secours qu’un programme pourrait fermer à clé n’en serait pas une.

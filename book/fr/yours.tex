@@ -1,0 +1,44 @@
+\SoulChapter{Chapitre 4}{Un bureau à votre goût}
+\SoulSection{4.1}{Un thème}
+Cliquez sur le cercle, puis sur la ligne qui commence par «~Theme~». L’allure change aussitôt, et toutes les fenêtres restent ouvertes.
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{Famille} & \textbf{Thèmes}\\
+\midrule\endhead
+Soul et les bureaux d’aujourd’hui & Soul, macOS, GNOME\\
+Microsoft & DOS, Windows 3.1, 95, 98, 2000, XP, Vista, 7, 8, 10 et 11\\
+Motif & Motif, Solaris\\
+NeXTSTEP & NeXTSTEP, Window Maker\\
+\bottomrule
+\end{longtable}
+
+Soul les dessine tous lui-même, d’après ces systèmes, sans rien en copier. C’est plus qu’une plaisanterie. Si vous avez appris l’informatique sur l’un d’eux, votre œil sait encore où regarder.
+
+\SoulSection{4.2}{Vos propres règles}
+Cette section vous demande de taper un peu. Rien de ce qu’elle contient ne peut casser votre bureau : si une ligne est fausse, Soul garde ce qu’il avait.
+
+Ouvrez le menu de Soul et choisissez «~Preferences…~». Un éditeur s’ouvre sur un petit fichier. Il est à vous, et ne contient que ce que vous voulez changer. En voici un qui ouvre votre navigateur avec \key{Super} + \key{B} :
+
+\begin{SoulFile}{rules.py}
+from soul_rules import *  # toutes les règles de Soul ; en dessous, vos changements
+
+KEYS[SUPER, "b"] = lambda soul: soul.launch("firefox")
+\end{SoulFile}
+
+Enregistrez. Il n’y a pas de seconde étape : appuyez sur les touches, et le navigateur arrive.
+
+Quelques autres lignes qui ont du succès :
+
+\begin{SoulFile}{rules.py}
+TERMINAL = "konsole"      # le terminal qu'ouvre Super + Return
+GAP = 0                   # aucun espace autour des moitiés et des quarts
+MENU.append(("Update the system", lambda soul: soul.launch(TERMINAL + " -e sudo apt upgrade")))
+\end{SoulFile}
+
+La dernière ajoute une ligne au menu de Soul, pour mettre le système à jour. La commande \code{soul rules} affiche toutes les règles de Soul. Elles sont courtes, et chacune peut être remplacée dans votre fichier.
+
+\SoulSection{4.3}{Regarder à l’intérieur}
+\key{Super} + \key{I} ouvre l’inspecteur. Il dit en mots simples ce que fait Soul : combien d’images il dessine, combien de temps cela prend, quel programme lui donne du travail. Appuyez encore sur les mêmes touches, et il disparaît.
+
+Et si une idée folle vous tente, choisissez «~A Soul inside this one~» (un Soul dans celui-ci) dans le cercle. Un second bureau s’ouvre dans une fenêtre. Cassez-le, fermez-le : il n’est rien arrivé au vôtre.

@@ -40,7 +40,9 @@
 % a number in a picture, and the same sign in the list that explains it
 \DeclareRobustCommand\SoulMark[1]{\tikz[baseline=(n.base)]{\node[soulmark,draw=none] (n) {#1};}}
 % a table does not begin where only its head and a row or two would fit
-\BeforeBeginEnvironment{longtable}{\Needspace{9\baselineskip}}
+\makeatletter % (right after a heading the heading has kept the room already, and must not be left behind)
+\BeforeBeginEnvironment{longtable}{\if@nobreak\else\Needspace{9\baselineskip}\fi}
+\makeatother
 % names of functions have underscores, and this book has no formulas
 \AtBeginDocument{\catcode`\_=12 }
 % a few words in Chinese, Japanese and Korean, in every language of the book

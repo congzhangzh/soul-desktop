@@ -1,0 +1,39 @@
+\SoulChapter{Chapitre 18}{Un écran et un mot de passe}
+Jusqu’ici, quelqu’un nous avait déjà donné un écran. Voyons maintenant comment on en obtient un. C’est la partie d’un bureau où de petites erreurs mènent à un écran noir : allons-y lentement.
+
+\SoulSection{18.1}{Un écran, plusieurs écrans}
+Sur votre unique écran, Linux en a plusieurs. On les appelle des terminaux virtuels, et \key{Ctrl} + \key{Alt} + \key{F1} à \key{F12} passent de l’un à l’autre. Un seul est affiché. Celui-là peut se servir de la carte graphique et du clavier, et les autres doivent attendre.
+
+Un programme nommé logind est l’arbitre. Il sait quelle session appartient à quel terminal. Quand vous changez de terminal, il retire l’écran et le clavier à une session et les prête à l’autre. C’est pourquoi deux personnes peuvent avoir une session ouverte sur le même ordinateur sans qu’aucune puisse lire ce que tape l’autre.
+
+\SoulSection{18.2}{Est-ce bien vous ?}
+Soul ne connaît pas votre mot de passe, et ne sait pas comment en vérifier un. Il demande à PAM, la partie de Linux qui fait cela depuis des décennies. PAM parcourt une liste écrite par le responsable du système : examiner le mot de passe, voir si le compte est ouvert, déverrouiller le trousseau, ouvrir la session. Un ordinateur avec lecteur d’empreintes, ou relié à un serveur pour mille étudiants, a une autre liste, et Soul ne s’en aperçoit pas.
+
+Il est tentant de s’en charger soi-même. On dirait trois lignes. Ne le faites pas. Ici, le vieux code ennuyeux de quelqu’un d’autre est ce que vous pouvez avoir de plus passionnant.
+
+\SoulSection{18.3}{Une connexion, dans l’ordre}
+\begin{enumerate}
+\item L’écran de connexion envoie un nom et un mot de passe.
+\item Un nouveau processus interroge PAM. Refus : il le dit, et s’arrête.
+\item Accord : l’écran de connexion s’en va, et rend son terminal.
+\item Le processus prend un terminal libre et le fait afficher.
+\item PAM ouvre la session, et logind sait désormais à qui elle est.
+\item Le processus devient vous, et démarre votre bureau.
+\item Il attend. Quand vous fermez la session, il la clôt, rend le terminal, et l’écran de connexion revient.
+\end{enumerate}
+
+\SoulSection{18.4}{Le changement perdu}
+Regardez les étapes 3 et 4. Une session se termine, et un instant plus tard un autre terminal doit être affiché. Parfois, les deux tombent au même moment. Le noyau laisse alors échapper la demande de changement. Il ne signale aucune erreur. Il reste simplement où il était, et vous regardez un écran noir, avec derrière lui un bureau en pleine santé que personne ne peut voir.
+
+Dans nos tests, cela arrivait de temps en temps, et jamais quand nous le cherchions. La réparation consiste à demander, à regarder si c’est vraiment arrivé, et à redemander :
+
+\begin{SoulCode}
+for essai in range(100):
+    if essai % 5 == 0:
+        demander au noyau d'afficher notre terminal
+    if notre terminal est affiché:
+        break
+    attendre un vingtième de seconde
+\end{SoulCode}
+
+Le chapitre~23 raconte comment nous l’avons trouvé. La leçon est plus vieille que Linux : \emph{un ordre n’est pas un résultat.} Regardez.
