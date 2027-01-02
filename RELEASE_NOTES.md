@@ -1,5 +1,12 @@
 # Release notes
 
+## Next
+
+- A program started from the dock no longer gets a setting (LD_PRELOAD) that was meant for the dock alone.
+- The second Debian of our tests is now sid, the newest, with the same suites on each push and each release. It reports; Debian 13
+  decides. The release notes say which versions it had and how it went there.
+- In preparation, and not installed by anything yet: a login screen of Soul's own.
+
 ## 20270102.2
 
 Soul itself did not change; its tests did.

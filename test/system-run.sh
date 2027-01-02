@@ -7,6 +7,11 @@ here=$(cd "$(dirname "$0")/.." && pwd); engine=${ENGINE:-docker}; dist=$1 out=$2
 timeout 600 "$engine" build -t soul-system --build-arg "IMAGE=$image" -f "$here/test/system.Containerfile" "$here/test" > "$out/image.log" 2>&1 ||
     { tail -40 "$out/image.log"; echo "the container of $image could not be made"; exit 1; }
 grep -E '^(== |MISSING|#.* (== |MISSING ))' "$out/image.log" | sort -u
+# what the run had below Soul: a system like Debian sid is another one next week
+timeout 60 "$engine" run --rm --network none soul-system sh -c 'command -v dpkg-query > /dev/null || exit 0
+    v() { dpkg-query -W -f "\${Version}" "$1"; }
+    echo "$1 on $(date -u +%F): GTK $(v libgtk-4-1), Python $(v python3), libc $(v libc6)"' - "${image##*/}" > "$out/versions" 2> /dev/null
+cat "$out/versions"
 run() {     # run NAME SCRIPT WORDS...
     local name=$1; shift; mkdir -p "$out/$name"
     timeout -k 10 200 "$engine" run --rm --init --network none -v "$dist:/dist:ro" -v "$here:/soul:ro" -v "$out/$name:/out" \
@@ -20,6 +25,7 @@ else
     { run smoke /soul/test/smoke.sh; for suite in tiling titlebar recorders sign; do run $suite /soul/test/smoke.sh $suite; done; } &
     run part /soul/test/system-part.sh ""        # it shows what a GTK program says when it does not open
     for suite in desks menus logout leave drag program; do run $suite /soul/test/smoke.sh $suite; done
+    case $image in *debian*) run login /soul/test/login.sh; esac     # its PAM files have Debian's names
     wait
 fi
 red=0

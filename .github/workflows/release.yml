@@ -28,10 +28,12 @@ jobs:
       - name: Release, with this tag's section of the notes
         env:
           GH_TOKEN: ${{ github.token }}
+          SID: ${{ needs.test.outputs.sid }}
         run: |
           awk -v head="## $GITHUB_REF_NAME" '$0 == head {on = 1; next} /^## / {if (on) exit} on' RELEASE_NOTES.md > notes.md
           grep -q '[^[:space:]]' notes.md || { echo "::error::RELEASE_NOTES.md has no section '## $GITHUB_REF_NAME'"; exit 1; }
           ls wheel/*"-$GITHUB_REF_NAME-"*.whl
+          printf '\nTested on Debian 13: every suite green. The same code beside it on %s.\n' "${SID:-Debian sid: no result}" >> notes.md
           gh release create "$GITHUB_REF_NAME" wheel/*.whl --title "Soul $GITHUB_REF_NAME" --notes-file notes.md
 
   pypi:

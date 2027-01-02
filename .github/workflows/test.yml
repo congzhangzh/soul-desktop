@@ -11,6 +11,10 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    outputs:
+      sid:
+        description: Debian sid, its versions and how the suites went there, for the release notes
+        value: ${{ jobs.sid.outputs.line }}
 
 permissions:
   contents: read
@@ -103,6 +107,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true         # a system that is not finished holds no release
+    outputs:
+      line: ${{ steps.line.outputs.line }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -116,8 +122,14 @@ jobs:
         run: test/system-wheel.sh "$PWD/dist/wheel"
       - name: The same suites as on Debian 13
         run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" docker.io/library/debian:sid
-      - if: always()
-        run: sudo chown -R "$USER" shots        # or the upload cannot read them
+      - name: A line for the release notes
+        id: line
+        if: always()
+        run: |
+          sudo mkdir -p shots && sudo chown -R "$USER" shots       # or the upload cannot read them
+          green=$(find shots -name '*.green' | wc -l); all=$(find shots -name log | wc -l)
+          versions=$(cat shots/versions 2> /dev/null || true)
+          echo "line=${versions:-Debian sid: the run did not start}; $green of $all suites green" | tee -a "$GITHUB_OUTPUT"
       - if: always()
         uses: actions/upload-artifact@v6
         with:
