@@ -14,6 +14,7 @@ import time
 
 FOLDER = sys.argv[1]
 SHOTS = sys.argv[2] if len(sys.argv) > 2 else None
+ROUNDS = int(os.environ.get("ROUNDS", "10"))        # a switch of the screen can get lost in the moment of a log out
 GREY = (179, 179, 187)
 failed, began = [], time.monotonic()
 
@@ -207,6 +208,19 @@ with tempfile.TemporaryDirectory(dir=os.path.expanduser("~/tmp"), prefix="soul-l
         vm.type("anna-secret-1")
         vm.key("ret")
         check("and one can log in there", lambda: of("anna", "dock[.]py") and not field(), 25)
+        for count in range(ROUNDS):
+            if not wait(lambda: of("anna", "compositor[.]py") and not field(), 15):
+                break
+            vm.root("pkill -TERM -u anna -f compositor.py")
+            if not wait(lambda: not of("anna") and field(), 15):
+                break
+            time.sleep(0.2)
+            vm.type("anna-secret-1")
+            vm.key("ret")
+            count += 1
+        check(f"out and in again, {ROUNDS} times", lambda: count == ROUNDS and of("anna", "dock[.]py"), 15)
+        lost = vm.root("journalctl -b -o cat -u systemd-logind | grep -c 'without a registered session'").strip()
+        print("  ", count, "times, switches the kernel dropped:", lost)
         log = vm.root("journalctl -b --no-pager -o cat -u soul-login; journalctl -b --no-pager -o cat | grep -c secret")
         check("no password is in the journal", lambda: log.strip().endswith("0"))
         check("no error of the display manager", lambda: "Traceback" not in log and "Error" not in log)

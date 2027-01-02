@@ -48,7 +48,7 @@ class Terminal(NoSeat):
     """Linux: a virtual terminal of its own for each session. logind lends the session of the terminal that is shown the
     screen and the keyboard, and takes them back from all others, also from open files."""
     mode = "session"
-    FREE, ACTIVATE, WAIT, CONTROL = 0x5600, 0x5606, 0x5607, 0x540E       # linux/vt.h, TIOCSCTTY
+    FREE, STATE, ACTIVATE, CONTROL = 0x5600, 0x5603, 0x5606, 0x540E       # linux/vt.h, TIOCSCTTY
 
     def take(self, who):
         with open("/dev/tty0", "wb", buffering=0) as console:
@@ -62,8 +62,16 @@ class Terminal(NoSeat):
             fcntl.ioctl(own, self.CONTROL, 0)
             os.dup2(own, 0)
             os.close(own)
-            fcntl.ioctl(console, self.ACTIVATE, self.number)
-            fcntl.ioctl(console, self.WAIT, self.number)
+            for turn in range(100):     # the kernel drops a switch when the session before this one ends in that moment
+                if turn % 5 == 0:
+                    fcntl.ioctl(console, self.ACTIVATE, self.number)
+                shown = bytearray(6)
+                fcntl.ioctl(console, self.STATE, shown)
+                if int.from_bytes(shown[:2], sys.byteorder) == self.number:
+                    break
+                time.sleep(0.05)
+            else:
+                raise OSError(f"{self.tty} does not come to the screen")
         return {"XDG_SEAT": "seat0", "XDG_VTNR": str(self.number)}
 
 
