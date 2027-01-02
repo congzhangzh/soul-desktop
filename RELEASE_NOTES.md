@@ -1,6 +1,6 @@
 # Release notes
 
-## next
+## 20270102.8
 
 - The size of the text: small, medium or large, in the circle's menu. Soul's own menus, messages, title bars and lock follow
   at once, and so do programs that know the setting, such as GTK's.
