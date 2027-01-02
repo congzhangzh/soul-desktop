@@ -1,0 +1,34 @@
+\SoulChapter{第22章}{A、B和C}
+昨天还好好的，今天就不行了。到底什么变了？
+
+如果答案是“什么都变了”，这一夜就长了。这一章讲一个小习惯，它能让夜晚变短。
+
+\SoulSection{22.1}{三组}
+我们做的每样东西，都在三个地方跑：
+
+\begin{description}[style=nextline,leftmargin=8mm,font=\normalfont\sffamily\bfseries]
+\item[A：Debian 13] 不会动的地面。Soul在这里必须是绿的，否则什么也不发布。
+\item[B：Debian sid] 同一天，同一个Soul，底下换成样样最新的。它可以是红的，从来不会拦住发布。
+\item[C：GNU Hurd上的Debian] 和B一样的软件包，换了一个内核。
+\end{description}
+
+从A到B，只变一样：底下那些东西的新旧。从B到C，也只变一样：内核。所以，哪里出了问题，光看它坏在哪一组，嫌疑人的名字就有了。
+
+\begin{longtable}{@{}S{14mm}S{14mm}S{14mm}S{70mm}@{}}
+\toprule
+\textbf{A} & \textbf{B} & \textbf{C} & \textbf{该查}\\
+\midrule\endhead
+红 & 红 & 红 & Soul\\
+绿 & 红 & 红 & B里比较新的东西\\
+绿 & 绿 & 红 & 内核，以及专门为它做的东西\\
+\multicolumn{3}{@{}l}{一会儿红，一会儿绿} & 测试本身，或者两件事在抢先后\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{22.2}{一次只走一步}
+这要有耐心。你想改三样东西，因为你知道三样都是好的。先改一样，看一看，把结果记下来，再改下一样。在样样顺利的日子里，这样比较慢。在其他的日子里，这样要快十倍，而你记得住的，正是那些日子。
+
+\SoulSection{22.3}{留下记号}
+代码旁边，我们放着一张小小的、乏味的清单：哪一步，哪一天，在A上怎样，在B上怎样，在C上怎样，再加一张当时屏幕的图。迷了路，不必退回起点。退到上一个记号就行。
+
+登山的人这样做，穿越洞穴的人也这样做。它和电脑一点关系也没有，却可能是这本书里最有用的一页。

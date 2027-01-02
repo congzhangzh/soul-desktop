@@ -1,0 +1,44 @@
+\SoulChapter{第4章}{变成你自己的}
+\SoulSection{4.1}{主题}
+点圆钮，再点以“Theme”开头的那一行。外观马上就变，窗口一个不关。
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{家族} & \textbf{主题}\\
+\midrule\endhead
+Soul和今天的桌面 & Soul、macOS、GNOME\\
+微软 & DOS、Windows 3.1、95、98、2000、XP、Vista、7、8、10和11\\
+Motif & Motif、Solaris\\
+NeXTSTEP & NeXTSTEP、Window Maker\\
+\bottomrule
+\end{longtable}
+
+它们都是Soul照着那些系统的样子自己画的，没有从那里复制任何东西。这可不只是开个玩笑。你要是在其中哪一个上面学会了用电脑，你的眼睛到今天还知道该往哪里看。
+
+\SoulSection{4.2}{你自己的规则}
+这一节要请你敲几行字。别怕：哪一行写错了，Soul就沿用原来的。要是规则没写错，只是效果你不喜欢，把那一行删掉就行。
+
+打开Soul的菜单，选“Preferences…”（偏好设置）。编辑器会打开一个小文件。这个文件是你的，里面只写你想改的地方。比如下面这个，用\key{Super} + \key{B}打开你的浏览器：
+
+\begin{SoulFile}{rules.py}
+from soul_rules import *  # Soul自带的全部规则；下面只写你想改的
+
+KEYS[SUPER, "b"] = lambda soul: soul.launch("firefox")
+\end{SoulFile}
+
+保存。没有第二步了：按下这两个键，浏览器就来了。
+
+还有几行，也很受欢迎：
+
+\begin{SoulFile}{rules.py}
+TERMINAL = "konsole"      # Super + Return打开的终端
+GAP = 0                   # 占一半和四分之一的窗口，周围不留空
+MENU.append(("Update the system", lambda soul: soul.launch(TERMINAL + " -e sudo apt upgrade")))
+\end{SoulFile}
+
+最后一行给Soul的菜单添了一项，用来更新系统。\code{soul rules}这条命令会打印出Soul自带的全部规则。它们都很短，每一条都可以在你的文件里换掉。
+
+\SoulSection{4.3}{看看里面}
+\key{Super} + \key{I}打开检查器。它用大白话告诉你Soul在做什么：画了多少幅画面，用了多长时间，是哪个程序让它闲不下来。再按一次，它就不见了。
+
+要是想试点大胆的，就在圆钮里选“A Soul inside this one”（在这个Soul里再开一个Soul）。第二个桌面会在一个窗口里打开。弄坏它，关掉它，你自己的桌面什么事也没有。

@@ -1,0 +1,39 @@
+% Chinese punctuation, set the Chinese way; the same file serves both scripts
+\makeatletter
+\AddToHook{package/luatexja-fontspec/after}{\ifx\soul@tmp\soul@hant\defaultjfontfeatures{YokoFeatures={JFM=zh_TW/{quanjiao}},TateFeatures={JFM=ujisv}}\else\defaultjfontfeatures{YokoFeatures={JFM=zh_CN/{quanjiao}},TateFeatures={JFM=ujisv}}\fi}
+\makeatother
+\documentclass[lang=zh-Hans]{soulbook}
+\input{soul-desktop}\input{facts}
+\SoulNames{图}{表}\SoulWords{图}{表}{本部分内容}{另见}{}\SoulBoth{图与表}
+\SoulTitle{Soul}
+\SoulSubtitle{一个小到读得完的桌面}
+\SoulSigns{专注\enspace·\enspace 优雅\enspace·\enspace 简单而坚固\enspace·\enspace 以Linux社区为家}
+\SoulEdition{\FactEdition}
+\SoulHome{https://github.com/congzhangzh/soul-desktop}
+\SoulNote{书中的每一张屏幕图片，都由脚本从真实的Soul上截取。书中Soul自己的代码，都是成书时从代码里直接剪下来的。}
+% quotation marks and dashes from the Chinese typeface; two characters of indent
+\ltjdefcharrange{9}{"2018-"2019,"201C-"201D,"2014}\ltjdefcharrange{10}{"2026}\ltjsetparameter{jacharrange={+9,-10}}
+\AtBeginDocument{\setlength{\parindent}{2\zw}}
+% Chinese has no italics: what English sets in italics stands in Kai
+\makeatletter
+\ifx\soul@tmp\soul@hant\newjfontfamily\soulkai{bkai00mp.ttf}[Scale=1.02]\else\newjfontfamily\soulkai{FandolKai-Regular.otf}[Scale=1.02]\fi
+\makeatother
+\DeclareEmphSequence{\itshape\soulkai}
+% the words in a diagram keep together
+\tikzset{soulfig/.append style={execute at begin picture={\ltjsetparameter{kanjiskip=0pt plus .01pt}}}}
+\begin{document}
+\SoulCover
+\SoulContents
+\input{zh-Hans/opening}
+\SoulPart{第一部分}{使用Soul}{写给所有人。不需要任何基础。}
+\input{zh-Hans/first-minute}\input{zh-Hans/windows}\input{zh-Hans/places}\input{zh-Hans/yours}\input{zh-Hans/cjk}\input{zh-Hans/trust}\input{zh-Hans/far}\input{zh-Hans/wrong}
+\SoulPart{第二部分}{架构与设计}{什么东西在哪里，又为什么在那里。}
+\input{zh-Hans/one-loop}\input{zh-Hans/parts}\input{zh-Hans/reload}\input{zh-Hans/socket}\input{zh-Hans/two}\input{zh-Hans/no}
+\SoulPart{第三部分}{技术}{从按键到画面，再走进另一个内核。}
+\input{zh-Hans/wayland}\input{zh-Hans/frame}\input{zh-Hans/key}\input{zh-Hans/seat}\input{zh-Hans/hurd}
+\SoulPart{第四部分}{工程}{它怎样一直活下去。}
+\input{zh-Hans/neighbours}\input{zh-Hans/tests}\input{zh-Hans/abc}\input{zh-Hans/faults}\input{zh-Hans/release}
+\SoulClosing
+\input{zh-Hans/ending}
+\input{zh-Hans/back}
+\end{document}

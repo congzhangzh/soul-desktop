@@ -1,0 +1,128 @@
+\SoulChapter{第9章}{一个循环}
+桌面是一个会等的程序。它等你的手，等屏幕要下一幅画面，等哪个程序想要一个窗口，等你保存一个文件。它一辈子几乎什么也不做，却随时都得准备好。
+
+所以，要做一个桌面，首先要问的不是怎么画，而是：怎样同时等所有的事？
+
+\SoulSection{9.1}{两半}
+Soul分成两半。一半用C写，在\code{core.c}这个文件里，底下是wlroots，许多Wayland桌面共用的一个库。它负责画，也负责把按键和鼠标的动作送到程序那里。另一半用Python写，在\code{compositor.py}里。它负责拿主意：新窗口放在哪里，键盘归谁，\key{Super} + \key{←}是什么意思。\sidenote{C有\FactCoreLines 行，Python有\FactCompositorLines 行，成书时数的。}
+
+两半之间的边界，是一个函数。发生了什么，需要有人拿主意，C就调用它：
+
+\begin{SoulFile}{core.c}
+typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d,
+                       const char *text);
+\end{SoulFile}
+
+一个名字，一个窗口，四个数，一段文字。C代码里有\FactCallbacks 处调用它，每一处都是一个问题：有个窗口想打开，怎么办？有个键按下了，是我们的吗？回答是一个数，多半就是“是”或“不是”。
+
+为什么用两种语言？因为这两半要改的时候，理由不同。画图要快，而且对谁都一样。拿主意要容易改，因为人和人的不同就在这里。于是，快的那一半又小又安静，而你会想去改的那一半，读起来舒服。
+
+\SoulSection{9.2}{两间等候室}
+两半都要等。wlroots自带一个循环：它等键盘，等屏幕，等所有程序。Python也有一个，叫\emph{asyncio}。Soul的定时器要用它，Soul自己的那些程序要用它，别的程序向Soul提问的那个套接字也要用它。
+
+一个程序里有两个循环，是个出了名的难题，还有两个出了名的坏答案。第一个：看看这个循环，再看看那个循环，来来回回地看。看得少，桌面就迟钝；看得勤，电脑就永远歇不下来。第二个：给每个循环一个线程。这样一来，两半同时在同一批窗口上动手，每个窗口都得加锁，总有一天，有人会忘掉一把。
+
+还有第三个答案，就藏在Linux等待的方式里。一个程序要等很多东西，就交给内核一张清单；而这张清单自己也有一个编号，和打开的文件一样。这叫\emph{epoll}。清单既然有编号，\emph{一张清单就可以列进另一张清单}。
+
+所以，wlroots只交出一个编号，asyncio就像等别的东西一样等它：
+
+\begin{SoulFile}{compositor.py}
+fd = core.soul_start(self.callback, ...)
+self.loop.add_reader(fd, lambda: self.dispatch())
+\end{SoulFile}
+
+一间等候室，就这样搬进了另一间。有键按下，里面那张清单有了消息，它的编号就在外面那张清单里响铃。谁也不用跑去看。
+
+\SoulDiagram{\input{zh-Hans/fig-loop}}{wlroots等的一切，由一个编号代表。}
+
+铃一响，Soul就让C那一半把该做的事做完：
+
+\SoulExcerpt{core.c}{soul_dispatch.txt}
+
+那个\code{0}是本章最重要的一个字符。它规定wlroots可以等多久，答案是：一刻也不等。它干完活就回来。只有一个循环的程序，只能有一处在等，在这里，那一处就是asyncio。
+
+\SoulSection{9.3}{不响的铃}
+这里有个陷阱，值得单独写一节，因为它看上去像闹鬼。
+
+假设你没在碰键盘，有个程序通过套接字请Soul移动一个窗口。Python听到了，拿了主意，吩咐C：移动3号窗口。C照办，并且记下一笔：屏幕需要一幅新画面。然后大家都去睡了，窗口却没有动。你一碰鼠标，它才一下子跳到位。
+
+怎么回事？那一笔，是wlroots派给自己的活儿。外面并没有送来任何东西。于是里面那张清单没有消息，编号不响，asyncio接着睡，家里却还有活儿没干。\sidenote{我们单独用libwayland试过：编号一声不响，下一次dispatch才把活儿干掉。}
+
+修起来只要一行。谁从Python这边改了东西，谁就顺手把铃按一下：
+
+\SoulExcerpt{compositor.py}{kick.txt}
+
+就算你一辈子不做桌面，也请记住这只鬼。只要两个循环靠一个编号连在一起，就要问一句：有哪些活儿，\emph{不经过}这个编号也会开始？
+
+\SoulSection{9.4}{从来不归Python的事}
+“用Python写的桌面，一定很慢。”要是活儿都让Python干，确实会慢。诀窍是，有两件事时时刻刻都在发生，别让它沾手。
+
+\textbf{画图。}程序有了新画面，C就把所有窗口的画面拼在一起，交给屏幕。没人去问Python。
+
+\textbf{移动鼠标。}鼠标每秒钟要报告几百次位置。C找出它下面是哪个窗口，告诉那个程序。只有你拖动窗口的时候，Python才会听说这件事，因为只有这时才有主意要拿：
+
+\SoulExcerpt{core.c，pointer_moved的开头几行}{pointer_moved.txt}
+
+那么，真要问Python的时候呢？在写这本书的电脑上，按Soul的方式从C调用Python再回来，大约要百万分之0.6秒。屏幕每秒钟60幅画面，每一幅有\emph{千分之}16.7秒。去Python那里跑一趟，你是察觉不到的。Python在那里做了什么，倒有可能察觉得到，这就是下一节的事。
+
+\SoulSection{9.5}{代价}
+一个循环是有代价的。一本书要是瞒着不说，就成了广告。
+
+一件事在做，其他的事就都停着。拿一个主意花了四分之一秒，那么在这四分之一秒里，按键送不到，窗口动不了，画面也不更新。我们试过。写一条会睡250毫秒的规则，绑在一个键上，然后按下去：
+
+\SoulPicture[.72\linewidth]{pictures/pause}{按过那条慢规则之后，Soul的检查器。它写出了你当时会感觉到的停顿。}
+
+在循环里，这没有办法根治，只有一个习惯。习惯分三条：
+
+\begin{itemize}
+\item \textbf{每个主意都要拿得快。}查一下，比一下，设个数，就回去。
+\item \textbf{费时间的事交出去。}让另一个程序去做，循环等它结束，就像等一次按键。程序坞、锁屏和消息各是一个程序，也有这个缘故。
+\item \textbf{量一量，并且大声说出来。}每一次dispatch，Soul都计时，整天如此；最长的一次，检查器会显示出来。
+\end{itemize}
+
+计时就写在你已经认识的那个函数里：
+
+\SoulExcerpt{compositor.py}{dispatch.txt}
+
+它并不是什么都看得见。一段慢吞吞的Python，如果不是wlroots叫起来的，而是定时器叫起来的，同样会让桌面停住，这只表却不会算进去。这一点我们知道，现在你也知道了。
+
+那么，闲着的时候呢？一个桌面，开着一个窗口，没人碰键盘，十二秒钟：一幅画面也没画，处理器一共干了20毫秒的活儿。可是Soul每秒钟还是醒了大约五次。这多半是我们的一个小过错：它有两处负责留意的代码，一处看有没有文件保存，一处看有没有人在录屏，都是每隔半秒自己去看一眼，而不是等别人来通知。这一章说，谁也不该来来回回地看。代码也并不完美。
+
+\SoulSection{9.6}{主意拿错了}
+Python代码运行到一半可能出错，你写的也一定会出错，因为Soul本来就请你来改它。所以，边界上有一名守卫：
+
+\SoulExcerpt{compositor.py}{event.txt}
+
+写错的规则，会把它的抱怨写进日志，而回答是0：不是我们的，照常继续。你想放到左半边的窗口留在原地，其他一切都活得好好的。
+
+这件事比看上去重要得多。人只有不害怕，才敢动手改。
+
+\SoulSection{9.7}{自己试试}
+想亲眼看到这一切，不必真有一个桌面。下面是同一个想法，一页Python就写完了。里面那张清单上有一只钟，每秒要60次画面：这就是我们的屏幕。然后有人慢了一拍，一次在循环里，一次在循环外。\sidenote{需要Linux，以及Python 3.13或更新版本。}
+
+\tcbinputlisting{soulcode,listing file={code/oneloop.py},title={\sffamily\footnotesize oneloop.py},coltitle=soulgrey,colbacktitle=soulpaper,toptitle=1.8mm,bottomtitle=0mm,titlerule=0mm,top=.4mm}
+
+它会打印三行。这是我们电脑上的结果：
+
+\begin{SoulCode}
+a quiet second         60 pictures, longest gap   19 ms
+slow in the loop       49 pictures, longest gap  206 ms
+slow outside the loop  60 pictures, longest gap   17 ms
+\end{SoulCode}
+
+\SoulDiagram{\input{zh-Hans/fig-gaps}}{同样的三秒钟，画成图：每条竖线是一幅画面。第二行和第三行里，那件活儿一样慢。}
+
+现在动手改吧。把慢的那一段一点点缩短，直到你在数字里再也找不到它。然后问问自己，你的眼睛找得到吗？
+
+\SoulSection{9.8}{该记住的}
+这一章其他的都忘了也行，请留下这几条：
+
+\begin{enumerate}
+\item 一个程序，只该在一个地方等。
+\item 凡是能等的东西，都有一个编号；一张写满编号的清单，自己也是一个编号。
+\item 从屋里开始的活儿，不会去按门铃。你自己来按。
+\item 快的那一半要小；大家会去改的那一半，要读着舒服。
+\item 每个设计都有代价。把代价写在设计旁边。
+\end{enumerate}
+
+这几条，不靠Soul，不靠Python，也不靠Wayland。它们比这三样都老；等到有人在博物馆里读到这三样的时候，它们还是对的。

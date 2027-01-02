@@ -1,0 +1,33 @@
+\SoulChapter{第8章}{出了问题怎么办}
+哪个桌面都会出问题。差别在于，你能不能查出原因。
+
+\SoulSection{8.1}{问医生}
+点圆钮，选“Is all well?”。或者输入：
+
+\begin{SoulCode}
+soul doctor
+\end{SoulCode}
+
+有些东西缺了，人只觉得不对劲，却说不出为什么。医生查的就是这些：程序存不了密码、屏幕共享、声音、老程序。每个问题，它都给出修复的命令。点一下，命令就复制好了。没有什么会自己运行。
+
+\SoulSection{8.2}{急救}
+\begin{longtable}{@{}S{48mm}S{72mm}@{}}
+\toprule
+\textbf{你看到} & \textbf{怎么办}\\
+\midrule\endhead
+一个程序没有反应 & \key{Super} + \key{Q}关掉它的窗口。别的程序照常。\\
+程序坞或菜单栏不见了 & 等一秒钟，它们会自己回来。\\
+圆钮不见了 & 是你把它藏起来了。\key{Ctrl} + \key{Alt} + \key{0}打开它的菜单，里面有“Show the circle”（显示圆钮）。\\
+电影占满屏幕，退不出来 & \key{Super} + \key{F}，或者圆钮菜单的第一行。\\
+你自己的规则弄坏了什么 & 把你的文件\code{\textasciitilde/.config/soul/rules.py}挪到别处。Soul会用自带的规则继续工作。\\
+屏幕共享什么也不显示 & \code{sudo apt install xdg-desktop-portal-wlr slurp}，然后重新登录。\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{8.3}{黑屏}
+这里说的是登录后直接进入的Soul，不是窗口里的Soul。如果屏幕一直是黑的，按\key{Ctrl} + \key{Alt} + \key{F3}，会出现一个文字界面。在那里登录，你就有了一台能干活的电脑，可以动手修了。在大多数系统上，\key{Ctrl} + \key{Alt} + \key{F1}或\key{F2}可以回去。
+
+\SoulSection{8.4}{告诉我们}
+\code{soul log}这条命令，会打印出Soul运行时写下的记录。先自己看一遍，因为里面可能有你的文件名和窗口标题。然后把出错前后的几行发给我们，再说说出错之前你做了什么：\url{https://github.com/congzhangzh/soul-desktop/issues}
+
+问题说清楚了，就修好了一半。要是你自己修好了，再寄给我们，那就更好：这本书里提到的每一个好系统，都是这样来的。下一部分，就从这里开始。

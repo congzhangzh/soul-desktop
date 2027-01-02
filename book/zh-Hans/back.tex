@@ -1,0 +1,47 @@
+\SoulChapter{}{所有按键}
+它们都是\code{rules.py}里的一行行代码，所以每一个你都可以改。
+
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{按键} & \textbf{作用}\\
+\midrule\endhead
+\key{Super} & 所有窗口，所有桌面\\
+\key{Super} + \key{←} \key{→} \key{↑} \key{↓} & 一半、四分之一、放大、最小化\\
+\key{Super} + \key{F} & 全屏\\
+\key{Super} + \key{M} & 最大化，再按恢复\\
+\key{Super} + \key{H} & 最小化\\
+\key{Super} + \key{Q} & 关闭\\
+\key{Super} + \key{Tab} & 下一个窗口\\
+\key{Super} + \key{Return} & 终端\\
+\key{Ctrl} + \key{Super} + \key{←} \key{→} & 那一侧的下一个桌面\\
+\quad 再加上\key{Shift} & 窗口一起过去\\
+\key{Super} + \key{Space} & 下一种语言\\
+\key{Super} + \key{N} & 消息\\
+\key{Super} + \key{L} & 锁屏\\
+\key{Super} + \key{I} & 检查器\\
+\key{Super} + \key{R} & 重新加载Soul自己的代码\\
+\key{Ctrl} + \key{Alt} + \key{0} & 圆钮的菜单\\
+\bottomrule
+\end{longtable}
+
+\SoulChapter{}{词汇}
+\begin{description}[style=nextline,leftmargin=8mm,itemsep=.35\baselineskip,font=\normalfont\sffamily\bfseries]
+\item[asyncio] Python的一部分，让一个程序可以同时等很多事。
+\item[client（客户端）] 在Wayland里，指有窗口的程序。
+\item[compositor（合成器）] 掌管屏幕的程序，把所有窗口拼到屏幕上。
+\item[container（容器）] 一个盒子，里面的程序只看得见你放进去的东西。很适合做测试。
+\item[display manager（显示管理器）] 电脑启动以后，问你用户名和密码的那个程序。
+\item[epoll] Linux同时等很多事的办法；这张清单自己，也可以拿来等。
+\item[frame（帧）] 整个屏幕的一幅画面。
+\item[input method（输入法）] 有些语言的字比键盘上的键多得多，输入法把你敲的键变成这些语言的字词。
+\item[kernel（内核）] 在所有程序下面的那个程序，把电脑分给它们用。
+\item[loop（循环）] 程序在这里等，有事来就做，做完再等。
+\item[PAM] Linux里核对密码、打开会话的那个部分。
+\item[RDP] 一种语言，用它可以在远方看见并使用一个桌面。
+\item[socket（套接字）] 两个程序之间的一条电话线。
+\item[Super] 印着Windows标志的那个键。
+\item[terminal（终端）] 输入命令的窗口。
+\item[uv] 一个工具，取来Python程序并运行它们。
+\item[Wayland] 程序和合成器之间说的语言。
+\item[wlroots] 给合成器用的库，许多桌面共用。
+\end{description}

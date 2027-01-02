@@ -1,0 +1,25 @@
+\SoulChapter{第7章}{从远方打开你的桌面}
+你在家里，工作却还开在办公室的电脑上。或者，你手边只有一部手机。有了Soul，你可以从那里打开\emph{同一个}桌面：同样的窗口，同样的位置，写了一半的那句话也还在。
+
+这件事，Soul是和我们的FreeRDP套件一起做的。RDP是Windows远程桌面用的语言，所以每种电脑和手机上都有能说它的程序。套件还开了另一扇门：浏览器里的一个网页。
+
+\SoulSection{7.1}{在你想连接的那台电脑上}
+\begin{SoulCode}
+sudo apt install pipewire wireplumber libxtst6
+uv tool install soul-desktop
+uvx rdp-kit-server@latest install --mode headless
+uvx rdp-kit-server@latest desktop soul
+\end{SoulCode}
+
+第一行装上服务器需要的东西，声音也在其中。第二行是Soul。第三行安装服务器。第四行告诉服务器，你来的时候打开哪个桌面。
+
+\SoulSection{7.2}{在你所在的地方}
+用RDP程序或网页，连接那台电脑的3388端口，再用平时的用户名和密码登录。第一次，会启动一个桌面。以后每一次，它都是你离开时的样子。要走，关掉程序就行。
+
+\SoulSection{7.3}{注意安全}
+一开始，服务器只应答本机的连接。这是有意的。绝不要把它的端口向整个互联网敞开：几分钟之内就会有人来敲门。请走一条私有的路，比如VPN或SSH。套件的网页上有一步一步的说明：\url{https://github.com/congzhangzh/freerdp-web\#connect}
+
+\SoulSection{7.4}{用起来什么感觉}
+网络好，你会忘了那台电脑在别处。网络差，最先受罪的是电影，最后才轮到打字。素净的背景和简单的主题会有帮助，因为只有屏幕上变了的部分才需要上路。
+
+\SoulSee{《Soul OS》一书，讲的是一整个同样可以从远方使用的系统}{https://github.com/congzhangzh/soul-os/releases/latest}

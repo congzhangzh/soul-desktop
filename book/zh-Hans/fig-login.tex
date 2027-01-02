@@ -1,0 +1,7 @@
+\begin{tikzpicture}[soulfig]
+  \node[dark,minimum width=40mm,minimum height=16mm,text width=36mm] (m) at (0,0) {显示管理器\\[.6mm]{\scriptsize 权限齐全，什么也不画}};
+  \node[box,minimum width=40mm,minimum height=16mm,text width=36mm] (g) at (8,1.5) {登录界面\\[.6mm]{\scriptsize 没有权限，负责画}};
+  \node[ours,minimum width=40mm,minimum height=16mm,text width=36mm] (d) at (8,-1.5) {你的桌面\\[.6mm]{\scriptsize 你的权限}};
+  \draw[<->,draw=soulgrey] (m.east |- 0,.4) -- ++(1.1,0) |- node[pos=.75,above,small] {用户名、密码} node[pos=.75,below,small] {对或不对} (g.west);
+  \draw[way,draw=soulblue] (m.east |- 0,-.4) -- ++(1.1,0) |- node[pos=.75,above,small] {变成你} (d.west);
+\end{tikzpicture}

@@ -1,0 +1,101 @@
+\SoulChapter{第1章}{第一分钟}
+想试试Soul，不用改动你的电脑。它和别的程序一样，在你现在的桌面上开一个窗口。进去逛一圈，关掉窗口，你自己的桌面还是老样子。
+
+\SoulSection{1.1}{要准备什么}
+\begin{itemize}
+\item 一台电脑，64位的Intel或AMD处理器，装着比较新的Linux：Debian 13、Ubuntu 26.04、Fedora 44、openSUSE Tumbleweed、Arch Linux，或者更新的版本。再旧的系统，会缺少Soul需要的一个部件。
+\item 一个叫\emph{uv}的小工具，专门用来取程序。怎么安装，它的网页上有说明：\url{https://docs.astral.sh/uv/}
+\item 一个终端，也就是输入命令的窗口。每个Linux都有。
+\end{itemize}
+
+\SoulSection{1.2}{启动}
+先问问Soul，你的电脑上还缺不缺东西：\sidenote{\code{uvx}不用安装就能运行程序。它会留一份在本地，所以第二次启动更快。}
+
+\begin{SoulCode}
+uvx soul-desktop doctor
+\end{SoulCode}
+
+doctor就是“医生”。这位医生只看病，不动手。要是缺了哪个软件包，它会把安装命令写给你。复制那一行，运行，再问一次。医生满意了，就可以启动：
+
+\begin{SoulCode}
+uvx soul-desktop run
+\end{SoulCode}
+
+一个窗口打开了，里面是一整个桌面。
+
+\SoulSection{1.3}{你会看到什么}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=\linewidth/1280,y=-\linewidth/1280]
+  \node[anchor=north west,inner sep=0] at (0,0) {\includegraphics[width=\linewidth]{pictures/two-windows}};
+  \node[soulmark] at (40,44) {1};\node[soulmark] at (190,14) {2};\node[soulmark] at (1140,14) {3};\node[soulmark] at (1210,70) {4};
+  \node[soulmark] at (28,74) {5};\node[soulmark] at (490,688) {6};\node[soulmark] at (790,688) {7};
+\end{tikzpicture}
+\caption{打开了两个程序的Soul。}
+\end{figure}
+
+\begin{enumerate}[label={\SoulMark{\arabic*}},leftmargin=9mm,itemsep=.3\baselineskip]
+\item \textbf{Soul的菜单。}偏好设置、锁屏、注销。
+\item \textbf{程序的菜单。}你正在用哪个程序，它就是哪个程序的。
+\item \textbf{时钟。}点一下，查看消息。
+\item \textbf{圆钮。}它管Soul自己的事：大小、主题、程序坞，还有一位医生。
+\item \textbf{窗口的三个按钮：}关闭、最小化、全屏。有些程序会自己画。
+\item \textbf{所有窗口。}程序坞的第一个按钮，打开的东西全在这里。
+\item \textbf{程序坞。}放着你的程序。带圆点的，就是正在运行。
+\end{enumerate}
+
+\SoulSection{1.4}{五件可以试的事}
+\textbf{打开一个程序。}在程序坞里点它。过一会儿再点，就回到它的窗口。
+
+\textbf{把两个窗口并排放。}按住窗口的标题，拖到屏幕左边缘。会出现一个边框，告诉你窗口将落在哪里。松手。再把另一个窗口拖到右边，照做一遍。想恢复原来的大小，把窗口从边缘拖开就行。
+
+\SoulPicture{pictures/frame}{橙色边框是一个承诺：你一松手，窗口就在这里。}
+
+\textbf{一眼看全。}点程序坞的第一个按钮，所有窗口都变成小图。要哪个，点哪个。最上面可以用\textbf{+}新建一个桌面，再把小图拖上去。
+
+\SoulPicture{pictures/overview}{所有窗口，一眼看全。最上面是各个桌面。}
+
+\textbf{换个样子。}点圆钮，再点以“Theme”（主题）开头的那一行，随便挑几个试试。窗口一个也不会关，想换回来随时都行。
+
+\textbf{问一声好不好。}再点圆钮，选“Is all well?”（一切都好吗？）。要是哪里需要修，Soul会告诉你用哪条命令。它绝不会背着你去运行。
+
+\SoulSection{1.5}{值得记住的按键}
+所有的事，用鼠标都能做。不过，你要是手指更喜欢键盘，记住五个就够用一整天。\key{Super}就是印着Windows标志的那个键。
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{按下} & \textbf{作用}\\
+\midrule\endhead
+单独按\key{Super} & 显示所有窗口；再按一次就回去\\
+\key{Super} + \key{←}或\key{→} & 把窗口放到左半边或右半边\\
+\key{Super} + \key{Tab} & 切换到下一个窗口\\
+\key{Super} + \key{Q} & 关闭窗口\\
+\key{Super} + \key{L} & 锁屏；用你的密码解锁\\
+\bottomrule
+\end{longtable}
+
+Soul开在窗口里的时候，先听到\key{Super}的，是你自己的桌面。点圆钮，选“Take all keys”（接管所有按键），按键就都归Soul了。
+
+\SoulSection{1.6}{离开，或者留下}
+要离开，关掉Soul的窗口就行。\sidenote{在Soul里打开的程序会跟着一起关闭。老规矩，先保存。}不会有东西留在后台继续跑。
+
+要留下，就安装它：
+
+\begin{SoulCode}
+uv tool install soul-desktop
+\end{SoulCode}
+
+从此命令就叫\code{soul}：\code{soul run}照样在窗口里打开它。等你确定喜欢它了，还可以让它成为你登录后的桌面。要是改了主意，\code{uv tool uninstall soul-desktop}会把它卸掉。
+
+\SoulSection{1.7}{如果启动不了}
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{你看到} & \textbf{这样做}\\
+\midrule\endhead
+“uvx: command not found” & 安装uv，然后新开一个终端。\\
+医生说缺某个软件包 & 运行它写出的命令，再问一次医生。\\
+按\key{Super}打开的是另一个桌面的菜单 & 在Soul的圆钮里选“Take all keys”。\\
+别的情况 & 来问我们，并附上医生说的话：\url{https://github.com/congzhangzh/soul-desktop/issues}\\
+\bottomrule
+\end{longtable}
+
+第一分钟就这样过去了。下一章讲你最常做的事：把窗口放到你想要的地方。

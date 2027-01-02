@@ -1,0 +1,38 @@
+\SoulChapter{第5章}{中文、日文和韩文}
+Soul用的是IBus，你的Linux本来就认识的输入法。用哪种文字，就装哪一个：
+
+\begin{SoulCode}
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+\end{SoulCode}
+
+只挑需要的装：\code{ibus-libpinyin}是中文，\code{ibus-mozc}是日文，\code{ibus-hangul}是韩文。\sidenote{这是Debian上的名字，别的系统叫法略有不同。}然后注销，再登录一次。
+
+现在顶部的菜单栏里多了一个标记。按\key{Super} + \key{Space}换到下一种语言，点一下标记也行。
+
+\begin{longtable}{@{}S{30mm}S{20mm}S{30mm}S{26mm}@{}}
+\toprule
+\textbf{语言} & \textbf{标记} & \textbf{输入} & \textbf{得到}\\
+\midrule\endhead
+字母 & A & hello & hello\\
+中文 & \cjk{中} & nihao & \cjk{你好}\\
+日文 & \cjk{あ} & nihongo & \cjk{日本語}\\
+韩文 & \cjk{한} & gksrmf & \cjk{한글}\\
+\bottomrule
+\end{longtable}
+
+候选词就出现在你打字的地方。请用按键选词，这个列表不认鼠标点击。
+
+\SoulSection{5.1}{有用的小事}
+\begin{itemize}
+\item 菜单栏里显示\textbf{A}的时候，没有任何按键会交给输入法。
+\item 你的密码也不经过输入法：在Soul的锁屏里不会，在任何标明是密码的输入框里也不会。
+\item 在还说着X11的老程序里，打出来的字是乱的。Soul目前不支持。
+\item 韩文有两项设置，改了才顺手。只需要做一次：
+\end{itemize}
+
+\begin{SoulCode}
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
+\end{SoulCode}
+
+用自己的语言写字，不是什么附加功能。对十多亿人来说，这是电脑首先得做到的事。它是这个桌面到目前为止最难的一块，也是教会我们最多的一块；故事的另一面，第17章再讲。
