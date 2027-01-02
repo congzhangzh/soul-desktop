@@ -1,0 +1,7 @@
+\begin{tikzpicture}[soulfig]
+  \node[dark,minimum width=40mm,minimum height=16mm,text width=36mm] (m) at (0,0) {ディスプレイマネージャー\\[.6mm]{\scriptsize 全権を持ち、何も描かない}};
+  \node[box,minimum width=40mm,minimum height=16mm,text width=36mm] (g) at (8,1.5) {ログイン画面\\[.6mm]{\scriptsize 権限を持たず、描く}};
+  \node[ours,minimum width=40mm,minimum height=16mm,text width=36mm] (d) at (8,-1.5) {本人のデスクトップ\\[.6mm]{\scriptsize 本人の権限}};
+  \draw[<->,draw=soulgrey] (m.east |- 0,.4) -- ++(1.1,0) |- node[pos=.75,above,small] {名前、パスワード} node[pos=.75,below,small] {はい、いいえ} (g.west);
+  \draw[way,draw=soulblue] (m.east |- 0,-.4) -- ++(1.1,0) |- node[pos=.75,above,small] {本人になる} (d.west);
+\end{tikzpicture}

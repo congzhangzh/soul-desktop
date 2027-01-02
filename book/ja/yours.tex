@@ -1,0 +1,44 @@
+\SoulChapter{第4章}{自分好みにする}
+\SoulSection{4.1}{テーマ}
+丸ボタンをクリックし、「Theme」で始まる行を選びます。見た目はその場で変わり、ウィンドウは一つも閉じません。
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{系統} & \textbf{テーマ}\\
+\midrule\endhead
+Soulと今のデスクトップ & Soul、macOS、GNOME\\
+Microsoft & DOS、Windows 3.1、95、98、2000、XP、Vista、7、8、10、11\\
+Motif & Motif、Solaris\\
+NeXTSTEP & NeXTSTEP、Window Maker\\
+\bottomrule
+\end{longtable}
+
+どれもそれぞれのシステムにならって、Soulが自分で描いています。写し取ったものは一つもありません。それに、ただの冗談でもありません。このうちのどれかでコンピューターを覚えた人なら、どこを見ればいいか、目がまだ覚えているはずです。
+
+\SoulSection{4.2}{自分のルール}
+ここでは、少しだけ文字を打ちます。怖がらなくて大丈夫です。間違った行があれば、Soulはそれまでのルールを使い続けます。ルールは動いたけれど気に入らない、というときは、その行を消すだけです。
+
+Soulのメニューから「Preferences\ltjalchar"2026 」（設定）を選ぶと、エディターで小さなファイルが開きます。これは自分専用のファイルで、変えたいところだけを書きます。たとえば、\key{Super} + \key{B}でブラウザーを開くには、こう書きます。
+
+\begin{SoulFile}{rules.py}
+from soul_rules import *  # Soulのルール全部。この下には、変えたいところだけを書く
+
+KEYS[SUPER, "b"] = lambda soul: soul.launch("firefox")
+\end{SoulFile}
+
+保存します。次の手順はありません。キーを押せば、ブラウザーが出てきます。
+
+人気のある行を、もういくつか。
+
+\begin{SoulFile}{rules.py}
+TERMINAL = "konsole"      # Super + Returnで開く端末
+GAP = 0                   # 半分や4分の1にしたとき、まわりにすき間を空けない
+MENU.append(("Update the system", lambda soul: soul.launch(TERMINAL + " -e sudo apt upgrade")))
+\end{SoulFile}
+
+最後の行は、Soulのメニューに項目を一つ足します。\code{soul rules}というコマンドで、Soulのルールがすべて表示されます。どれも短く、どれも自分のファイルで置き換えられます。
+
+\SoulSection{4.3}{中をのぞく}
+インスペクターは、\key{Super} + \key{I}で開きます。Soulが今何をしているかを、ふつうの言葉で教えてくれます。絵を何枚描いているか、それにどれだけかかっているか、どのプログラムのせいで忙しいのか。もう一度押せば消えます。
+
+思いきったことを試したいときは、丸ボタンから「A Soul inside this one」（この中に、もう一つのSoul）を選びます。二つ目のデスクトップが、ウィンドウの中に開きます。壊して、閉じて、それでおしまい。自分のデスクトップには、何も起きていません。

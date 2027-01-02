@@ -1,0 +1,101 @@
+\SoulChapter{第1章}{最初の1分}
+Soulは、今のコンピューターに手を加えずに試せます。ほかのプログラムと同じように、いつものデスクトップの上にウィンドウとして開きます。ひと回り眺めて、ウィンドウを閉じれば、デスクトップは元のままです。
+
+\SoulSection{1.1}{用意するもの}
+\begin{itemize}
+\item 64ビットのIntelかAMDのプロセッサーを積んだコンピューターと、新しめのLinux。Debian 13、Ubuntu 26.04、Fedora 44、openSUSE Tumbleweed、Arch Linux、またはそれより新しいものです。古いシステムには、Soulに必要な部品が一つ足りません。
+\item \emph{uv}という小さな道具。プログラムを取ってきてくれます。入れ方は公式のページにあります：\url{https://docs.astral.sh/uv/}
+\item 端末。コマンドを打ち込むためのウィンドウで、どのLinuxにも必ずあります。
+\end{itemize}
+
+\SoulSection{1.2}{起動する}
+まずは、足りないものがないか、Soulに聞いてみましょう。\sidenote{\code{uvx}は、プログラムをインストールせずに実行します。写しを手元に残すので、二度目からは速く始まります。}
+
+\begin{SoulCode}
+uvx soul-desktop doctor
+\end{SoulCode}
+
+このdoctor（お医者さん）は、診るだけで、何も変えません。足りないパッケージがあれば、インストールするためのコマンドを教えてくれます。その行をコピーして実行し、もう一度診てもらってください。お医者さんが納得したら、起動です。
+
+\begin{SoulCode}
+uvx soul-desktop run
+\end{SoulCode}
+
+ウィンドウが一つ開きます。その中に、デスクトップが丸ごと入っています。
+
+\SoulSection{1.3}{画面の見かた}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=\linewidth/1280,y=-\linewidth/1280]
+  \node[anchor=north west,inner sep=0] at (0,0) {\includegraphics[width=\linewidth]{pictures/two-windows}};
+  \node[soulmark] at (40,44) {1};\node[soulmark] at (190,14) {2};\node[soulmark] at (1140,14) {3};\node[soulmark] at (1210,70) {4};
+  \node[soulmark] at (28,74) {5};\node[soulmark] at (490,688) {6};\node[soulmark] at (790,688) {7};
+\end{tikzpicture}
+\caption{プログラムを二つ開いたSoul。}
+\end{figure}
+
+\begin{enumerate}[label={\SoulMark{\arabic*}},leftmargin=9mm,itemsep=.3\baselineskip]
+\item \textbf{Soulのメニュー。}設定、ロック、ログアウト。
+\item \textbf{プログラムのメニュー。}今使っているプログラムのものです。
+\item \textbf{時計。}クリックするとメッセージが読めます。
+\item \textbf{丸ボタン。}Soul自身の世話をします。大きさ、テーマ、ドック、そしてお医者さん。
+\item \textbf{ウィンドウの三つのボタン。}閉じる、最小化、全画面。自前のボタンを描くプログラムもあります。
+\item \textbf{一覧。}ドックの最初のボタンで、開いているものがすべて見えます。
+\item \textbf{ドック。}よく使うプログラムが並びます。点は「動いています」という印です。
+\end{enumerate}
+
+\SoulSection{1.4}{試したい五つのこと}
+\textbf{プログラムを開く。}ドックのアイコンをクリックします。あとでもう一度クリックすれば、そのウィンドウに戻れます。
+
+\textbf{ウィンドウを二つ並べる。}ウィンドウをタイトルバーでつかみ、画面の左端までドラッグします。どこに収まるかを枠が教えてくれるので、そこで放します。もう一つのウィンドウも、同じように右端へ。端から引き離せば、元の大きさに戻ります。
+
+\SoulPicture{pictures/frame}{オレンジ色の枠は約束です。放せば、ウィンドウはここに収まります。}
+
+\textbf{全部を見渡す。}ドックの最初のボタンをクリックすると、すべてのウィンドウが小さな絵になります。使いたいものをクリックしてください。上の\textbf{+}でデスクトップをもう一つ増やし、そこへ絵をドラッグすることもできます。
+
+\SoulPicture{pictures/overview}{すべてのウィンドウを一度に。上に並んでいるのがデスクトップです。}
+
+\textbf{見た目を変える。}丸ボタンをクリックし、「Theme」（テーマ）で始まる行を選んで、いくつか試してみてください。何も閉じませんし、いつでも元に戻せます。
+
+\textbf{調子を聞いてみる。}もう一度丸ボタンをクリックし、今度は「Is all well?」（問題はありませんか）を選びます。直したほうがいいところがあれば、どのコマンドで直るかを教えてくれます。黙って実行することは、決してありません。
+
+\SoulSection{1.5}{覚えておきたいキー}
+何もかもマウスだけでできます。でも、キーのほうが手になじむなら、五つ覚えれば一日過ごせます。\key{Super}は、Windowsのマークが付いたキーのことです。
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{押すキー} & \textbf{すること}\\
+\midrule\endhead
+\key{Super}だけ & すべてのウィンドウの一覧。もう一度で戻ります\\
+\key{Super} + \key{←}または\key{→} & ウィンドウを左半分、右半分に置きます\\
+\key{Super} + \key{Tab} & 次のウィンドウへ移ります\\
+\key{Super} + \key{Q} & ウィンドウを閉じます\\
+\key{Super} + \key{L} & 画面をロックします。開けるのはパスワードです\\
+\bottomrule
+\end{longtable}
+
+ウィンドウの中で動かしているあいだは、\key{Super}はまず外側のデスクトップに届きます。丸ボタンから「Take all keys」（すべてのキーを受け取る）を選ぶと、Soulに届くようになります。
+
+\SoulSection{1.6}{やめる、続ける}
+やめるときは、Soulのウィンドウを閉じます。\sidenote{Soulの中で開いたプログラムも一緒に閉じます。いつもどおり、先に保存を。}あとには何も残りません。
+
+続けるなら、インストールしましょう。
+
+\begin{SoulCode}
+uv tool install soul-desktop
+\end{SoulCode}
+
+これからはコマンドが\code{soul}になり、\code{soul run}でまたウィンドウとして開きます。気に入ったと思えたら、ログイン先のデスクトップにすることもできます。気が変わったら、\code{uv tool uninstall soul-desktop}で取り除けます。
+
+\SoulSection{1.7}{起動しないとき}
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{こうなったら} & \textbf{こうしてください}\\
+\midrule\endhead
+「uvx: command not found」と出る & uvをインストールして、端末を開き直します。\\
+お医者さんがパッケージ名を挙げる & 表示されたコマンドを実行して、もう一度診てもらいます。\\
+\key{Super}で外側のデスクトップのメニューが開く & Soulの丸ボタンから「Take all keys」を選びます。\\
+それ以外 & お医者さんの診断を添えて、お尋ねください：\url{https://github.com/congzhangzh/soul-desktop/issues}\\
+\bottomrule
+\end{longtable}
+
+これで最初の1分はおしまいです。次の章では、いちばんよくすること、つまりウィンドウを置きたい場所に置くことを取り上げます。

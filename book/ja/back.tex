@@ -1,0 +1,47 @@
+\SoulChapter{}{キーの一覧}
+どれも\code{rules.py}の中の行なので、一つ残らず変えられます。
+
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{キー} & \textbf{すること}\\
+\midrule\endhead
+\key{Super} & すべてのウィンドウとデスクトップの一覧\\
+\key{Super} + \key{←} \key{→} \key{↑} \key{↓} & 半分、4分の1、画面いっぱい、最小化\\
+\key{Super} + \key{F} & 全画面\\
+\key{Super} + \key{M} & 最大化、もう一度押すと元の大きさ\\
+\key{Super} + \key{H} & 最小化\\
+\key{Super} + \key{Q} & 閉じる\\
+\key{Super} + \key{Tab} & 次のウィンドウ\\
+\key{Super} + \key{Return} & 端末\\
+\key{Ctrl} + \key{Super} + \key{←} \key{→} & その側の次のデスクトップ\\
+\quad さらに\key{Shift} & ウィンドウも一緒に移る\\
+\key{Super} + \key{Space} & 次の言語\\
+\key{Super} + \key{N} & メッセージ\\
+\key{Super} + \key{L} & ロック\\
+\key{Super} + \key{I} & インスペクター\\
+\key{Super} + \key{R} & Soul自身のコードを読み直す\\
+\key{Ctrl} + \key{Alt} + \key{0} & 丸ボタンのメニュー\\
+\bottomrule
+\end{longtable}
+
+\SoulChapter{}{ことば}
+\begin{description}[style=nextline,leftmargin=8mm,itemsep=.35\baselineskip,font=\normalfont\sffamily\bfseries]
+\item[asyncio] 一つのプログラムでたくさんのものを待てるようにする、Pythonの一部。
+\item[epoll] たくさんのものを一度に待つ、Linuxの仕組み。待つもののリスト自体を、待つこともできます。
+\item[PAM] パスワードを確かめ、セッションを開く、Linuxの一部。
+\item[RDP] デスクトップを離れた場所から見て使うための言葉。
+\item[Super] Windowsのマークが付いたキー。
+\item[uv] Pythonのプログラムを取ってきて実行する道具。
+\item[Wayland] プログラムとコンポジターのあいだで話される言葉。
+\item[wlroots] コンポジターを作るための、多くのデスクトップに共通のライブラリ。
+\item[カーネル（kernel）] ほかのすべてのプログラムの下で、コンピューターをみんなに分け与えるプログラム。
+\item[クライアント（client）] Waylandでは、ウィンドウを持つプログラムのこと。
+\item[コンテナ（container）] 中のプログラムには、入れてやったものしか見えない箱。テスト向き。
+\item[コンポジター（compositor）] 画面を預かり、すべてのウィンドウをその上で一つに重ね合わせるプログラム。
+\item[ソケット（socket）] 二つのプログラムを結ぶ電話線。
+\item[端末（terminal）] コマンドを打ち込むウィンドウ。
+\item[ディスプレイマネージャー（display manager）] コンピューターが起動したとき、名前とパスワードを尋ねるプログラム。
+\item[入力メソッド（input method）] 打ったキーを、キーの数より文字の多い言語の言葉に変えるプログラム。
+\item[フレーム（frame）] 画面全体の絵、1枚。
+\item[ループ（loop）] プログラムが待ち、来たものを片づけ、また待つ場所。
+\end{description}

@@ -30,12 +30,10 @@ async def main():
     loop.add_reader(core.fileno(), dispatch)    # one number for all of it
     await asyncio.sleep(1)
     report("a quiet second")
-
     await asyncio.sleep(0.4)
     time.sleep(0.2)                             # slow, inside the loop
     await asyncio.sleep(0.4)
     report("slow in the loop")
-
     await asyncio.sleep(0.4)
     await asyncio.to_thread(time.sleep, 0.2)    # as slow, outside it
     await asyncio.sleep(0.4)

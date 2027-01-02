@@ -1,0 +1,38 @@
+\SoulChapter{第5章}{中国語、日本語、韓国語}
+Soulは、Linuxでおなじみの入力メソッド、IBusを使います。書きたい言語のものをインストールしてください。
+
+\begin{SoulCode}
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+\end{SoulCode}
+
+必要なものだけでかまいません。\code{ibus-libpinyin}が中国語、\code{ibus-mozc}が日本語、\code{ibus-hangul}が韓国語です。\sidenote{これはDebianでの名前です。ほかのシステムでは少し違います。}そのあと一度ログアウトして、ログインし直します。
+
+すると、上のバーに印が一つ現れます。\key{Super} + \key{Space}で次の言語に切り替わります。印をクリックしても同じです。
+
+\begin{longtable}{@{}S{30mm}S{20mm}S{30mm}S{26mm}@{}}
+\toprule
+\textbf{言語} & \textbf{印} & \textbf{打つキー} & \textbf{出る文字}\\
+\midrule\endhead
+英字 & A & hello & hello\\
+中国語 & \cjk{中} & nihao & \cjk{你好}\\
+日本語 & \cjk{あ} & nihongo & \cjk{日本語}\\
+韓国語 & \cjk{한} & gksrmf & \cjk{한글}\\
+\bottomrule
+\end{longtable}
+
+変換候補は、文字を書いているその場所に出ます。選ぶのはキーです。この一覧は、クリックを受け付けません。
+
+\SoulSection{5.1}{知っておくと役に立つこと}
+\begin{itemize}
+\item バーの印が\textbf{A}のとき、キーは入力メソッドを一切通りません。
+\item パスワードも通りません。Soulのロック画面でも、プログラムが「パスワード用」と示した欄でも同じです。
+\item 今もX11で話す古めのプログラムでは、文字が崩れます。Soulはまだ対応していません。
+\item 韓国語は、次の二つを設定すると快適になります。一度だけで済みます。
+\end{itemize}
+
+\begin{SoulCode}
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
+\end{SoulCode}
+
+自分の言葉で書けることは、おまけの機能ではありません。十億を超える人々にとって、コンピューターに真っ先にできてほしいことです。このデスクトップでこれまでいちばん難しく、いちばん多くを教えてくれたのも、ここでした。その舞台裏は、第17章でお話しします。

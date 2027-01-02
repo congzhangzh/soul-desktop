@@ -1,0 +1,12 @@
+\begin{tikzpicture}[soulfig]
+  \node[box,minimum width=27mm] (k) at (0,1.7) {キーボード、マウス};
+  \node[box,minimum width=27mm] (s) at (0,.6) {画面};
+  \node[box,minimum width=27mm] (p) at (0,-.5) {プログラム};
+  \node[dark,minimum width=23mm,minimum height=30mm,text width=19mm] (w) at (3.9,.6) {wlrootsの\\リスト\\[1mm]{\scriptsize Cが待つもの}};
+  \node[ours,minimum width=27mm,minimum height=52mm,text width=23mm] (a) at (8.3,-.5) {asyncio\\[1mm]{\scriptsize 待つ場所は\\ ここだけ}};
+  \node[box,minimum width=27mm] (t) at (3.9,-1.75) {タイマー};
+  \node[box,minimum width=27mm] (d) at (3.9,-2.75) {頼みごと、部品};
+  \draw[way] (k.east) -- (w.west |- k); \draw[way] (s.east) -- (w.west |- s); \draw[way] (p.east) -- (w.west |- p);
+  \draw[way,draw=soulblue,line width=1.1pt] (w.east) -- node[above,small,text=soulblue] {番号\\ 一つ} (a.west |- w);
+  \draw[way] (t.east) -- (a.west |- t); \draw[way] (d.east) -- (a.west |- d);
+\end{tikzpicture}

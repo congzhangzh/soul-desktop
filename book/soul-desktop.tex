@@ -48,3 +48,8 @@
 % a few words in Chinese, Japanese and Korean, in every language of the book
 \newfontfamily\soulcjkface{Noto Sans CJK SC}[Scale=.9]
 \newcommand\cjk[1]{{\soulcjkface #1}}
+% a key stands a little apart from Chinese and Japanese signs, which have no spaces between them
+\newif\ifsoulcjk
+\makeatletter\def\soulcjk@ja{ja}\def\soulcjk@zh{zh-Hans}\def\soulcjk@tw{zh-Hant}
+\ifx\soul@lang\soulcjk@ja\soulcjktrue\fi\ifx\soul@lang\soulcjk@zh\soulcjktrue\fi\ifx\soul@lang\soulcjk@tw\soulcjktrue\fi\makeatother
+\ifsoulcjk\let\soulplainkey\key\DeclareRobustCommand\key[1]{\leavevmode\hspace{.14em plus .04em}\soulplainkey{#1}\hspace{.14em plus .04em}}\fi

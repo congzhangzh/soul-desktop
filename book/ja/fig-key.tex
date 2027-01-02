@@ -1,0 +1,10 @@
+\begin{tikzpicture}[soulfig]
+  \node[dark,minimum width=23mm,text width=20mm] (k) at (0,0) {カーネル};
+  \node[ours,minimum width=23mm,text width=20mm] (s) at (3.5,0) {Soul};
+  \node[box,minimum width=27mm,text width=24mm] (i) at (7.3,1.35) {入力メソッド};
+  \node[box,minimum width=23mm,text width=20mm] (p) at (11.1,0) {プログラム};
+  \node[small] (r) at (3.5,-1.6) {自分のルール};
+  \draw[way] (k) -- node[above,small] {30} (s); \draw[way] (s) -- node[above,small] {a} (p);
+  \draw[way] (s.north) |- node[pos=.75,above,small] {ni hao} (i.west); \draw[way] (i.east) -| node[pos=.25,above,small] {\cjk{你好}} (p.north);
+  \draw[way] (s.south) -- (r);
+\end{tikzpicture}
