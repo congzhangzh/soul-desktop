@@ -15,6 +15,9 @@
 #include <wlr/backend.h>
 #include <wlr/backend/multi.h>
 #include <wlr/config.h>
+#include <wlr/render/color.h>
+#include <wlr/render/pixman.h>
+#include <wlr/render/swapchain.h>
 #if WLR_HAS_SESSION       /* the package leaves the real screen out */
 #include <wlr/backend/session.h>
 #endif
@@ -97,7 +100,8 @@ struct client { struct wl_listener made, gone; bool asked; };       /* a program
 /* a program that asked who draws its title bar */
 struct decoration { struct wlr_xdg_toplevel_decoration_v1 *xdg; struct wlr_server_decoration *kde; struct wl_listener mode, destroy; };
 struct popup { struct wlr_xdg_popup *popup; struct wl_listener commit, reposition, destroy; };
-struct output { struct wlr_output *out; struct wlr_scene_buffer *sign; struct wl_listener frame, state, destroy, commit; };
+struct output { struct wlr_output *out; struct wlr_scene_buffer *sign; struct wl_listener frame, state, destroy, commit;
+	bool whole; struct wlr_swapchain *warm; struct { struct wlr_buffer *buffer; pixman_region32_t old; } kept[4]; };
 struct keyboard { struct wlr_keyboard *kb; struct wl_client *from; struct wl_listener key, mods, destroy; };   /* from: a program's */
 struct list { struct wlr_input_popup_surface_v2 *popup; struct wlr_scene_tree *tree; struct wl_list link; struct wl_listener map, unmap, destroy; };
 struct text { struct wlr_text_input_v3 *in; struct wl_list link; struct wl_listener enable, commit, disable, destroy; };
@@ -111,6 +115,7 @@ static struct {
 	struct wlr_renderer *renderer;
 	struct wlr_allocator *allocator;
 	struct wlr_scene *scene;
+	bool warm;                       /* night vision */
 	struct wlr_scene_output_layout *scene_layout;
 	struct wlr_scene_tree *trees[TREES];
 	struct wlr_scene_tree *dragged;  /* at the pointer: the picture of what a program drags, in none of the trees */
@@ -416,6 +421,103 @@ static void output_commit(struct wl_listener *li, void *data) {
 	for (int i = 0; i < count; i++) N.pixels += (long long)(r[i].x2 - r[i].x1) * (r[i].y2 - r[i].y1);
 }
 static void place_lists(void);
+/* ---- night vision: less blue and green, which keep people awake ----
+ * A graphics card does it on the way to the screen. Without one, as on a remote desktop, each changed pixel is copied
+ * into a buffer of ours. The scene's own buffers stay as they are, because it draws only what changed in them too. */
+static const int WARM[3] = { 256, 192, 128 };        /* red, green, blue, of 256 */
+static void warm_forget(struct output *o) {
+	for (int i = 0; i < 4; i++) if (o->kept[i].buffer) pixman_region32_fini(&o->kept[i].old);
+	memset(o->kept, 0, sizeof(o->kept));
+	wlr_swapchain_destroy(o->warm);
+	o->warm = NULL;
+}
+static void warm_rows(uint32_t *to, const uint32_t *from, int n) {
+	for (int i = 0; i < n; i++) {
+		uint32_t p = from[i];
+		to[i] = (p & 0xFF000000) | ((p >> 16 & 255) * WARM[0] >> 8) << 16 | ((p >> 8 & 255) * WARM[1] >> 8) << 8 |
+			(p & 255) * WARM[2] >> 8;
+	}
+}
+static void warm_copy(struct output *o, struct wlr_output_state *st) {
+	int w = st->buffer->width, h = st->buffer->height;
+	if (!o->out->swapchain) return;
+	if (o->warm && (o->warm->width != w || o->warm->height != h)) warm_forget(o);
+	if (!o->warm) o->warm = wlr_swapchain_create(S.allocator, w, h, &o->out->swapchain->format);
+	struct wlr_buffer *mine = o->warm ? wlr_swapchain_acquire(o->warm) : NULL;
+	if (!mine) return;
+	int at = -1;
+	for (int i = 0; i < 4; i++) {        /* what changed now is old in each of ours */
+		if (o->kept[i].buffer) pixman_region32_union(&o->kept[i].old, &o->kept[i].old, &st->damage);
+		if (o->kept[i].buffer == mine) at = i;
+	}
+	for (int i = 0; i < 4 && at < 0; i++) if (!o->kept[i].buffer) {
+		o->kept[at = i].buffer = mine;
+		pixman_region32_init_rect(&o->kept[i].old, 0, 0, w, h);
+	}
+	void *from, *to;
+	uint32_t format, format2;
+	size_t step, step2;
+	if (at >= 0 && wlr_buffer_begin_data_ptr_access(st->buffer, WLR_BUFFER_DATA_PTR_ACCESS_READ, &from, &format, &step)) {
+		if (wlr_buffer_begin_data_ptr_access(mine, WLR_BUFFER_DATA_PTR_ACCESS_WRITE, &to, &format2, &step2)) {
+			pixman_region32_intersect_rect(&o->kept[at].old, &o->kept[at].old, 0, 0, w, h);
+			int count;
+			const pixman_box32_t *r = pixman_region32_rectangles(&o->kept[at].old, &count);
+			for (int i = 0; i < count; i++) for (int y = r[i].y1; y < r[i].y2; y++)
+				warm_rows((uint32_t *)((char *)to + y * step2) + r[i].x1,
+					(const uint32_t *)((const char *)from + y * step) + r[i].x1, r[i].x2 - r[i].x1);
+			pixman_region32_clear(&o->kept[at].old);
+			wlr_buffer_end_data_ptr_access(mine);
+			wlr_buffer_end_data_ptr_access(st->buffer);
+			wlr_output_state_set_buffer(st, mine);
+		} else wlr_buffer_end_data_ptr_access(st->buffer);
+	}
+	wlr_buffer_unlock(mine);
+}
+static void warm_card(struct wlr_output_state *st) {
+	struct wlr_color_transform *curves = NULL;
+	if (S.warm) {
+		static uint16_t c[3][256];
+		for (int k = 0; k < 3; k++) for (int i = 0; i < 256; i++) c[k][i] = i * 257 * WARM[k] / 256;
+		curves = wlr_color_transform_init_lut_3x1d(256, c[0], c[1], c[2]);
+	}
+	wlr_output_state_set_color_transform(st, curves);
+	if (curves) wlr_color_transform_unref(curves);
+}
+static void draw(struct output *o, struct wlr_scene_output *so) {
+	bool copies = wlr_renderer_is_pixman(S.renderer);
+	if (!o->whole && !(S.warm && copies)) { wlr_scene_output_commit(so, NULL); return; }
+	if (!o->whole && !wlr_scene_output_needs_frame(so)) return;
+	struct wlr_output_state st;
+	wlr_output_state_init(&st);
+	if (wlr_scene_output_build_state(so, &st, NULL)) {
+		if (o->whole) {
+			pixman_region32_t all;
+			pixman_region32_init_rect(&all, 0, 0, o->out->width, o->out->height);
+			wlr_output_state_set_damage(&st, &all);
+			pixman_region32_fini(&all);
+			if (!copies) warm_card(&st);
+		}
+		if (S.warm && copies && st.committed & WLR_OUTPUT_STATE_BUFFER) warm_copy(o, &st);
+		if (wlr_output_commit_state(o->out, &st)) o->whole = false;
+		else if (o->whole && !copies) {         /* this card cannot */
+			wlr_log(WLR_ERROR, "night vision: the graphics card cannot do it");
+			o->whole = false;
+			wlr_scene_output_commit(so, NULL);
+		}
+	}
+	wlr_output_state_finish(&st);
+	if (!S.warm && o->warm) warm_forget(o);
+}
+void soul_warm(int on) {
+	S.warm = on;
+	struct wlr_scene_output *so;
+	wl_list_for_each(so, &S.scene->outputs, link) {
+		struct output *o = so->output->data;
+		if (!o) continue;
+		o->whole = true;
+		wlr_output_update_needs_frame(so->output);
+	}
+}
 static void output_frame(struct wl_listener *li, void *data) {
 	struct output *o = wl_container_of(li, o, frame);
 	struct wlr_scene_output *so = wlr_scene_get_scene_output(S.scene, o->out);
@@ -423,7 +525,7 @@ static void output_frame(struct wl_listener *li, void *data) {
 	long long before = N.frames;
 	clock_gettime(CLOCK_MONOTONIC, &from);
 	place_lists();
-	wlr_scene_output_commit(so, NULL);
+	draw(o, so);
 	clock_gettime(CLOCK_MONOTONIC, &t);
 	if (N.frames != before) {
 		long long ns = (t.tv_sec - from.tv_sec) * 1000000000LL + t.tv_nsec - from.tv_nsec;
@@ -500,6 +602,7 @@ static void output_destroy(struct wl_listener *li, void *data) {
 	struct layer *l;
 	wl_list_for_each(l, &S.layers, link) if (l->surface->output == o->out) l->surface->output = NULL;
 	if (!S.session && !unplugging) S.cb("output_gone", 0, 0, 0, 0, 0, NULL);
+	warm_forget(o);
 	free(o);
 }
 static void new_output(struct wl_listener *li, void *data) {
@@ -517,6 +620,7 @@ static void new_output(struct wl_listener *li, void *data) {
 	fix_refresh(out);
 	struct output *o = calloc(1, sizeof(*o));
 	o->out = out;
+	o->whole = S.warm;
 	out->data = o;
 	LISTEN(&out->events.frame, o->frame, output_frame);
 	LISTEN(&out->events.request_state, o->state, output_state);

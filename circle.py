@@ -261,6 +261,7 @@ class Circle:
         choice("Dock icons", "size", (("small", "S"), ("medium", "M"), ("large", "L")))
         choice("Dock at", "side", (("left", "←"), ("bottom", "↓"), ("right", "→")))
         choice("Look", "light", (("light", "☀"), ("dark", "☾")))
+        choice("Night vision", "night", (("off", "○"), ("on", "●")))
         look = row(text(f"Theme: {THEMES[ask('dock')['theme']]['name']}  ▸"))
         look.connect("clicked", themes)
         box.append(look)

@@ -77,6 +77,8 @@ class Window:
 
 
 class Soul:
+    warm = False        # night vision is on
+
     def __init__(self):
         self.windows, self.stack = {}, []       # stack: the focused window is last
         self.usable = self.screen = (0, 0, 1280, 720)
@@ -506,11 +508,11 @@ class Soul:
                 "box": self.box(win) if win else None}
 
     # -- the dock's size, side and apps, and the theme; the parts follow the file --
-    def dock(self, size="", side="", look="", keep=None, light=""):
+    def dock(self, size="", side="", look="", keep=None, light="", night=""):
         """What is chosen, after a new choice if there is one. Without "apps" in it the dock finds its own."""
-        wish = {"size": "medium", "side": "bottom", "theme": "soul", "light": "light"}
+        wish = {"size": "medium", "side": "bottom", "theme": "soul", "light": "light", "night": "off"}
         may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right"),
-               "theme": tuple(theme.THEMES), "light": ("light", "dark")}
+               "theme": tuple(theme.THEMES), "light": ("light", "dark"), "night": ("off", "on")}
         try:
             with open(DOCK, encoding="utf-8") as f:
                 saved = json.load(f)
@@ -521,13 +523,13 @@ class Soul:
             pass
         except (ValueError, AttributeError, TypeError) as e:       # a broken file must not take the desktop down
             print(f"{DOCK}: {e}", flush=True)
-        for key, new in (("size", size), ("side", side), ("theme", look), ("light", light)):
+        for key, new in (("size", size), ("side", side), ("theme", look), ("light", light), ("night", night)):
             if new and new not in may[key]:
                 raise ValueError(f"the {key} is one of {', '.join(may[key])}")
             wish[key] = new or wish[key]
         if keep is not None:
             wish["apps"] = [str(name) for name in keep]
-        if size or side or look or light or keep is not None:
+        if size or side or look or light or night or keep is not None:
             os.makedirs(os.path.dirname(DOCK), exist_ok=True)
             with open(f"{DOCK}.new", "w", encoding="utf-8") as f:
                 json.dump(wish, f)
@@ -537,6 +539,9 @@ class Soul:
         self.publish("dock", json.dumps(wish))
         core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"], wish["light"] == "dark")))
         self.look = wish["theme"], wish["light"] == "dark"
+        if (wish["night"] == "on") != self.warm:        # a core from before it knows nothing of it
+            self.warm = not self.warm
+            core.soul_warm(self.warm)
         self.draw_buttons()
         for win in self.windows.values():
             self.write_title(win)
@@ -1106,7 +1111,7 @@ class Soul:
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
     def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme="",
-            keep=None, light=""):
+            keep=None, light="", night=""):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -1150,7 +1155,7 @@ class Soul:
                 return [{"name": n, "model": model, "box": box, "main": n == main,
                          "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
             case "dock":
-                return self.dock(size, side, theme, keep, light)
+                return self.dock(size, side, theme, keep, light, night)
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":
