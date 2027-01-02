@@ -1,6 +1,6 @@
 # Release notes
 
-## Next
+## 20270102.3
 
 - A program started from the dock no longer gets a setting (LD_PRELOAD) that was meant for the dock alone.
 - The second Debian of our tests is now sid, the newest, with the same suites on each push and each release. It reports; Debian 13
