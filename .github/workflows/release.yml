@@ -44,6 +44,7 @@ jobs:
           printf '\nTested on Debian 13: every suite green. The same code beside it on %s.\n' "${SID:-Debian sid: no result}" >> notes.md
           set --; for l in "en English" "ja 日本語" "fr Français" "zh-Hans 简体中文" "zh-Hant 繁體中文"; do
             set -- "$@" "book-pdf/soul-desktop.${l%% *}.pdf#The book of Soul, v$GITHUB_REF_NAME, ${l#* }"
+            set -- "$@" "book-pdf/soul-desktop.slides.${l%% *}.pdf#Slides that show Soul, v$GITHUB_REF_NAME, ${l#* }"
           done
           dpkg-deb -f deb/*.deb Version | grep -qx "$GITHUB_REF_NAME"
           mv deb/*.deb deb/soul-desktop_amd64.deb         # one name for ever, so that the README's link stays

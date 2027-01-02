@@ -42,8 +42,9 @@ def between(name, first, last):
 
 
 core, compositor = read("core.c"), read("compositor.py")
+python_lines = sum(read(name).count("\n") for name in os.listdir(f"{HERE}/..") if name.endswith(".py"))
 facts = {"Edition": EDITION, "CoreLines": core.count("\n"), "CompositorLines": compositor.count("\n"),
-         "Callbacks": sum("S.cb(" in line for line in core.split("\n")),
+         "PythonLines": python_lines // 100 * 100, "Callbacks": sum("S.cb(" in line for line in core.split("\n")),
          "Keys": len(re.findall(r"^    \(.*\): lambda soul", read("rules.py"), re.M))}
 if facts["Keys"] != 24:
     sys.exit(f"rules.py has {facts['Keys']} keys now: look at the table \"All keys\" in back.tex, in every language")
@@ -65,6 +66,9 @@ write("reload.txt", between("compositor.py", "        for old, start in ((self, 
                             "                vars(old).setdefault(name, value)"))
 write("check.txt", between("test/care.py", "    first = locker()", '    check("without its program it stays locked", '
                            'lambda: state()["locked"] and not tiles(inner))'))
+write("arrows.txt", between("rules.py", '    (SUPER, "Left"): lambda',
+                            '    (SUPER, "Down"): lambda soul: soul.arrow("down"),')
+      + "\n" + re.search(r"^GAP = \d+", read("rules.py"), re.M)[0] + "\n")
 write("soul_dispatch.txt", between("core.c", "void soul_dispatch", "}"))
 write("pointer_moved.txt", between("core.c", "static void pointer_moved", "\t}"))
 print(facts)

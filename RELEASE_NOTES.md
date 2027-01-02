@@ -1,5 +1,12 @@
 # Release notes
 
+## next
+
+- Slides that show Soul, as PDFs in the book's five languages: 15 pages with contents and bookmarks, the first ten for
+  everybody, then four for engineers. They are set with LaTeX Beamer beside the book and go out with each release.
+- The README names Soul OS, the same desktop on the GNU Hurd, with a link to start one of your own.
+- The films in the README are made again: two new rows in the circle's menu had moved what they click.
+
 ## 20270102.6
 
 - The volume is in the bar at the top: a click on the loudspeaker opens a slider, with a button for silence beside it.

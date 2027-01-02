@@ -9,7 +9,7 @@
 <td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="使用中の Soul：ドックからアプリを起動し、メニューバーでウィンドウを最大化し、ウィンドウを動かし、一覧ですべてを見る"></a><br>
 <b>Soul Desktop：お使いの Linux で</b></td>
 <td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="GNU Hurd 上の Soul OS：ロック画面、パスワード、カーネル名を示す端末、左右に並ぶ二つのウィンドウ、ウェブのページ、そして全ウィンドウの一覧"></a><br>
-<b>Soul OS：同じデスクトップを GNU Hurd で</b></td>
+<b><a href="https://github.com/congzhangzh/soul-os">Soul OS</a>：同じデスクトップを GNU Hurd で</b></td>
 </tr>
 </table>
 
@@ -23,6 +23,10 @@ uvx soul-desktop run        # Wayland デスクトップのウィンドウとし
 
 **Soul の本**。使う人にも、中を知りたい人にも。使い方、この形にした理由、動く仕組み、元気に保つ方法。リリースごとに新しくなる PDF です：[English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
 
+**Soul を人に見せるためのスライド**、15 ページ、リリースごとに新しくなります：[English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.zh-Hant.pdf)
+
+**[Soul OS](https://github.com/congzhangzh/soul-os)** は姉妹プロジェクトです。このデスクトップを中心にした一つのシステムで、Linux の上で育ち、GNU Hurd を目指しています。[自分の Hurd をコマンド一つで起動](https://github.com/congzhangzh/soul-os/blob/main/hurd/start/README.md)することも、[その本](https://github.com/congzhangzh/soul-os/releases/latest)を読むこともできます。
+
 ドック、1 本のメニューバー、ほとんどのプログラムに共通のタイトルバー、タイル配置、複数のデスクトップがあります。ウィンドウの動作は 1 つの Python ファイルに書かれています。保存すると、開いているウィンドウはそのままで、デスクトップがすぐに従います。描画とプロトコルは C の wlroots が受け持ち、それ以外はすべて Python が決めます。メインループは asyncio だけです。
 
 **アルファ版です。** 毎日使う 1 人のユーザーと、そのそばで働くエージェントのために、小さな一歩ずつ作っています。
@@ -30,7 +34,7 @@ uvx soul-desktop run        # Wayland デスクトップのウィンドウとし
 ## 気に入ってもらえそうな理由
 
 - **手がもう知っています。** ドック、メニューバー、端に吸い付くウィンドウ、`Super` + 矢印キー。どのシステムから来ても、覚えることはわずかです。
-- **小さい。** Python が約 4700 行と、C のファイルが 1 つ。
+- **小さい。** Python が約 5700 行と、C のファイルが 1 つ。
 - **どこでも動きます。** ウィンドウの中でも、ログイン画面から実際の画面でも、[遠くのブラウザーの中](#freerdp-でどこからでも自分のデスクトップ)でも。
 - **プログラムからも使えます。** ウィンドウの一覧、クリック、キー入力、スクリーンショットが 1 行で頼めるので、テストもエージェントもあなたと同じデスクトップで動きます。
 - **システムに手を加えません。** wlroots 0.20 はパッケージに入っていて、Soul 自体に root は不要です。

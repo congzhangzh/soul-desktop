@@ -9,7 +9,7 @@
 <td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="使用中的 Soul：从程序坞启动应用，用菜单栏最大化窗口，移动窗口，总览里显示所有窗口"></a><br>
 <b>Soul Desktop：在你的 Linux 上</b></td>
 <td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="GNU Hurd 上的 Soul OS：锁屏、密码、显示内核名称的终端、左右并排的两个窗口、一个网页，以及所有窗口的总览"></a><br>
-<b>Soul OS：同一个桌面，运行在 GNU Hurd 上</b></td>
+<b><a href="https://github.com/congzhangzh/soul-os">Soul OS</a>：同一个桌面，运行在 GNU Hurd 上</b></td>
 </tr>
 </table>
 
@@ -23,6 +23,10 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 
 **Soul 之书**，写给使用它的人，也写给好奇的人：怎么用，为什么这样设计，怎么运转，怎么保持活力。每次发布都有新版，PDF 格式：[English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
 
+**向别人介绍 Soul 的演示文稿**，15 页，每次发布都有新版：[English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.zh-Hant.pdf)
+
+**[Soul OS](https://github.com/congzhangzh/soul-os)** 是姊妹项目：以这个桌面为中心的一整套系统，在 Linux 上成长，为 GNU Hurd 而做。[用一条命令启动你自己的 Hurd](https://github.com/congzhangzh/soul-os/blob/main/hurd/start/README.md)，或者读[它的书](https://github.com/congzhangzh/soul-os/releases/latest)。
+
 它有程序坞、一条菜单栏、适用于大多数程序的统一标题栏、窗口平铺和多个桌面。窗口的行为写在一个 Python 文件里：保存后桌面立刻照做，已打开的窗口不会关闭。绘图和协议由 C 语言的 wlroots 负责；其余一切由 Python 决定，asyncio 是它唯一的主循环。
 
 **Alpha 阶段。** 它为一位每天使用它的用户，以及在旁边一起工作的智能体而做，一小步一小步地前进。
@@ -30,7 +34,7 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 ## 你可能喜欢它的理由
 
 - **上手就会。** 程序坞、菜单栏、贴边吸附的窗口、`Super` + 方向键：无论你从哪个系统来，要学的都很少。
-- **它很小。** 大约 4700 行 Python，加一个 C 文件。
+- **它很小。** 大约 5700 行 Python，加一个 C 文件。
 - **你在哪里，它就在哪里：** 在窗口里，从登录界面进入真实屏幕，或者[在远方的浏览器里](#用-freerdp-随处使用你的桌面)。
 - **程序也能用它。** 一行命令就能查询窗口、点击、按键或截图，所以测试和智能体与你用的是同一个桌面。
 - **它不动你的系统。** wlroots 0.20 就在软件包里，Soul 本身从不需要 root。

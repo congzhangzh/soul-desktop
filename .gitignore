@@ -37,3 +37,4 @@ credentials*
 # packages
 dist/
 !book/pictures/*.png
+!book/slides/*.png

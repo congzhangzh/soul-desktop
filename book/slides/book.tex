@@ -1,0 +1,238 @@
+% The slides that show Soul: fewer than 16. book/make.sh EDITION OUT slides.en   (ja, fr, zh-Hans, zh-Hant)
+% This file says where things stand; the words are in en.tex, ja.tex, fr.tex and zh-Hans.tex.
+% Slides 1 to 10 are for everybody, 11 to 14 for engineers; the last one tells how to try it.
+\documentclass[aspectratio=169,12pt]{beamer}
+\pdfvariable suppressoptionalinfo \numexpr 1+2+4+8+16+32+64+128+256+512\relax
+\input{facts}
+\usepackage{fontspec,tikz,listings}
+\usetikzlibrary{calc,arrows.meta}
+\providecommand\soullang{en}
+\newcommand\W[2]{\expandafter\newcommand\csname w:#1\endcsname{#2}}
+\newcommand\w[1]{\ifcsname w:#1\endcsname\csname w:#1\endcsname\else\GenericError{}{No word: #1}{}{}\fi}
+\input{slides/\soullang}
+\def\soulja{ja}\def\soulfr{fr}\def\soulhans{zh-Hans}\def\soulhant{zh-Hant}\def\face{}
+\ifx\soullang\soulja\def\face{JP}\fi\ifx\soullang\soulhans\def\face{SC}\fi\ifx\soullang\soulhant\def\face{TC}\fi
+\title{Soul: \w{title}}\hypersetup{pdfcreator={},pdfproducer={},pdfdisplaydoctitle=true}
+\definecolor{soulnight}{HTML}{14161F}\definecolor{souldusk}{HTML}{2B3145}\definecolor{soulink}{HTML}{1F1F24}
+\definecolor{soulsilver}{HTML}{CDCDD6}\definecolor{soulgrey}{HTML}{6D6D78}\definecolor{soulpaper}{HTML}{F4F4F7}
+\definecolor{soulblue}{HTML}{3A4A78}\definecolor{soulwarm}{HTML}{FFE9C9}\definecolor{soulred}{HTML}{E61E1E}
+\setsansfont{Inter}[Scale=.95]\setmonofont{JetBrains Mono}[Scale=.82,Contextuals=AlternateOff]
+\newfontfamily\light{Inter Light}
+\ifx\face\empty\else
+  \usepackage[match]{luatexja-fontspec}
+  \setsansjfont{Noto Sans CJK \face}[BoldFont=* Medium,Scale=.95]\setmonojfont{Noto Sans Mono CJK \face}[Scale=.84]
+  \newjfontfamily\lightj{Noto Sans CJK \face\space Light}[Scale=.95]\let\lightlatin\light\def\light{\lightlatin\lightj}
+  \renewcommand\kanjifamilydefault{\gtdefault}
+\fi
+\ifx\soullang\soulfr\usepackage[french]{babel}\frenchsetup{StandardLists=true}\fi
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamercolor{normal text}{fg=soulink,bg=white}\setbeamercolor{frametitle}{fg=soulink}
+\setbeamertemplate{frametitle}{\vspace{5mm}{\light\fontsize{21}{25}\selectfont\insertframetitle}\par
+  \ifx\insertframesubtitle\empty\else\vspace{1mm}{\small\color{soulgrey}\insertframesubtitle}\fi}
+\setbeamertemplate{footline}{\hspace{10mm}{\tiny\color{soulgrey}Soul\ifx\insertsection\empty\else\enspace·\enspace\insertsection\fi\hfill\insertframenumber\hspace{10mm}}\vspace{3mm}}
+\setbeamertemplate{itemize item}{\color{soulblue}\raisebox{.25ex}{\scalebox{.7}{$\bullet$}}}
+\setlength{\leftmargini}{4mm}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,showstringspaces=false}
+\tikzset{every picture/.append style={x=1cm,y=1cm,line width=.6pt,>={Stealth[length=2.2mm,width=1.8mm]}},
+  card/.style={draw=soulsilver,fill=soulpaper,rounded corners=3pt,align=left,inner sep=3.2mm,font=\small},
+  box/.style={draw=soulsilver,fill=soulpaper,rounded corners=3pt,align=center,inner sep=2mm,font=\small},
+  ours/.style={box,draw=soulblue,fill=soulblue!9,line width=.9pt},dark/.style={box,draw=soulnight,fill=souldusk,text=white}}
+% a picture of the screen with round corners: \screen{width}{file}
+\newcommand\screen[2]{\begin{tikzpicture}[baseline=(current bounding box.center)]
+  \node[inner sep=0,outer sep=0] (p) {\phantom{\includegraphics[width=#1]{slides/#2}}};
+  \begin{scope}\clip[rounded corners=3pt] (p.south west) rectangle (p.north east);\node[inner sep=0] at (p) {\includegraphics[width=#1]{slides/#2}};\end{scope}
+  \draw[soulsilver,rounded corners=3pt] (p.south west) rectangle (p.north east);\end{tikzpicture}}
+\newcommand\named[2]{\parbox[t]{44mm}{\centering\screen{44mm}{#1}\par\vspace{1.2mm}{\scriptsize\color{soulgrey}#2}}}
+% three cards side by side: \three{height}{first}{second}{third}, each {heading}{text}
+\newcommand\inside[3]{\parbox[t][#1][t]{37mm}{\raggedright\textbf{#2}\\[1.5mm]{\color{soulgrey}#3}}}
+% a page with a title stands in the viewer's list of bookmarks; \entry is its line in the contents
+\newcommand\titled[1]{\subsection{\w{#1}}}
+\newcommand\entry[1]{\hyperlink{#1}{\makebox[7mm][l]{\color{soulblue}\pageref{#1}}\parbox[t]{\dimexpr\linewidth-7mm}{\raggedright\strut\w{#1}\strut}}\\[.6mm]}
+\newcommand\cmd[1]{{\ttfamily\small\color{soulblue}#1}}
+% the night sky of the book's cover
+\newcommand\sky[1]{\shade[top color=soulnight,bottom color=souldusk] (current page.south west) rectangle (current page.north east);\pgfmathsetseed{1227}
+  \foreach \i in {1,...,#1}{\pgfmathsetmacro\sx{16*rnd}\pgfmathsetmacro\sy{9*rnd}\pgfmathsetmacro\sr{.2+.7*rnd*rnd*rnd}\pgfmathsetmacro\so{.1+.7*rnd}
+    \fill[white,opacity=\so] ($(current page.south west)+(\sx,\sy)$) circle (\sr pt);}}
+\newcommand\ring[4]{\foreach \k in {0,...,179}{\pgfmathsetmacro\a{\k/180}\pgfmathsetmacro\w{.12+#2*\a*\a}\pgfmathsetmacro\o{#3*(.04+.96*\a*\a)}
+  \draw[#4,line width=\w pt,opacity=\o] ($(c)+({52+330*(1-\a)+14}:#1)$) arc[start angle={52+330*(1-\a)+14},delta angle=-1.86,radius=#1];}}
+\begin{document}
+
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \sky{150}\coordinate (o) at (current page.south west);\coordinate (c) at ($(o)+(12.0,5.0)$);
+  \ring{2.3cm}{10}{.06}{soulwarm}\ring{2.3cm}{5}{.12}{soulwarm}\ring{2.3cm}{1.9}{.95}{soulwarm}
+  \shade[shading=ball,ball color=soulsilver] ($(c)+(63:2.3cm)$) circle (.28cm);
+  \node[anchor=south west,inner sep=0,text=white] at ($(o)+(1.1,4.9)$) {\light\fontsize{48}{52}\selectfont Soul};
+  \node[anchor=north west,inner sep=0,text=soulsilver] at ($(o)+(1.15,4.5)$) {\large \w{title}};
+  \node[anchor=north west,inner sep=0,text=soulwarm] at ($(o)+(1.15,3.5)$) {\scriptsize\w{signs}};
+  \node[anchor=south west,inner sep=0,text=soulsilver] at ($(o)+(1.15,.8)$) {\tiny \FactEdition\quad github.com/congzhangzh/soul-desktop};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{\w{toc}}
+\vspace{3mm}\small
+\begin{columns}[t,onlytextwidth]
+\column{.54\textwidth}\textbf{\w{everybody}}\\[2mm]\entry{q}\entry{this}\entry{win}\entry{all}\entry{looks}\entry{login}\entry{where}\entry{ctl}
+\column{.46\textwidth}\textbf{\w{engineers}}\\[2mm]\entry{eng}\entry{chg}\entry{fall}\entry{test}\vspace{4mm}\entry{try}
+\end{columns}
+\end{frame}
+
+\section{\w{everybody}}
+\titled{q}
+\begin{frame}[label=q]{\w{q}}{\w{q-sub}}
+\vfill\centering
+\begin{tikzpicture}
+  \foreach \x/\y/\n in {0/2.75/s1,7.1/2.75/s2,0/0/s3,7.1/0/s4}
+    \node[card,anchor=south west,text width=60mm,minimum height=21mm] at (\x,\y) {\textbf{\w{\n}}\\[1mm]\color{soulgrey}\w{\n t}};
+\end{tikzpicture}\vfill
+\end{frame}
+
+\titled{this}
+\begin{frame}[label=this]{\w{this}}{\w{this-sub}}
+\centering\vspace{1.5mm}\screen{104mm}{desktop}
+\end{frame}
+
+\titled{win}
+\begin{frame}[label=win]{\w{win}}
+\begin{columns}[c,onlytextwidth]
+\column{.34\textwidth}\small
+\begin{itemize}\setlength\itemsep{2.5mm}
+\item \w{win1}
+\item \w{win2}
+\item \w{win3}
+\item \w{win4}
+\end{itemize}
+\column{.66\textwidth}\raggedleft\screen{90mm}{halves}
+\end{columns}
+\end{frame}
+
+\titled{all}
+\begin{frame}[label=all]{\w{all}}
+\begin{columns}[c,onlytextwidth]
+\column{.34\textwidth}\small
+\begin{itemize}\setlength\itemsep{2.5mm}
+\item \w{all1}
+\item \w{all2}
+\item \w{all3}
+\end{itemize}
+\column{.66\textwidth}\raggedleft\screen{90mm}{overview}
+\end{columns}
+\end{frame}
+
+\titled{looks}
+\begin{frame}[label=looks]{\w{looks}}{\w{looks-sub}}
+\centering
+\named{theme-winxp}{Windows XP}\hfill\named{theme-win95}{Windows 95}\hfill\named{theme-next}{NeXTSTEP}\\[2.2mm]
+\named{desktop}{\w{light}}\hfill\named{dark}{\w{dark}}\hfill\named{night}{\w{night}}
+\end{frame}
+
+\titled{login}
+\begin{frame}[label=login]{\w{login}}
+\begin{columns}[c,onlytextwidth]
+\column{.42\textwidth}\small
+\begin{itemize}\setlength\itemsep{2.5mm}
+\item \w{login1}
+\item \w{login2}
+\item \w{login3}
+\item \w{login4}
+\end{itemize}
+\column{.58\textwidth}\raggedleft\screen{78mm}{login}
+\end{columns}
+\end{frame}
+
+\titled{where}
+\begin{frame}[label=where]{\w{where}}
+\vfill\centering
+\begin{tikzpicture}
+  \node[card,anchor=north west] at (0,0) {\inside{34mm}{\w{wh1}}{\w{wh1t}\\[2.5mm]\cmd{soul run}}};
+  \node[card,anchor=north west] at (4.75,0) {\inside{34mm}{\w{wh2}}{\w{wh2t}\\[2.5mm]\cmd{soul session}}};
+  \node[card,anchor=north west] at (9.5,0) {\inside{34mm}{\w{wh3}}{\w{wh3t}\\[2.5mm]\cmd{soul headless}}};
+  \node[card,anchor=north west,text width=132mm] at (0,-4.4) {\textbf{\w{other}}\enspace{\color{soulgrey}\w{othert}}\\[1mm]\href{https://github.com/congzhangzh/soul-os}{\cmd{github.com/congzhangzh/soul-os}}};
+\end{tikzpicture}\vfill
+\end{frame}
+
+\titled{ctl}
+\begin{frame}[label=ctl]{\w{ctl}}
+\vfill\centering
+\begin{tikzpicture}
+  \node[card,anchor=north west] at (0,0) {\inside{43mm}{\vspace{9mm}\\\w{ctl1}}{\w{ctl1t}}};
+  \node[card,anchor=north west] at (4.75,0) {\inside{43mm}{\vspace{9mm}\\\w{ctl2}}{\w{ctl2t}}};
+  \node[card,anchor=north west] at (9.5,0) {\inside{43mm}{\vspace{9mm}\\\w{ctl3}}{\w{ctl3t}}};
+  \fill[soulred] (.75,-.75) circle (.27);\fill[white] (.75,-.75) circle (.1);
+  \draw[soulblue,line width=1.2pt,rounded corners=1pt] (5.25,-.98) rectangle (5.79,-.66);\draw[soulblue,line width=1.2pt] (5.36,-.66) arc[start angle=180,end angle=0,radius=.16];
+  \draw[soulblue,line width=1.6pt] (9.95,-.72) -- (10.13,-.92) -- (10.52,-.52);
+\end{tikzpicture}\vfill
+\end{frame}
+
+\section{\w{engineers}}
+\titled{eng}
+\begin{frame}[label=eng]{\w{eng}}{\w{eng-sub}}
+\vfill\centering
+\begin{tikzpicture}
+  \node[box,minimum width=27mm] (k) at (0,1.15) {\w{io1}};\node[box,minimum width=27mm] (s) at (0,0) {\w{io2}};\node[box,minimum width=27mm] (p) at (0,-1.15) {\w{io3}};
+  \node[dark,minimum width=33mm,minimum height=31mm] (w) at (4.3,0) {\textbf{\w{c-head}}\\[1mm]\footnotesize \w{c1}\\\footnotesize \w{c2}};
+  \node[ours,minimum width=38mm,minimum height=31mm,font=\footnotesize] (a) at (10.4,0) {\textbf{\w{py-head}}\\[1mm]\scriptsize \w{py1}\\\scriptsize \w{py2}};
+  \foreach \n in {k,s,p} \draw[<->,soulgrey] (\n.east) -- (w.west |- \n);
+  \draw[->,soulblue,line width=1.1pt] ($(w.east)+(0,.5)$) -- node[above,font=\scriptsize,text=soulgrey] {\w{happened}} ($(a.west)+(0,.5)$);
+  \draw[->,soulblue,line width=1.1pt] ($(a.west)+(0,-.5)$) -- node[below,font=\scriptsize,text=soulgrey] {\w{todo}} ($(w.east)+(0,-.5)$);
+\end{tikzpicture}
+\vfill{\small \w{rest}}\vfill
+\end{frame}
+
+\titled{chg}
+\begin{frame}[fragile,label=chg]{\w{chg}}{\w{chg-sub}}
+\begin{columns}[c,onlytextwidth]
+\column{.58\textwidth}{\scriptsize\color{soulgrey}\w{chg-file}}
+\lstinputlisting[basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{soulpaper},frame=single,rulecolor=\color{soulsilver},framesep=2.5mm,xleftmargin=3mm,xrightmargin=3mm]{arrows.txt}
+\column{.42\textwidth}\small
+\begin{tabular}{@{\hspace{3mm}}l@{\hspace{5mm}}l@{}}
+\textbf{\w{you}} & \textbf{\w{lives}}\\[1.5mm]
+\w{v1} & \w{save}\\[1mm]
+\w{v2} & \w{save}\\[1mm]
+\w{v3} & \w{save}\\[1mm]
+\w{v4} & \texttt{Super+R}\\[1mm]
+\w{v5} & \w{new-login}\\
+\end{tabular}
+\end{columns}
+\end{frame}
+
+\titled{fall}
+\begin{frame}[label=fall]{\w{fall}}
+\vspace{7mm}\centering
+\begin{tikzpicture}
+  \node[dark,minimum width=40mm,minimum height=15mm] (c) at (0,0) {\textbf{\w{comp}}\\\footnotesize\w{holds}};
+  \foreach \n/\x in {p1/-5.2,p2/-1.75,p3/1.75,p4/5.2} {\node[ours,minimum width=29mm,minimum height=10mm] (\n) at (\x,-2.15) {\w{\n}};
+    \draw[<->,soulgrey] (\n.north) -- (c.south);}
+\end{tikzpicture}
+\vfill\small
+\begin{columns}[t,onlytextwidth]
+\column{.5\textwidth}\begin{itemize}\item \w{f1}\item \w{f2}\end{itemize}
+\column{.5\textwidth}\begin{itemize}\item \w{f3}\item \w{f4}\end{itemize}
+\end{columns}\vfill
+\end{frame}
+
+\titled{test}
+\begin{frame}[label=test]{\w{test}}{\w{test-sub}}
+\vfill\centering
+\begin{tikzpicture}
+  \node[ours,align=left,inner sep=3.2mm,anchor=north west] at (0,0) {\inside{24mm}{A · Debian 13}{\w{t1t}}};
+  \node[card,anchor=north west] at (4.75,0) {\inside{24mm}{B · Debian sid}{\w{t2t}}};
+  \node[card,anchor=north west] at (9.5,0) {\inside{24mm}{C · GNU Hurd}{\w{t3t}}};
+\end{tikzpicture}
+\vfill{\small \w{t-end}}\vfill
+\end{frame}
+
+\section{\w{try}}
+\begin{frame}[plain,label=try]
+\begin{tikzpicture}[remember picture,overlay]
+  \sky{90}\coordinate (o) at (current page.south west);
+  \node[anchor=north west,inner sep=0,text=white] at ($(o)+(1.1,8.1)$) {\light\fontsize{26}{30}\selectfont \w{try}};
+  \node[anchor=north west,inner sep=0,text=soulwarm] at ($(o)+(1.1,6.8)$) {\ttfamily\Large uvx soul-desktop run};
+  \node[anchor=north west,inner sep=0,text=soulsilver,text width=135mm,align=left] at ($(o)+(1.1,5.8)$) {\small \w{try1}\\[5mm]
+    \w{try2} \texttt{soul-desktop\_amd64.deb}\\[5mm]
+    \textcolor{white}{\href{https://github.com/congzhangzh/soul-desktop}{github.com/congzhangzh/soul-desktop}}\\[1.5mm]\w{try3}\\[3mm]\textcolor{white}{\href{https://github.com/congzhangzh/soul-os}{github.com/congzhangzh/soul-os}}\quad \w{try4}};
+  \node[anchor=south west,inner sep=0,text=soulwarm] at ($(o)+(1.1,.6)$) {\scriptsize \w{try5}};
+\end{tikzpicture}
+\end{frame}
+\end{document}

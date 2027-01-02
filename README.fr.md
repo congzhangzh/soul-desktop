@@ -9,7 +9,7 @@
 <td width="50%" valign="top"><a href="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp"><img src="https://raw.githubusercontent.com/congzhangzh/soul-desktop/demo/demo.webp" alt="Soul en action : des applications démarrent depuis le dock, la barre de menus agrandit une fenêtre, des fenêtres se déplacent, et la vue d'ensemble les montre toutes"></a><br>
 <b>Soul Desktop, sur votre Linux</b></td>
 <td width="50%" valign="top"><a href="https://github.com/congzhangzh/soul-os"><img src="https://raw.githubusercontent.com/congzhangzh/soul-os/demo/soul-os.webp" alt="Soul OS sur GNU Hurd : l’écran verrouillé, le mot de passe, un terminal qui nomme son noyau, deux fenêtres côte à côte, une page du web, et toutes les fenêtres à la fois"></a><br>
-<b>Soul OS : le même bureau sur GNU Hurd</b></td>
+<b><a href="https://github.com/congzhangzh/soul-os">Soul OS</a> : le même bureau sur GNU Hurd</b></td>
 </tr>
 </table>
 
@@ -24,6 +24,11 @@ uvx soul-desktop run        # s'ouvre dans une fenêtre de votre bureau Wayland 
 **Le livre de Soul**, pour qui l'utilise et pour les curieux : s'en servir, pourquoi il est bâti ainsi, comment il marche,
 comment il reste en vie. À jour à chaque version, en PDF : [English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.zh-Hant.pdf)
 
+**Pour montrer Soul à d'autres**, 15 diapositives, à jour à chaque version : [English](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.en.pdf) · [日本語](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.ja.pdf) · [Français](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.fr.pdf) · [简体中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.zh-Hans.pdf) · [繁體中文](https://github.com/congzhangzh/soul-desktop/releases/latest/download/soul-desktop.slides.zh-Hant.pdf)
+
+**[Soul OS](https://github.com/congzhangzh/soul-os)** est le projet frère : tout un système autour de ce bureau, né sur Linux et fait pour GNU Hurd.
+[Démarrez votre propre Hurd](https://github.com/congzhangzh/soul-os/blob/main/hurd/start/README.md) avec une seule commande, ou lisez [son livre](https://github.com/congzhangzh/soul-os/releases/latest).
+
 Il a un dock, une seule barre de menus, une même barre de titre pour la plupart des programmes, des fenêtres en mosaïque et
 plusieurs bureaux. Un seul fichier Python dit comment les fenêtres se comportent : enregistrez-le, et le bureau suit aussitôt,
 vos fenêtres toujours ouvertes. wlroots s'occupe du dessin et des protocoles en C ; Python, avec asyncio pour seule boucle
@@ -35,7 +40,7 @@ principale, décide de tout le reste.
 
 - **Vos mains le connaissent déjà.** Un dock, une barre de menus, des fenêtres qui se calent sur les bords, `Super` + flèches :
   peu de choses à apprendre, d'où que vous veniez.
-- **Il est petit.** Environ 4700 lignes de Python et un seul fichier C.
+- **Il est petit.** Environ 5700 lignes de Python et un seul fichier C.
 - **Il tourne là où vous êtes :** dans une fenêtre, sur un vrai écran depuis la page de connexion, ou [loin de là, dans un navigateur](#votre-bureau-partout-avec-freerdp).
 - **Les programmes s'en servent aussi.** Une ligne suffit pour demander les fenêtres, un clic, une touche ou une image : les tests et
   les agents travaillent sur le même bureau que vous.
