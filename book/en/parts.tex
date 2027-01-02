@@ -1,0 +1,27 @@
+\SoulChapter{Chapter 10}{Parts that may fall}
+Look at the list of programs while Soul runs. There is not one Soul, there are several: the compositor, the dock with the bar, the circle, the messages, and the lock when the screen is locked. Each is a program of its own.
+
+It would be less work to put them all into one. They would share their memory, and nobody would have to send messages. We did not do it, for one reason: \emph{a part that falls should fall alone}.
+
+\SoulSection{10.1}{One that must stay, many that may go}
+Under Wayland the compositor holds everything. If it ends, every window ends with it. So nothing should run in it that does not have to. Drawing a menu, reading an icon, asking about the weather: all of that can fail, and all of it is somewhere else.
+
+And if the dock falls? This is the whole answer:
+
+\SoulExcerpt{compositor.py}{keep.txt}
+
+It waits for the end of a part, and starts it again. The half second is there so that a part that falls at once does not keep the computer busy. Most people who see it happen think that the dock blinked.
+
+\SoulSection{10.2}{Turn it round for the lock}
+The lock is a part too, and here the same idea would be a disaster. A lock that falls must not open the door.
+
+So the compositor locks first, by itself: it covers everything and sends no key to any program. Only then does it start the program that draws the clock and the field for the password. That program can do just one thing that matters. It can end with the number 42, and it does so only after the right password. Every other end, a fault, a kill, an empty memory, means: still locked, start the program again.
+
+There is a rule in this that is worth more than the code. \emph{Ask of every part what happens when it dies, and let the answer be the safe one.}
+
+\SoulSection{10.3}{How they talk}
+The parts do not know each other. They know two things: a socket where they can ask the compositor, and a few small files where it writes what is so at this moment: which window is active, which windows there are, which theme was chosen. A part looks at the files it cares about.
+
+Files sound old-fashioned for this. But you can read them with any tool, a part that starts late finds everything it missed, and nobody has to remember who wanted to be told. They lie in memory and not on the disk, so they cost next to nothing.
+
+Each file is written under another name first and then renamed. A reader sees the old text or the new one, and never half of both. If you take one trick from this chapter, take this one. It works everywhere.

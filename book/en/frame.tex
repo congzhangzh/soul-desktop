@@ -1,0 +1,36 @@
+\SoulChapter{Chapter 16}{One frame}
+A screen shows a new picture about 60 times a second. Each of them is called a frame, and there are 16.7 milliseconds for it. Let us follow one.
+
+\SoulSection{16.1}{The way of a picture}
+\begin{enumerate}
+\item You type a letter. The editor paints its window again, in its own process and in its own memory. It tells Soul: new picture, and only this small rectangle has changed.
+\item Soul does not draw at once. It notes the rectangle, and waits for the screen to ask.
+\item The screen is ready for the next frame. Soul's C half takes the windows from back to front and puts their pictures together, but only inside the rectangles that changed.
+\item The finished picture goes to the screen, and Soul tells the editor: shown, you may paint again.
+\end{enumerate}
+
+The last step is easy to overlook, and it is what keeps a desktop calm. A program that waits for this word never paints more than the screen can show. And a window that nobody sees gets no word, so its program rests too.
+
+\SoulSection{16.2}{Draw less}
+The fastest picture is the one that you do not draw. When nothing changes, Soul draws nothing at all: zero frames, not sixty equal ones. When a clock moves on, it draws the clock.
+
+These numbers are from a real day of work, with two large monitors and without the help of a graphics card:
+
+\begin{longtable}{@{}S{84mm}>{\raggedleft\arraybackslash}p{36mm}@{}}
+\toprule
+\textbf{In about twenty minutes} & \\
+\midrule\endhead
+frames drawn & 14\,944\\
+time for one frame, on average & 1.08 ms\\
+part of one monitor that was drawn for it, on average & 28 \%\\
+frames that came too late & 2\\
+\bottomrule
+\end{longtable}
+
+If you wonder how a desktop without a graphics card can feel light: that is how. It was never asked to do much.
+
+\SoulSection{16.3}{A graphics card or not}
+On a real screen Soul lets the graphics card put the windows together. In a window, or for a desktop that is only seen from far away, the processor does it. The first is faster for films. The second works everywhere, in a virtual machine, in a container, on a server that has no card at all, and it always gives the same picture. For tests that is worth gold.
+
+\SoulSection{16.4}{From far away}
+Over a network each changed rectangle has to travel, too. So everything in this chapter counts twice there, and it explains two of our habits. The background is quiet, because a quiet background costs nothing when a window moves away from it. And nothing on Soul's screen blinks, turns or glows by itself. An animation that nobody looks at is a stone in a traveller's bag.

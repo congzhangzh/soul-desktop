@@ -1,0 +1,24 @@
+\SoulChapter{Chapter 24}{From a push to your computer}
+A change is made. How does it come to you, and why should you trust it?
+
+\SoulSection{24.1}{The way}
+\begin{enumerate}
+\item The change is tested on the computer of the one who made it, with the same tests as everywhere.
+\item It goes to GitHub. There the package is built from nothing, and the tests use it as you would: installed in a clean Debian, without our tools.
+\item When all is green, the version gets its name, which is the date and a number. \code{20270102.3} is the third one on the second of January 2027. Nobody has to argue whether it is a large or a small step.
+\item \emph{The package that was tested} is published. It is not built again. What you install is, bit by bit, the thing that passed.
+\item After that it is started on all the other systems, and the table shows how it went.
+\end{enumerate}
+
+If one test of group A is red, nothing goes out. There is no button for “but today it is urgent”.
+
+\SoulSection{24.2}{What is in the package}
+Python files that you can read, and one library with the C half and wlroots in it. The sources of everything that is built in are fetched from their homes, and each is compared with a fingerprint that stands in our code. If a file is not exactly the one we know, the build stops.
+
+\SoulSection{24.3}{And this book}
+The book goes the same way, with the same number on its cover. It is written in LaTeX and set by a machine, in five languages. The pieces of Soul's code in it are cut out of the code at that moment, and so are the numbers of lines. If we rename a function that the book shows, the book does not build, and somebody has to read the chapter again.
+
+It can still be wrong. Explanations do not break when the code changes; they only get old. If you find such a place, you have found a good first thing to repair.
+
+\SoulSection{24.4}{Small steps}
+In its first week Soul went out almost thirty times. That is not a record to be proud of. It is a way to be calm. When little goes out, little can break, and when it breaks, you know what it was.

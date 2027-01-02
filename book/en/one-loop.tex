@@ -1,0 +1,128 @@
+\SoulChapter{Chapter 9}{One loop}
+A desktop is a program that waits. It waits for your hand, for the next picture of the screen, for a program that wants a window, for a file that you save. Almost all its life it does nothing, and it must be ready at any moment.
+
+So the first question for whoever builds one is not how to draw. It is: how do you wait for everything at once?
+
+\SoulSection{9.1}{Two halves}
+Soul has two halves. One is written in C, in the file \code{core.c}, and stands on wlroots, a library that many Wayland desktops share. It draws, and it carries keys and movements to the programs. The other one is written in Python, in \code{compositor.py}. It decides: where a new window goes, who gets the keyboard, what \key{Super} + \key{←} means.\sidenote{\FactCoreLines\ lines of C and \FactCompositorLines\ of Python, counted when this book was made.}
+
+The border between them is one function. C calls it when something happened that needs a decision:
+
+\begin{SoulFile}{core.c}
+typedef int (*soul_cb)(const char *event, int id, int a, int b, int c, int d,
+                       const char *text);
+\end{SoulFile}
+
+A name, a window, four numbers and a text. There are \FactCallbacks\ places in the C code that call it, and every one of them is a question: a window wants to open, what now? A key went down, is it ours? The answer is a number, and mostly it is yes or no.
+
+Why two languages? Because the two halves change for different reasons. Drawing has to be fast, and it is the same for everybody. Deciding has to be easy to change, because it is where people differ. So the fast half is small and quiet, and the half that you will want to change is the one that is pleasant to read.
+
+\SoulSection{9.2}{Two waiting rooms}
+Both halves want to wait. wlroots comes with a loop of its own: it waits for the keyboard, the screen and all programs. Python has one too, \emph{asyncio}, and Soul needs it for its timers, for its own programs, and for the socket where other programs can ask it things.
+
+Two loops in one program is a famous problem, and it has two famous bad answers. The first is to look into one loop, then into the other, again and again. Look rarely, and the desktop feels slow. Look often, and the computer never rests. The second is a thread for each loop. Then both halves work at the same time on the same windows, and every window needs a lock, and one day somebody forgets one.
+
+There is a third answer, and it is hidden in how Linux waits. A program that waits for many things gives the kernel a list of them, and the list itself has a number, just like an open file. That is called \emph{epoll}. And because the list has a number, \emph{the list can stand in another list}.
+
+So wlroots hands over one number, and asyncio waits for it, as it waits for everything else:
+
+\begin{SoulFile}{compositor.py}
+fd = core.soul_start(self.callback, ...)
+self.loop.add_reader(fd, lambda: self.dispatch())
+\end{SoulFile}
+
+One waiting room stands inside the other. When a key goes down, the inner list has news, so its number rings in the outer one. Nobody had to look.
+
+\SoulDiagram{\input{en/fig-loop}}{One number stands for everything that wlroots waits for.}
+
+When it rings, Soul lets the C half do what there is to do:
+
+\SoulExcerpt{core.c}{soul_dispatch.txt}
+
+The \code{0} is the most important character in this chapter. It is how long wlroots may wait, and the answer is: not at all. It works, and it comes back. In a program with one loop only one place may wait, and here that place is asyncio.
+
+\SoulSection{9.3}{The bell that does not ring}
+There is a trap in this, and it is worth a section, because it looks like a ghost.
+
+Say that you are not at the keyboard, and a program asks Soul over its socket to move a window. Python hears it, decides, and calls C: move window 3. C does it, and notes: the screen needs a new picture. Then everything goes to sleep, and the window does not move. Touch the mouse, and it jumps to its place.
+
+What happened? The note is work that wlroots has given itself. Nothing came in from outside. So nothing in the inner list has news, its number does not ring, and asyncio sleeps on, with work in the house.\sidenote{We tested this with libwayland alone. The number stays silent, and the next dispatch does the work.}
+
+The repair is one line. Whoever changes something from the Python side also rings the bell:
+
+\SoulExcerpt{compositor.py}{kick.txt}
+
+Remember the ghost, even if you never build a desktop. Whenever two loops are joined by one number, ask: which work can begin \emph{without} the number?
+
+\SoulSection{9.4}{What never comes to Python}
+“A desktop in Python must be slow.” It would be, if Python did the work. The art is to keep it away from the two things that happen all the time.
+
+\textbf{Drawing.} When a program has a new picture, C puts the pictures of all windows together and gives them to the screen. Python is not asked.
+
+\textbf{Moving the mouse.} A mouse reports its place hundreds of times a second. C finds the window under it and tells the program. Python hears of it only while you pull a window, because only then is there something to decide:
+
+\SoulExcerpt{core.c, the first lines of pointer_moved}{pointer_moved.txt}
+
+And when Python is asked? On the computer where this book was written, a call from C into Python and back, in the form Soul uses, took about 0.6 millionths of a second. A screen with 60 pictures a second leaves 16.7 \emph{thousandths} for each of them. The trip to Python is not what you would notice. What Python does there can be, and that is the next section.
+
+\SoulSection{9.5}{The price}
+One loop has a price, and a book that hides it would be an advertisement.
+
+While one thing runs, nothing else does. If a decision takes a quarter of a second, then for a quarter of a second no key arrives, no window moves, and no picture is drawn. We tried it. A rule that sleeps for 250 milliseconds was put on a key, and the key was pressed:
+
+\SoulPicture[.72\linewidth]{pictures/pause}{Soul's inspector after the slow rule. It says what you would have felt.}
+
+There is no cure for it in the loop. There is only a habit, and it has three parts:
+
+\begin{itemize}
+\item \textbf{Keep each decision short.} Look up, compare, set a number, go back.
+\item \textbf{Give away what takes long.} Another program does it, and the loop waits for its end as it waits for a key. The dock, the lock and the messages are programs of their own for this reason too.
+\item \textbf{Measure, and say it aloud.} Soul takes the time of every dispatch, all day, and the inspector shows the longest one.
+\end{itemize}
+
+The measuring is part of the function that you already know:
+
+\SoulExcerpt{compositor.py}{dispatch.txt}
+
+It does not see everything. A slow piece of Python that was started by a timer, and not by wlroots, stops the desktop as well, and this clock does not count it. We know that, and now you do too.
+
+And at rest? Twelve seconds of a desktop with one open window and nobody at the keyboard: not one picture drawn, and 20 milliseconds of work for the processor. Soul still woke about five times a second. Most of that is a small sin of ours: two of its watchers look every half second whether a file was saved or somebody records the screen, instead of being told. The chapter says that nobody should look again and again. The code is not perfect either.
+
+\SoulSection{9.6}{When a decision fails}
+Python code can fail while it runs, and yours will, because Soul invites you to change it. So the border has a guard:
+
+\SoulExcerpt{compositor.py}{event.txt}
+
+A rule with a mistake writes its complaint into the log, and the answer is 0: not ours, go on as usual. The window that you wanted in the left half stays where it was. Everything else lives.
+
+This is worth more than it looks. People change what they are not afraid of.
+
+\SoulSection{9.7}{Try it yourself}
+You do not need a desktop to see all this. Here is the same idea in one page of Python. The inner list holds a clock that wants a picture 60 times a second: that is our screen. Then somebody is slow, once inside the loop and once outside it.\sidenote{It needs Linux and Python 3.13 or newer.}
+
+\tcbinputlisting{soulcode,listing file={code/oneloop.py},title={\sffamily\footnotesize oneloop.py},coltitle=soulgrey,colbacktitle=soulpaper,toptitle=1.8mm,bottomtitle=0mm,titlerule=0mm,top=.4mm}
+
+It prints three lines, and these are from our computer:
+
+\begin{SoulCode}
+a quiet second         60 pictures, longest gap   19 ms
+slow in the loop       49 pictures, longest gap  206 ms
+slow outside the loop  60 pictures, longest gap   17 ms
+\end{SoulCode}
+
+\SoulDiagram{\input{en/fig-gaps}}{The same three seconds, drawn: each line is one picture. The work was equally slow in the second and the third row.}
+
+Now change it. Make the slow part shorter until you no longer find it in the numbers. Then ask yourself whether your eye would find it.
+
+\SoulSection{9.8}{What to keep}
+If you forget everything else in this chapter, keep this:
+
+\begin{enumerate}
+\item A program should wait in one place only.
+\item Whatever can be waited for has a number, and a list of numbers is a number too.
+\item Work that starts inside the house does not ring the bell. Ring it yourself.
+\item The fast half should be small, and the half that people change should be pleasant to read.
+\item Every design has a price. Write it down next to the design.
+\end{enumerate}
+
+None of these needs Soul, or Python, or Wayland. They are older than all three, and they will still be true when somebody reads about them in a museum.

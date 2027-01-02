@@ -1,0 +1,47 @@
+\SoulChapter{}{All keys}
+These are lines in \code{rules.py}, so you can change every one of them.
+
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{Keys} & \textbf{What they do}\\
+\midrule\endhead
+\key{Super} & all windows and all desktops\\
+\key{Super} + \key{←} \key{→} \key{↑} \key{↓} & halves, quarters, large, minimized\\
+\key{Super} + \key{F} & full screen\\
+\key{Super} + \key{M} & maximize, and back\\
+\key{Super} + \key{H} & minimize\\
+\key{Super} + \key{Q} & close\\
+\key{Super} + \key{Tab} & the next window\\
+\key{Super} + \key{Return} & a terminal\\
+\key{Ctrl} + \key{Super} + \key{←} \key{→} & the next desktop on that side\\
+\quad and with \key{Shift} & the window comes along\\
+\key{Super} + \key{Space} & the next language\\
+\key{Super} + \key{N} & the messages\\
+\key{Super} + \key{L} & lock\\
+\key{Super} + \key{I} & the inspector\\
+\key{Super} + \key{R} & load Soul's own code again\\
+\key{Ctrl} + \key{Alt} + \key{0} & the circle's menu\\
+\bottomrule
+\end{longtable}
+
+\SoulChapter{}{Words}
+\begin{description}[style=nextline,leftmargin=8mm,itemsep=.35\baselineskip,font=\normalfont\sffamily\bfseries]
+\item[asyncio] The part of Python that lets one program wait for many things.
+\item[client] In Wayland: a program that has a window.
+\item[compositor] The program that owns the screen and puts all windows together on it.
+\item[container] A box in which a program sees only what you put into it. Good for tests.
+\item[display manager] The program that asks for your name and password when the computer has started.
+\item[epoll] Linux's way to wait for many things at once; the list itself can be waited for.
+\item[frame] One picture of the whole screen.
+\item[input method] A program that turns what you type into words of a language with more signs than keys.
+\item[kernel] The program below all others. It shares the computer among them.
+\item[loop] The place where a program waits, does what came, and waits again.
+\item[PAM] The part of Linux that checks passwords and opens sessions.
+\item[RDP] A language in which a desktop can be seen and used from far away.
+\item[socket] A telephone line between two programs.
+\item[Super] The key with the Windows sign.
+\item[terminal] A window where you type commands.
+\item[uv] A tool that fetches Python programs and runs them.
+\item[Wayland] The language between programs and the compositor.
+\item[wlroots] A library for compositors, shared by many desktops.
+\end{description}

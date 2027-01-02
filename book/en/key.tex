@@ -1,0 +1,27 @@
+\SoulChapter{Chapter 17}{One key}
+You press A, and an A appears. Between the two lies a journey through at least four programs. Most of the time nobody has to know about it. This chapter is for the other times.
+
+\SoulSection{17.1}{The stations}
+\SoulDiagram{\input{en/fig-key}}{The way of a key. At each station somebody may keep it.}
+
+\begin{enumerate}
+\item \textbf{The kernel} reads the keyboard. It does not know letters, only the numbers of keys.
+\item \textbf{Soul} turns the number into a sign, with the layout of your keyboard, and asks first: is it mine? If a rule wants \key{Super} + \key{A}, the journey ends here, and the program never hears of it.
+\item \textbf{The input method}, if you write Chinese, Japanese or Korean, may keep the key and think about it. What comes out later is not a key any more but a word.
+\item \textbf{The program} in front gets the key, or the word.
+\end{enumerate}
+
+\SoulSection{17.2}{A key that is only a key when nothing else happens}
+\key{Super} alone opens the overview. But \key{Super} is also the first half of \key{Super} + \key{←}. When you press it, Soul cannot know what you want. So it waits until you let go: if nothing else was touched in between, it was \key{Super} alone. You feel no delay, because your finger is the clock.
+
+\SoulSection{17.3}{When the input method hangs}
+An input method is a large program with dictionaries and guesses. It can hang. Then the worst thing happens that a keyboard can do: nothing, for every key, in every window. You cannot even type the command that would end it.
+
+So Soul watches. Each key that it hands over should bring a word or come back. When several keys vanish and seconds go by without a sign of life, Soul takes the keyboard back, ends the input method and starts it again. You lose a word, and not the evening.
+
+\emph{Whoever gives away something that cannot be missed must be able to take it back.}
+
+\SoulSection{17.4}{Two places for silence}
+In a field for a password the input method is left out. It would otherwise learn your password as a word and offer it to you, in front of everybody. Programs mark such fields, and Soul looks for the mark. An unmarked one it cannot know.
+
+And some programs ask for \emph{all} keys: a remote desktop, a virtual machine, a Soul inside this one. They get them, \key{Super} too. Only one combination never goes to any program: \key{Ctrl} + \key{Alt} + \key{F1} to \key{F12}, the emergency exit to the text screens. On a real screen Soul looks at it before anything else. An exit that a program could lock would not be one.

@@ -1,0 +1,39 @@
+\SoulChapter{Chapter 18}{A screen and a password}
+So far somebody had already given us a screen. Here we look at how you get one. It is the part of a desktop where small mistakes lead to a black screen, so we go slowly.
+
+\SoulSection{18.1}{One screen, many screens}
+Linux has more than one screen on your one monitor. They are called virtual terminals, and \key{Ctrl} + \key{Alt} + \key{F1} to \key{F12} go from one to the next. Only one is shown. The one that is shown may use the graphics card and the keyboard, and the others must wait.
+
+A program called logind is the judge. It knows which session belongs to which terminal. When you change terminals, it takes the screen and the keyboard from one session and lends them to the other. That is why two people can be logged in on one computer, and neither can read what the other one types.
+
+\SoulSection{18.2}{Is it you?}
+Soul does not know your password, and it does not know how to check one. It asks PAM, the part of Linux that has done this for decades. PAM goes through a list that the system's owner has written: look at the password, is the account open, unlock the keys, open the session. A computer with fingerprints or with a server for a thousand students has another list, and Soul does not notice.
+
+It is tempting to do this by oneself. It looks like three lines. Do not do it. Here somebody else's old, dull code is the most exciting thing you can have.
+
+\SoulSection{18.3}{The order of a login}
+\begin{enumerate}
+\item The login screen sends a name and a password.
+\item A new process asks PAM. Wrong: say so, and end.
+\item Right: the login screen goes away, and gives back its terminal.
+\item The process takes a free terminal and has it shown.
+\item PAM opens the session, and now logind knows whose it is.
+\item The process becomes you, and starts your desktop.
+\item It waits. When you log out, it closes the session, gives back the terminal, and the login screen returns.
+\end{enumerate}
+
+\SoulSection{18.4}{The lost switch}
+Look at the steps 3 and 4. One session ends, and a moment later another terminal is to be shown. Sometimes both fall into the same instant. Then the kernel drops the request to switch. It reports no mistake. It simply stays where it was, and you look at a black screen, with a healthy desktop behind it that nobody can see.
+
+In our tests it happened now and then, and never when we were looking for it. The repair is to ask, to look whether it really happened, and to ask again:
+
+\begin{SoulCode}
+for turn in range(100):
+    if turn % 5 == 0:
+        ask the kernel to show our terminal
+    if it is shown now:
+        break
+    wait a twentieth of a second
+\end{SoulCode}
+
+Chapter 23 tells how we found it. The lesson is older than Linux: \emph{an order is not a result.} Look.

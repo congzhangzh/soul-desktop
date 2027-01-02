@@ -1,0 +1,24 @@
+\SoulChapter{Chapter 19}{Another kernel}
+Soul was made for Linux. In the same week it also ran on the GNU Hurd, a system that is older than Linux, was written by people with another idea of what a system is, and never became famous. Why would anybody do that?
+
+Because you only see the floor that you stand on when you step off it.
+
+\SoulSection{19.1}{A kernel of small programs}
+In Linux, files, network and screen live in one large program, the kernel. In the Hurd each is a program of its own, a \emph{translator}, and an ordinary user may write one and put it behind a file name. If it falls, it falls alone. You may remember that sentence from chapter 10. The people of the Hurd had it first.
+
+\SoulSection{19.2}{What we stood on}
+Four things that Soul never asks for by name turned out to be Linux, and not the world:
+
+\begin{itemize}
+\item \textbf{Waiting.} \code{epoll}, the list with a number from chapter 9, does not exist there. Somebody had to build one.
+\item \textbf{The screen.} There was no graphics driver of the kind that modern desktops expect, so a small server was written that offers the same file as on Linux.
+\item \textbf{The guest.} Linux tells a server which process is at the other end of a socket. The Hurd does not, so the lock on the folder has to be enough.
+\item \textbf{Small numbers.} An error number on Linux is small. On the Hurd it is large, and a program that kept a mark of its own in the high bits read a harmless “busy” as a promise, and waited for ever.
+\end{itemize}
+
+And the desktop itself? In Soul only a handful of lines had to change. All the hard work was further down. That is a good sign for a design: what stands on clear borders can be carried into another house.
+
+\SoulSection{19.3}{How far it goes}
+It runs in a virtual machine, with patches that live in Soul OS. The desktop, the terminal, a browser and the lock work. Programs of the old X world do not. It is not meant to replace your Linux today. It is a second pair of eyes on everything we build.
+
+\SoulSee{The whole story, from the first black screen to sound and a browser, is the book of Soul OS}{https://github.com/congzhangzh/soul-os}

@@ -1,0 +1,101 @@
+\SoulChapter{Chapter 1}{The first minute}
+You can try Soul without changing your computer. It opens in a window on the desktop you have now, like any other program. You look around, you close the window, and your own desktop is as it was.
+
+\SoulSection{1.1}{What you need}
+\begin{itemize}
+\item A computer with a 64-bit Intel or AMD processor and a recent Linux: Debian 13, Ubuntu 26.04, Fedora 44, openSUSE Tumbleweed, Arch Linux, or newer. Older ones lack a part that Soul needs.
+\item A small tool called \emph{uv}, which fetches programs. Its page tells you how to get it: \url{https://docs.astral.sh/uv/}
+\item A terminal: the window where you type commands. Every Linux has one.
+\end{itemize}
+
+\SoulSection{1.2}{Start it}
+First ask Soul whether something is missing on your computer:\sidenote{\code{uvx} runs a program without installing it. It keeps a copy, so the second start is faster.}
+
+\begin{SoulCode}
+uvx soul-desktop doctor
+\end{SoulCode}
+
+The doctor looks, and changes nothing. If a package is missing, it prints the command that installs it. Copy that line, run it, and ask again. When the doctor is content, start:
+
+\begin{SoulCode}
+uvx soul-desktop run
+\end{SoulCode}
+
+A window opens, and in it is a whole desktop.
+
+\SoulSection{1.3}{What you see}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=\linewidth/1280,y=-\linewidth/1280]
+  \node[anchor=north west,inner sep=0] at (0,0) {\includegraphics[width=\linewidth]{pictures/two-windows}};
+  \node[soulmark] at (40,44) {1};\node[soulmark] at (190,14) {2};\node[soulmark] at (1140,14) {3};\node[soulmark] at (1210,70) {4};
+  \node[soulmark] at (28,74) {5};\node[soulmark] at (490,688) {6};\node[soulmark] at (790,688) {7};
+\end{tikzpicture}
+\caption{Soul with two programs open.}
+\end{figure}
+
+\begin{enumerate}[label={\SoulMark{\arabic*}},leftmargin=9mm,itemsep=.3\baselineskip]
+\item \textbf{Soul's menu.} Preferences, lock, log out.
+\item \textbf{The program's menu.} It belongs to the program you are using now.
+\item \textbf{The clock.} Click it to read your messages.
+\item \textbf{The circle.} It looks after Soul itself: its size, its theme, the dock, and a doctor.
+\item \textbf{The three buttons of a window:} close, minimize, full screen. Some programs draw their own.
+\item \textbf{All windows.} The first button of the dock shows everything that is open.
+\item \textbf{The dock.} Your programs. A dot means: this one is running.
+\end{enumerate}
+
+\SoulSection{1.4}{Five things to try}
+\textbf{Open a program.} Click it in the dock. Click it again later, and you are back in its window.
+
+\textbf{Put two windows side by side.} Take a window by its title and pull it to the left edge. A frame shows where it will land. Let go. Do the same with another one, to the right. Pull the window away from the edge, and it has its old size again.
+
+\SoulPicture{pictures/frame}{The orange frame is a promise: here the window will be when you let go.}
+
+\textbf{See everything.} Click the first button of the dock. All windows become small pictures. Click the one you want. At the top you can add a second desktop with \textbf{+}, and pull a picture onto it.
+
+\SoulPicture{pictures/overview}{All windows at once. The desktops are at the top.}
+
+\textbf{Change the looks.} Click the circle, then the row that begins with “Theme”, and try some. Nothing closes, and you can always go back.
+
+\textbf{Ask if all is well.} Click the circle again, then “Is all well?”. If something needs a repair, Soul tells you which command does it. It never runs one behind your back.
+
+\SoulSection{1.5}{Keys worth knowing}
+You can do everything with the mouse. But if your hands like keys, five of them are enough for a whole day. \key{Super} is the key with the Windows sign.
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{Press} & \textbf{It does this}\\
+\midrule\endhead
+\key{Super} alone & shows all windows; press it again to go back\\
+\key{Super} + \key{←} or \key{→} & puts the window in the left or right half\\
+\key{Super} + \key{Tab} & goes to the next window\\
+\key{Super} + \key{Q} & closes the window\\
+\key{Super} + \key{L} & locks the screen; your password opens it\\
+\bottomrule
+\end{longtable}
+
+In a window, your own desktop hears \key{Super} first. Click the circle and choose “Take all keys”, and Soul gets them.
+
+\SoulSection{1.6}{Leave, or stay}
+To leave, close Soul's window.\sidenote{The programs you opened inside Soul close with it. Save your work first, as always.} Nothing keeps running.
+
+To stay, install it:
+
+\begin{SoulCode}
+uv tool install soul-desktop
+\end{SoulCode}
+
+From now on the command is \code{soul}: \code{soul run} opens it in a window again. When you are sure that you like it, Soul can also be the desktop you log in to. And if you change your mind, \code{uv tool uninstall soul-desktop} takes it away.
+
+\SoulSection{1.7}{If it does not start}
+\begin{longtable}{@{}S{50mm}S{70mm}@{}}
+\toprule
+\textbf{You see} & \textbf{Do this}\\
+\midrule\endhead
+“uvx: command not found” & Install uv, then open a new terminal.\\
+The doctor names a package & Run the command it prints, and ask the doctor again.\\
+\key{Super} opens your other desktop's menu & Choose “Take all keys” in Soul's circle.\\
+Something else & Ask us, and tell us what the doctor said: \url{https://github.com/congzhangzh/soul-desktop/issues}\\
+\bottomrule
+\end{longtable}
+
+That was the first minute. The next chapter is about the thing you will do most often: putting windows where you want them.

@@ -1,0 +1,29 @@
+\SoulChapter{Chapter 23}{Faults that taught us}
+Books show the finished house. Here are some of the stones that fell on our feet.
+
+\SoulSection{23.1}{The one that hid from ten}
+The login screen went black, once. We started it ten times to see it again. Ten times it was fine. It would have been easy to say: solved by itself.
+
+We let a machine do it forty times, with the old code. It was black after two logins, and in the next run after five. Now we had a fault that we could hold in our hands, and chapter 18 tells what it was. Then the repaired code: forty times good, and forty times more.
+
+\emph{A fault that comes one time in twenty is not seen in ten tries. Decide how many you need before you start to count, and try the old code too.} Without it you do not know whether your test can see anything.
+
+\SoulSection{23.2}{The one that only one person had}
+A program behaved badly on one desktop and nowhere else. We guessed. We made six guesses, and each one was clever, and each one was wrong. Then we did what we should have done first. We copied that person's settings into a test, and there it was.
+
+\emph{Before the first clever guess, make your world equal to the one where it happens.}
+
+\SoulSection{23.3}{The one that waited two minutes}
+After a log out and a new login, every program opened slowly. Not a little: two minutes each, and then all was well.
+
+A small service that helps programs had been asked for something just after the log out. It found no desktop, and ended. But nobody told the message bus that it would never answer, so the bus waited for it, and every new program waited with the bus. No program had a mistake. Each one waited politely for the next.
+
+\emph{When everything is slow and nobody is busy, ask who waits for whom.}
+
+\SoulSection{23.4}{The one in the test}
+One test was green today and red tomorrow, on the same code. A test like that is worse than none, because it teaches people to look away. We first let it \emph{say what it saw} when it failed. Then it was clear: it waited for something that was there only for a moment, and sometimes it blinked. Now the test makes the moment last.
+
+\emph{Do not press “run again” and go for lunch. Make the test talk.}
+
+\SoulSection{23.5}{The ones in ourselves}
+We said “repaired” before it was. We believed a number from memory, and it was last week's. We changed a script while it was running, and wondered what it did. None of this is in the code, and all of it cost more time than the faults above. What helps is small and dull: look again, after the change, at the thing itself.

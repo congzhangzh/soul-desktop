@@ -1,0 +1,33 @@
+\SoulChapter{Chapter 20}{A good neighbour}
+Nobody builds a desktop alone. You take a library from one project and a protocol from another, and your users bring programs from a thousand more. Linux is not a product. It is a town that is full of life, and a new house there should have its door on the street that everybody already walks.
+
+\SoulSection{20.1}{Use what is there}
+\begin{longtable}{@{}S{40mm}S{80mm}@{}}
+\toprule
+\textbf{For} & \textbf{Soul uses}\\
+\midrule\endhead
+windows and drawing & wlroots, which many Wayland desktops share\\
+the dock, the bar, the menus & GTK 4 and the layer shell, a common way to put panels on the screen\\
+programs in the dock & the same small files that every desktop reads, and GNOME's favourites\\
+messages & the notification service that all programs already speak to\\
+writing in Asian languages & IBus, with the engines that your system brings\\
+passwords & PAM, set up by your system\\
+older programs & Xwayland\\
+the remote desktop & a few words of sway's language, because its server knew them already\\
+\bottomrule
+\end{longtable}
+
+Every row of this table is an invention that we did \emph{not} make. Each one saved us work, yes. But the real gain is on the other side: a program that works elsewhere works here, and nobody had to do anything for us.
+
+\SoulSection{20.2}{When to make your own}
+The title bars, the overview, the rules, the circle: these are Soul's own. The test is simple. Does the thing touch others? Then speak the common language, even where your own would be prettier. Does it touch only the person in front of the screen? Then be yourself.
+
+\SoulSection{20.3}{Many distributions}
+Debian, Ubuntu, Fedora, openSUSE and Arch give the same program five different names, and each of them has good reasons. So the doctor asks which of their tools is there, and then it speaks that one's language. The command that it shows you is one that works on \emph{your} computer.
+
+Soul brings along only what is too new to be found everywhere: wlroots and a few small libraries below it. Everything else is your system's. It is repaired by your system's people, who do this well and have done it for a long time.
+
+After each release Soul starts on some twenty systems, by script. The table of all of them, with the ones that do not work and the reason, is on the front page of the project: \url{https://github.com/congzhangzh/soul-desktop\#where-soul-runs}
+
+\SoulSection{20.4}{Give something back}
+What can a small project give to a large town? Good questions, to begin with: a fault described so that its owner can see it at once. Patches, where they are welcome, in the form that the house asks for. And thanks, by name. You find ours at the end of this book.

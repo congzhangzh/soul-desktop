@@ -1,0 +1,38 @@
+\SoulChapter{Chapter 5}{Chinese, Japanese and Korean}
+Soul uses IBus, the input method that your Linux already knows. Install what you write:
+
+\begin{SoulCode}
+sudo apt install ibus-libpinyin ibus-mozc ibus-hangul fonts-noto-cjk
+\end{SoulCode}
+
+Take only the ones you need: \code{ibus-libpinyin} is for Chinese, \code{ibus-mozc} for Japanese, \code{ibus-hangul} for Korean.\sidenote{These are Debian's names. Other systems call them a little differently.} Then log out and in once.
+
+Now there is a sign in the bar at the top. \key{Super} + \key{Space} goes to the next language, and a click on the sign does the same.
+
+\begin{longtable}{@{}S{30mm}S{20mm}S{30mm}S{26mm}@{}}
+\toprule
+\textbf{Language} & \textbf{Sign} & \textbf{You type} & \textbf{You get}\\
+\midrule\endhead
+letters & A & hello & hello\\
+Chinese & \cjk{中} & nihao & \cjk{你好}\\
+Japanese & \cjk{あ} & nihongo & \cjk{日本語}\\
+Korean & \cjk{한} & gksrmf & \cjk{한글}\\
+\bottomrule
+\end{longtable}
+
+The words to choose from appear at the place where you write. Choose with the keys; this list does not take a click.
+
+\SoulSection{5.1}{Good to know}
+\begin{itemize}
+\item With \textbf{A} in the bar, no key goes to the input method at all.
+\item Your passwords do not go through it either: not in Soul's lock, and not in any field that a program marks as a password.
+\item In older programs, those that still speak X11, the words come out broken. Soul does not support that yet.
+\item For Korean, two settings make it pleasant. You need them once:
+\end{itemize}
+
+\begin{SoulCode}
+dconf write /org/freedesktop/ibus/engine/hangul/use-event-forwarding false
+dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
+\end{SoulCode}
+
+Writing in your own language is not an extra. For more than a billion people it is the first thing a computer has to do. It was the hardest part of this desktop so far, and the one that taught us most; chapter 17 tells the other side of it.

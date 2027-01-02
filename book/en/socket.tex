@@ -1,0 +1,29 @@
+\SoulChapter{Chapter 12}{One door for everybody}
+How do you test a desktop? How does a script move a window? How does a helper see what is open? On many desktops these are three questions with three answers, and each answer knows only a part.
+
+Soul has one door. It is a socket in your own folder, and whoever may open it can ask, in one line:
+
+\begin{SoulCode}
+soul ask '{"do": "windows"}'
+soul ask '{"do": "tile", "id": 3, "place": "top left"}'
+soul ask '{"do": "click", "x": 640, "y": 400}'
+\end{SoulCode}
+
+One line goes in, one line comes out, in JSON, which every language can read.
+
+\SoulSection{12.1}{The same path}
+This is the code that answers, and it is all there is:
+
+\SoulExcerpt{compositor.py}{serve.txt}
+
+The point is what it does \emph{not} contain. There is no second way to move a window for scripts. A click that comes through the door is a click: it goes through the same function as one from your mouse, hits the same button, and wakes the same rule. So a test that presses a button with it has really tested the button.
+
+Look at the line that calls \code{kick}. That is the bell of chapter 9.
+
+\SoulSection{12.2}{A diary}
+Everything that is asked is written down, and \code{soul log -a} shows it. If a helper did something strange in the night, you can read in the morning what it was. Two things are left out: what the inspector asks all day, because it would bury the rest, and which key was pressed, because it may have been part of a password.
+
+\SoulSection{12.3}{Who may come in}
+The folder of the socket belongs to you, and the system lets nobody else in. That keeps out other people. It does not keep out your own programs: whatever runs under your name can use the door, and act without asking you. A program in a sandbox does not see it.
+
+We could have put a question in front of every request. People would have clicked “yes” a hundred times, and then without reading. A wall that everybody climbs is not a wall. So we say plainly what the door is, and leave it small enough that one day somebody can build a good one in front of it.

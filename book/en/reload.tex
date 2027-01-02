@@ -1,0 +1,38 @@
+\SoulChapter{Chapter 11}{Change it while it runs}
+To change a desktop you usually change its code, build it, log out, log in, open your programs again, and look. After the third time you stop trying things. So this chapter is not about comfort. It is about how many ideas you will ever try.
+
+In Soul you save the file.
+
+\SoulSection{11.1}{What comes back, and how}
+\begin{longtable}{@{}S{46mm}S{34mm}S{32mm}@{}}
+\toprule
+\textbf{You changed} & \textbf{What brings it} & \textbf{Your windows}\\
+\midrule\endhead
+the rules & saving the file & stay\\
+the dock, the bar, the circle, the messages & saving the file & stay\\
+the themes & saving the file & stay\\
+\code{compositor.py} & \key{Super} + \key{R} & stay\\
+\code{core.c} & a new login & close\\
+\bottomrule
+\end{longtable}
+
+The parts are easy. Each one looks at its own file, ends when it has changed, and is started again, as chapter 10 tells. The rules are easy too: they are read again as a whole.
+
+The interesting row is the fourth one. The compositor cannot end, because every window hangs on it. It has to become a new one while it lives.
+
+\SoulSection{11.2}{New clothes for an old friend}
+In Python an object knows its class, and it can be given another one. So Soul loads the new code beside the old one, and then it walks through everything that is alive, the desktop itself, each window, each desk, and changes the class:
+
+\SoulExcerpt{compositor.py, the heart of reload}{reload.txt}
+
+The window is the same as before: its place, its title, its memory. But from now on it does what the new code says. The two lines at the end look after the case where the new code has a value that the old one did not know yet.
+
+The C half does not notice. It calls one function, and that function asks for the code at the moment of the call, not before.
+
+\SoulSection{11.3}{When the new code is wrong}
+Loading comes first, and the change of clothes comes second. Code with a mistake fails while it is loaded, so nothing has changed yet. Soul keeps its old code, and a message tells you the file and the line.
+
+Code that loads and then does the wrong thing is another matter. It takes effect at once, for you and for your open work. For anything large, choose “A Soul inside this one” first, and try it there.
+
+\SoulSection{11.4}{The price}
+This is not free. A program that changes while it runs can come into a state that no fresh start would ever produce. So there is a border: when the C half has changed, Soul says “log out and start again”, and does not try to be clever. \emph{Know where your trick ends, and let the program say so.}

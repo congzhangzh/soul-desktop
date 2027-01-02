@@ -1,0 +1,34 @@
+\SoulChapter{Chapter 22}{A, B and C}
+Yesterday it worked. Today it does not. What has changed?
+
+If the answer is “everything”, you will have a long night. This chapter is about a small habit that makes the night short.
+
+\SoulSection{22.1}{Three groups}
+Everything that we build runs in three places:
+
+\begin{description}[style=nextline,leftmargin=8mm,font=\normalfont\sffamily\bfseries]
+\item[A: Debian 13] The ground that does not move. Here Soul must be green, or nothing goes out.
+\item[B: Debian sid] The same Soul on the same day, on the newest of everything. It may be red. It never stops a release.
+\item[C: Debian on the GNU Hurd] The packages of B on another kernel.
+\end{description}
+
+From A to B one thing changes: the age of what lies below. From B to C one thing changes: the kernel. So when something breaks, the place where it breaks already names the suspect.
+
+\begin{longtable}{@{}S{14mm}S{14mm}S{14mm}S{70mm}@{}}
+\toprule
+\textbf{A} & \textbf{B} & \textbf{C} & \textbf{Look at}\\
+\midrule\endhead
+red & red & red & Soul\\
+green & red & red & what is newer in B\\
+green & green & red & the kernel, and what was built for it\\
+\multicolumn{3}{@{}l}{now red, now green} & the test, or a race\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{22.2}{One step at a time}
+It costs patience. You want to change three things, because you know that all three are good. Change one, look, write down the result, and change the next. It is slower on the days when everything works. It is ten times faster on the others, and those are the days that you remember.
+
+\SoulSection{22.3}{Leave marks}
+Beside the code we keep a dull little list: this step, on this day, on A, on B, on C, and a picture of what the screen showed. When you are lost, you do not go back to the beginning. You go back to the last mark.
+
+Mountaineers do this, and so do people who cross a cave. It has nothing to do with computers, and it may be the most useful page of the book.

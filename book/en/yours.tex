@@ -1,0 +1,44 @@
+\SoulChapter{Chapter 4}{Make it yours}
+\SoulSection{4.1}{A theme}
+Click the circle, then the row that begins with “Theme”. The looks change at once, and every window stays open.
+
+\begin{longtable}{@{}S{46mm}S{74mm}@{}}
+\toprule
+\textbf{Family} & \textbf{Themes}\\
+\midrule\endhead
+Soul and today's desktops & Soul, macOS, GNOME\\
+Microsoft & DOS, Windows 3.1, 95, 98, 2000, XP, Vista, 7, 8, 10 and 11\\
+Motif & Motif, Solaris\\
+NeXTSTEP & NeXTSTEP, Window Maker\\
+\bottomrule
+\end{longtable}
+
+Soul draws them all itself, after those systems, and copied nothing from them. They are more than a joke. If you learned computers on one of them, your eye still knows where to look.
+
+\SoulSection{4.2}{Your own rules}
+This section asks you to type a little. Nothing in it can break your desktop: if a line is wrong, Soul keeps what it had.
+
+Open Soul's menu and choose “Preferences…”. An editor opens with a small file. It is yours, and it holds only what you want different. Here is one that opens your browser with \key{Super} + \key{B}:
+
+\begin{SoulFile}{rules.py}
+from soul_rules import *  # all of Soul's own rules; below, only what you want different
+
+KEYS[SUPER, "b"] = lambda soul: soul.launch("firefox")
+\end{SoulFile}
+
+Save it. There is no second step: press the keys, and the browser comes.
+
+Some more lines that people like:
+
+\begin{SoulFile}{rules.py}
+TERMINAL = "konsole"      # the terminal that Super + Return opens
+GAP = 0                   # no space around windows in halves and quarters
+MENU.append(("Update the system", lambda soul: soul.launch(TERMINAL + " -e sudo apt upgrade")))
+\end{SoulFile}
+
+The last one adds a row to Soul's menu. The command \code{soul rules} prints all of Soul's own rules. They are short, and every one of them can be replaced in your file.
+
+\SoulSection{4.3}{Look inside}
+\key{Super} + \key{I} opens the inspector. It says in plain words what Soul is doing: how many pictures it draws, how long that takes, which program keeps it busy. Press the keys again, and it is gone.
+
+And if you want to try something wild, choose “A Soul inside this one” in the circle. A second desktop opens in a window. Break it, close it, and nothing has happened to yours.

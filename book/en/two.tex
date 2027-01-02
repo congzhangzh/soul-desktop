@@ -1,0 +1,26 @@
+\SoulChapter{Chapter 13}{Two products, one experience}
+For the person at the computer, it begins before the desktop: with a name and a field for the password. And it does not end with the desktop either. Somebody logs out, somebody else sits down. That first and last screen belongs to a program that people rarely think about, the \emph{display manager}.
+
+Soul has one of its own. It is a young part: it is in the package, but nothing switches it on yet. It is a product beside the desktop, and the two have to feel like one.
+
+\SoulSection{13.1}{The most dangerous program in the house}
+A display manager must be able to become any user, so it runs as root, the user who may do everything. And it stands at the front door, where everybody can press its buttons. That is a bad combination. The usual cure is care. A better cure is to have less to be careful about.
+
+So Soul's display manager \emph{draws nothing}. It is a few hundred lines that open no window, load no picture and read no font. What you see is another program, and that one is run by a user who has no rights at all. It may show a field, and send a name and a password through a socket that only it can open. The answer is yes or no.
+
+\SoulDiagram{\input{en/fig-login}}{The program with all the rights shows nothing. The program that shows something has no rights.}
+
+\SoulSection{13.2}{We had it already}
+What does a login screen look like? A clock, a name, a field for the password. That is the lock. So the login screen \emph{is} the lock, with a choice of users, and it runs in a small Soul of its own that has nothing else in it: no dock, no bar, no programs.
+
+It saved a lot of work, and that is the smaller gain. The larger one: what you learn in front of one of them is true for the other. They look the same because they are the same.
+
+\SoulSection{13.3}{One process for each login}
+When the password was right, somebody has to open the session, start the desktop, wait, and clean up at the end. Soul gives each login a process of its own for this. It becomes you, step by step, and for good:
+
+\SoulExcerpt{login.py}{become.txt}
+
+The order is not a matter of taste. Whoever gives up the user first has no right left to give up the groups. And the check after it looks silly, until you read how many programs have lived without it and had to be repaired.
+
+\SoulSection{13.4}{Near and far}
+One day it should not matter whether you sit in front of the computer or far away from it: one password, one desktop, your windows. The far half exists (chapter 7), the near half is here, and they still have to learn about each other. This section will be longer in a later edition.

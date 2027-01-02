@@ -1,0 +1,48 @@
+% What the book of Soul Desktop adds to the class it shares with the book of Soul OS: its cover, and code that comes from the code.
+\makeatletter
+\newcommand\SoulExcerpt[2]{\tcbinputlisting{soulcode,listing file={#2},title={\sffamily\footnotesize\detokenize{#1}},coltitle=soulgrey,
+  colbacktitle=soulpaper,toptitle=1.8mm,bottomtitle=0mm,titlerule=0mm,top=.4mm}}
+
+% The cover: a shooting star that did not fall. Its light goes round once and becomes a loop; its head is Soul's circle.
+\newcommand\soul@ring[4]{% radius, width at the head, strength, colour
+  \foreach \k in {0,...,179}{\pgfmathsetmacro\a{\k/180}\pgfmathsetmacro\w{.12+#2*\a*\a}\pgfmathsetmacro\o{#3*(.04+.96*\a*\a)}
+    \draw[#4,line width=\w pt,opacity=\o] ($(c)+({52+330*(1-\a)+14}:#1)$) arc[start angle={52+330*(1-\a)+14},delta angle=-1.86,radius=#1];}}
+\newcommand\SoulSigns[1]{\def\soul@signs{#1}}\def\soul@signs{}
+\renewcommand\SoulCover{\begin{titlepage}\thispagestyle{empty}\null
+  \begin{tikzpicture}[remember picture,overlay]
+    \coordinate (o) at (current page.south west);\coordinate (c) at ($(o)+(8.5,15.0)$);
+    \shade[top color=soulnight,bottom color=souldusk] (o) rectangle (current page.north east);
+    \pgfmathsetseed{1227}% Soul's first day, 27 December
+    \foreach \i in {1,...,210}{\pgfmathsetmacro\sx{17*rnd}\pgfmathsetmacro\sy{7.6+16.4*rnd}\pgfmathsetmacro\sr{.2+.7*rnd*rnd*rnd}\pgfmathsetmacro\so{min(.9,(.15+.75*rnd)*(\sy-6)/14)}
+      \fill[white,opacity=\so] ($(o)+(\sx,\sy)$) circle (\sr pt);}
+    \foreach \k in {1,...,24}{\fill[soulwarm,opacity=.0035] (c) circle ({4.3cm+\k*.07cm});}
+    \soul@ring{4.5cm}{15}{.05}{soulwarm}\soul@ring{4.5cm}{8}{.11}{soulwarm}\soul@ring{4.5cm}{2.6}{.95}{soulwarm}
+    \coordinate (h) at ($(c)+(63:4.5cm)$);
+    \foreach \k in {1,...,22}{\pgfmathsetmacro\q{.0028*(23-\k)}\fill[soulsilver,opacity=\q] (h) circle ({.5cm+\k*.045cm});}
+    \shade[shading=ball,ball color=soulsilver] (h) circle (.5cm);\draw[soulsilver,line width=.4pt] (h) circle (.5cm);
+    \node[anchor=south west,inner sep=0,text=white] at ($(o)+(2.4,6.1)$) {\soul@light\soul@jlight\fontsize{45}{50}\selectfont\soul@title};
+    \node[anchor=north west,inner sep=0,text width=112mm,align=left,text=soulsilver] at ($(o)+(2.45,5.35)$) {\normalfont\large\soul@subtitle};
+    \node[anchor=north west,inner sep=0,text width=125mm,align=left,text=soulwarm] at ($(o)+(2.45,4.15)$) {\normalfont\sffamily\footnotesize\soul@signs};
+    \node[anchor=south west,inner sep=0,text=soulsilver] at ($(o)+(2.45,1.5)$) {\normalfont\sffamily\footnotesize\soul@edition};
+  \end{tikzpicture}\end{titlepage}\bookmark[page=1,level=0]{\soul@title}%
+  \clearpage\thispagestyle{empty}\null\vfill
+  {\RaggedRight\small\color{soulgrey}{\color{soulink}\soul@title}\quad\soul@edition\par\medskip\soul@note\par\medskip\expandafter\url\expandafter{\soul@home}\par}\clearpage}
+\makeatother
+
+% ---- diagrams: one hand draws them all, as in the sibling book
+\tikzset{soulfig/.style={every node/.append style={execute at begin node={\hyphenpenalty10000 \exhyphenpenalty10000 }},x=1cm,y=1cm,
+    font=\sffamily\footnotesize,text=soulink,line width=.5pt,>={Stealth[length=2mm,width=1.6mm]}},
+  box/.style={draw=soulsilver,fill=soulpaper,rounded corners=1.5pt,align=center,inner sep=2mm,minimum height=8.5mm},
+  ours/.style={box,draw=soulblue,fill=soulblue!9,line width=.8pt},
+  dark/.style={box,draw=soulnight,fill=souldusk,text=white},
+  way/.style={->,draw=soulgrey},small/.style={font=\sffamily\scriptsize,text=soulgrey,align=center},
+  soulmark/.style={circle,fill=soulblue,text=white,font=\sffamily\bfseries\scriptsize,inner sep=0pt,minimum size=4.4mm,draw=white,line width=.6pt}}
+% a number in a picture, and the same sign in the list that explains it
+\DeclareRobustCommand\SoulMark[1]{\tikz[baseline=(n.base)]{\node[soulmark,draw=none] (n) {#1};}}
+% a table does not begin where only its head and a row or two would fit
+\BeforeBeginEnvironment{longtable}{\Needspace{9\baselineskip}}
+% names of functions have underscores, and this book has no formulas
+\AtBeginDocument{\catcode`\_=12 }
+% a few words in Chinese, Japanese and Korean, in every language of the book
+\newfontfamily\soulcjkface{Noto Sans CJK SC}[Scale=.9]
+\newcommand\cjk[1]{{\soulcjkface #1}}

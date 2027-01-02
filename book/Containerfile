@@ -1,0 +1,12 @@
+# Everything that sets the book: LuaLaTeX, the typefaces, the converter's two libraries
+# One image and one day of Debian's archive, so that the same edition gives the same book later. To renew: both lines together.
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+RUN printf 'Types: deb\nURIs: http://snapshot.debian.org/archive/debian/20270102T000000Z\nSuites: trixie\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\nCheck-Valid-Until: no\n' > /etc/apt/sources.list.d/debian.sources
+RUN apt-get update -q && apt-get install -y -q -o Acquire::Retries=5 --no-install-recommends \
+    texlive-luatex texlive-latex-recommended texlive-latex-extra texlive-pictures texlive-lang-japanese texlive-lang-french texlive-lang-chinese lmodern \
+    fonts-linuxlibertine fonts-inter fonts-jetbrains-mono fonts-noto-cjk fonts-noto-cjk-extra \
+    python3-markdown-it opencc poppler-utils qpdf && rm -rf /var/lib/apt/lists/*
+ENV HOME=/tmp/home LC_ALL=C.UTF-8 PYTHONUTF8=1
+COPY warm.tex /tmp/home/
+RUN cd /tmp/home && luaotfload-tool --update && lualatex -interaction=nonstopmode -halt-on-error warm.tex > /dev/null && chmod -R a+rwX /tmp/home
+WORKDIR /repo

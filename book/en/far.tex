@@ -1,0 +1,25 @@
+\SoulChapter{Chapter 7}{Your desktop from far away}
+You are at home, and your work is open on the computer in the office. Or you have only a phone with you. With Soul you can open \emph{the same} desktop from there: the same windows, in the same places, with the half-written sentence still in them.
+
+Soul does this together with our FreeRDP kit. RDP is the language that Windows uses for the same thing, so there are programs for it on every computer and phone. One of the kit's doors is a page in the browser.
+
+\SoulSection{7.1}{On the computer you want to reach}
+\begin{SoulCode}
+sudo apt install pipewire wireplumber libxtst6
+uv tool install soul-desktop
+uvx rdp-kit-server@latest install --mode headless
+uvx rdp-kit-server@latest desktop soul
+\end{SoulCode}
+
+The first line brings the sound. The second one is Soul. The third one installs the server, and the fourth one tells it which desktop to open when you come.
+
+\SoulSection{7.2}{From where you are}
+Connect to port 3388 of that computer with an RDP program or from the web page, and log in with your usual name and password. The first time, a desktop starts. Every other time, you find it as you left it. To go, just close the program.
+
+\SoulSection{7.3}{Safely}
+At first the server answers only on the computer itself. That is on purpose. Never open its port to the whole internet: somebody will knock within minutes. Use a private way, for example a VPN or SSH. The kit's page shows how, step by step: \url{https://github.com/congzhangzh/freerdp-web\#connect}
+
+\SoulSection{7.4}{What it feels like}
+Over a good line you forget that the computer is somewhere else. Over a bad one, films suffer first and typing last. A plain background and a simple theme help, because only what changes on the screen has to travel.
+
+\SoulSee{The book of Soul OS, a whole system that you can also reach from far away}{https://github.com/congzhangzh/soul-os}

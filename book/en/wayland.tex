@@ -1,0 +1,44 @@
+\SoulChapter{Chapter 15}{Wayland in one evening}
+Behind every window on a Linux desktop is a conversation. For thirty years it was held in a language called X. Today most desktops speak Wayland. You can learn its idea in one evening, and this is that evening.
+
+\SoulSection{15.1}{Who is who}
+There are two sides. A \emph{client} is a program with a window. The \emph{compositor} is the program that owns the screen, the keyboard and the mouse. Soul is a compositor. A client never touches the screen. It paints its picture into a piece of memory and says: here, this is how I look now.
+
+They talk over a socket. Client and compositor pass each other short messages, and every message belongs to an object that both know: this surface, this keyboard, this window.
+
+\begin{longtable}{@{}S{22mm}S{98mm}@{}}
+\toprule
+\textbf{Who} & \textbf{says}\\
+\midrule\endhead
+Program & I would like a window. Its title is “Letter”.\\
+Soul & Good. Make it 800 wide and 600 high.\\
+Program & Here is my picture, in this memory.\\
+Soul & Shown. You may paint the next one now.\\
+Soul & Somebody pressed A, and you have the keyboard.\\
+Program & Here is a new picture. Only this corner changed.\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{15.2}{What a program does not learn}
+In X, every program could ask where all the windows are, read their pictures, and listen to every key. It was friendly, and it was made for a time when you knew all your programs by name.
+
+In Wayland a program sees itself. It does not know where its window stands, nor who its neighbours are. It gets keys only while it is in front. If it wants more, it needs the compositor's help, through an extra chapter of the language that the compositor may speak or not.
+
+Soul speaks some of these extra chapters, because people need them: pictures of the screen for screen sharing, typing for helpers. And at the moment it speaks them with every program. Chapter 6 told you that as a warning, and this is where it comes from.
+
+\SoulSection{15.3}{Who places the windows}
+This surprises people who come from X. A program cannot say “put me in the middle”. It can only ask for a size, and the compositor may answer with another one. That is why \code{rules.py} is so short and so powerful: the place of every window is decided there, and no program can go round it.
+
+\SoulSection{15.4}{The old world inside the new one}
+Many good programs still speak X. For them there is Xwayland, an X server that is itself a client of the compositor. To the old program it looks like the old world, and to Soul like some more windows. It is a fine piece of politeness: nobody had to throw anything away.
+
+\SoulSection{15.5}{See it yourself}
+Start any Wayland program from a terminal like this, and the whole conversation runs past you:
+
+\begin{SoulCode}
+WAYLAND_DEBUG=1 foot
+\end{SoulCode}
+
+Move the mouse into the window, press a key, and read. It is the best introduction to Wayland there is, and it was on your computer all the time.
+
+\SoulSee{How Wayland came to the GNU Hurd, in the book of Soul OS}{https://github.com/congzhangzh/soul-os}

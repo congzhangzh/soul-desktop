@@ -1,0 +1,33 @@
+\SoulChapter{Chapter 8}{When something is wrong}
+Things go wrong on every desktop. What makes the difference is whether you can find out why.
+
+\SoulSection{8.1}{Ask the doctor}
+Click the circle, then “Is all well?”. Or type:
+
+\begin{SoulCode}
+soul doctor
+\end{SoulCode}
+
+The doctor looks at the things that people miss without knowing why: passwords that programs cannot store, screen sharing, sound, older programs. For each problem it shows the command that repairs it. A click copies the command. Nothing runs by itself.
+
+\SoulSection{8.2}{First help}
+\begin{longtable}{@{}S{48mm}S{72mm}@{}}
+\toprule
+\textbf{What you see} & \textbf{What to do}\\
+\midrule\endhead
+A program does not answer & \key{Super} + \key{Q} closes its window. The others go on.\\
+The dock or the bar is gone & Wait a second. They come back by themselves.\\
+The circle is gone & You hid it. \key{Ctrl} + \key{Alt} + \key{0} opens its menu, with “Show the circle”.\\
+A film fills the screen and will not go & \key{Super} + \key{F}, or the first row of the circle's menu.\\
+Your own rules broke something & Put your file \code{\textasciitilde/.config/soul/rules.py} in another place. Soul goes on with its own rules.\\
+Screen sharing shows nothing & \code{sudo apt install xdg-desktop-portal-wlr slurp}, then log in again.\\
+\bottomrule
+\end{longtable}
+
+\SoulSection{8.3}{The black screen}
+This is about Soul as the desktop you log in to, not about Soul in a window. If the screen stays black, press \key{Ctrl} + \key{Alt} + \key{F3}. A text screen appears. Log in there, and you have a working computer in which something can be repaired. On most systems \key{Ctrl} + \key{Alt} + \key{F1} or \key{F2} goes back.
+
+\SoulSection{8.4}{Tell us}
+The command \code{soul log} prints what Soul wrote while it ran. Look through it first, because names of your files and windows can be in it. Then send us the lines around the fault, and say what you did just before: \url{https://github.com/congzhangzh/soul-desktop/issues}
+
+A fault that is described well is half repaired. And one that you repair yourself and send to us is how every good system in this book came to be. That is where the next part begins.

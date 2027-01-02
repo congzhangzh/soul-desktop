@@ -1,0 +1,25 @@
+\SoulChapter{Chapter 14}{Saying no}
+A program is shaped by what it does not do. This is a chapter about four times that we said no, because nobody can see a no in the code.
+
+\SoulSection{14.1}{No to old systems}
+Soul could run on older systems if it brought along the libraries that they lack. We tried to see the end of that road. You ship a library, then you ship the one below it, then you repair both when a hole is found in them, for people who chose an old system \emph{because} they wanted others to look after such things.
+
+So the answer is no, with a reason, in a table that everybody can read. “Unsupported” is an honest word. “It may work” is not.
+
+\SoulSection{14.2}{No to a friend}
+Soul also runs on the GNU Hurd, a system with quite another heart. It needs some changes for that, and the friends who make Soul OS offered to put them into Soul itself. It would have been polite to say yes.
+
+But then every later change in Soul would have to think of two systems, by people who can try only one of them. So the changes live where they are understood and tested, in Soul OS. What Soul gives in return is worth more than a few lines: the places where the two touch stay still, and when one of them has to move, we tell them before.
+
+\emph{A stable border is a better present than shared code.}
+
+\SoulSection{14.3}{No to a second way}
+Several times we had two good ways to do a thing, and a setting could have offered both. A setting is a question that the author did not answer. Sometimes that is right, because people really differ: the dock can be on the left. But often it means that we were tired. Each setting doubles the number of desktops that somebody has to test.
+
+Soul has few settings, and it has rules in Python. What we did not foresee, you can write.
+
+\SoulSection{14.4}{No to a promise}
+Chapter 6 says what Soul cannot protect. We could have left it out, and most readers would not have asked. But a person who reads “safe” does something that they would not do otherwise. So this no is the most important one: no to a word that is not true yet.
+
+\SoulSection{14.5}{How to say it}
+Three things make a no good. Say it early, before somebody has built on a maybe. Give the reason, so that it can be wrong one day and be changed. And write it where people look for it.
