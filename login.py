@@ -250,8 +250,7 @@ def asked(door):
         who = pwd.getpwnam(user)
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    good = isinstance(password, str) and "\0" not in password and 1000 <= who.pw_uid < 60000
-    return (user, password) if good else None
+    return (user, password) if isinstance(password, str) and "\0" not in password and pam.person(who) else None
 
 
 def welcome(listener):

@@ -1,6 +1,7 @@
 """The system's own login check, PAM, as much of it as Soul needs: lock.py asks it for a password, login.py opens and
 closes a whole login with it. A password goes to PAM and is kept nowhere."""
 import ctypes
+import os
 
 OK, QUESTIONS, NOTES = 0, (1, 2), (3, 4)
 NO_EMPTY_PASSWORD, ESTABLISH, DELETE, TTY = 1, 2, 4, 3
@@ -20,6 +21,11 @@ TALK = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.POINTE
 
 class Conversation(ctypes.Structure):
     _fields_ = [("talk", TALK), ("data", ctypes.c_void_p)]
+
+
+def person(who):
+    """Is this passwd entry somebody who logs in, and not one of the system's own programs or a closed account?"""
+    return 1000 <= who.pw_uid < 60000 and os.path.basename(who.pw_shell) not in ("nologin", "false", "")
 
 
 class Login:

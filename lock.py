@@ -36,9 +36,7 @@ def right(user, password):
 
 def people():
     """Who can log in, by name: the accounts of persons, not those of the system's own programs."""
-    found = [who for who in pwd.getpwall() if 1000 <= who.pw_uid < 60000
-             and os.path.basename(who.pw_shell) not in ("nologin", "false", "")]
-    return sorted(found, key=lambda who: who.pw_uid)
+    return sorted(filter(pam.person, pwd.getpwall()), key=lambda who: who.pw_uid)
 
 
 gi.require_version("Gdk", "4.0")

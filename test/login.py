@@ -75,6 +75,14 @@ keys(screen, "not it", "-k", "Return")
 check("a wrong password is refused", lambda: red(screen) and field(screen))
 screen.shot("login-wrong")
 check("and nobody is logged in", lambda: not running("anna") and running("soul-login"))
+for user, password in (("closed", "closed-secret-3"), ("root", ""), ("nobody", "x"), ("anna", "")):
+    said = subprocess.run(["python3", "-c", "import json, socket, sys; s = socket.socket(socket.AF_UNIX);"
+                           "s.connect('/run/soul-login/door/socket'); s.sendall(sys.argv[1].encode() + b'\\n');"
+                           "print(json.loads(s.makefile().readline())['no'])",
+                           f'{{"user": "{user}", "password": "{password}"}}'], capture_output=True, text=True,
+                          encoding="utf-8").stdout.strip()
+    check(f"no way in for {user} with the password {password!r}",
+          lambda said=said: said == "That is not your password", 1)
 keys(screen, PASSWORDS["anna"], "-k", "Return")
 anna = There("anna")
 check("the right one opens Anna's desktop", lambda: running("anna") and len(tiles(anna)) > 0, 20)
