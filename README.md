@@ -247,6 +247,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 | `Super+L` | lock |
 | `Super+I` | the inspector |
 | `Super+R` | reload Soul's code, your windows stay |
+| the keyboard's volume keys | louder, softer, silent; the wheel and a click on the loudspeaker in the bar do the same |
 | `Ctrl+Alt+0` | the circle, also while it is hidden |
 
 They are lines in `rules.py`, so you can change them.

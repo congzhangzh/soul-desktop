@@ -1,5 +1,10 @@
 # Release notes
 
+## next
+
+- The volume is in the bar at the top: turn the wheel over the loudspeaker, click it for silence and click again to hear.
+  The keyboard's volume keys do the same. On a remote desktop it changes the sound that goes to you.
+
 ## 20270102.5
 
 - Soul's own login screen can be installed: a Debian package (x86_64), beside the Python package. It joins Debian's choice of display

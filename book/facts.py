@@ -45,7 +45,7 @@ core, compositor = read("core.c"), read("compositor.py")
 facts = {"Edition": EDITION, "CoreLines": core.count("\n"), "CompositorLines": compositor.count("\n"),
          "Callbacks": sum("S.cb(" in line for line in core.split("\n")),
          "Keys": len(re.findall(r"^    \(.*\): lambda soul", read("rules.py"), re.M))}
-if facts["Keys"] != 21:
+if facts["Keys"] != 24:
     sys.exit(f"rules.py has {facts['Keys']} keys now: look at the table \"All keys\" in back.tex, in every language")
 # a translation has the same headings, keys, pictures and pieces of code as the English text
 SHAPE = r"\\(?:SoulSection|SoulChapter|SoulExcerpt|SoulFile|SoulPicture|SoulDiagram|SoulSee|key|begin)\b"

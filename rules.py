@@ -26,6 +26,9 @@ KEYS = {
     (CTRL | SHIFT | SUPER, "Right"): lambda soul: soul.beside(1, along=True),
     (0, "Super_L"): lambda soul: soul.overview(),       # the Super (Windows) key alone, when it is let go
     (SUPER, "space"): lambda soul: soul.language(),     # letters, Chinese, Japanese, Korean, with IBus
+    (0, "XF86AudioRaiseVolume"): lambda soul: soul.volume(5),
+    (0, "XF86AudioLowerVolume"): lambda soul: soul.volume(-5),
+    (0, "XF86AudioMute"): lambda soul: soul.volume(0),  # silent, and back
     (CTRL | ALT, "0"): lambda soul: soul.circle(),      # Soul's own controls, also while the circle is hidden
 }
 

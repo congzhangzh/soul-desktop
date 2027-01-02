@@ -1,5 +1,6 @@
-"""The icon at the far right of the bar while something records, and its list. The microphone and the sound are made up
-(the test has a pw-dump of its own), a file stands for a camera, and a real recorder takes the screen.
+"""The icon at the far right of the bar while something records, and its list; and the volume. The microphone and the
+sound are made up (the test has a pw-dump and a wpctl of its own), a file stands for a camera, and a real recorder takes
+the screen.
   python3 test/recorders.py SOUL_COMMAND [PICTURE_FOLDER]      exit 1 when one check fails"""
 import json
 import mmap
@@ -25,6 +26,9 @@ os.makedirs(f"{RUN}/fake", exist_ok=True)
 with open(f"{RUN}/fake/pw-dump", "w", encoding="utf-8") as script:
     script.write(f"#!/bin/sh\nexec tail -n +1 -f {told}\n")
 os.chmod(f"{RUN}/fake/pw-dump", 0o755)
+with open(f"{RUN}/fake/wpctl", "w", encoding="utf-8") as script:      # it only notes what it is asked
+    script.write(f'#!/bin/sh\necho "$*" >> {RUN}/turned\n')
+os.chmod(f"{RUN}/fake/wpctl", 0o755)
 os.environ["PATH"] = f"{RUN}/fake:{os.environ['PATH']}"
 os.environ["SOUL_VIDEO"] = f"{RUN}/video"
 with open(f"{RUN}/video0", "wb") as file:
@@ -71,7 +75,82 @@ def icon(top=0, bottom=28):
     return red and (sum(x for x, _ in red) // len(red), sum(y for _, y in red) // len(red))
 
 
+def loud(percent, mute=False, name="speaker"):
+    """PipeWire tells of two loudspeakers, and which one is chosen."""
+    def one(number, called, level, off):
+        made = node(number, "Audio/Sink", **{"node.name": called})
+        made["info"]["params"] = {"Props": [{"mute": off, "channelVolumes": [(level / 100) ** 3] * 2}]}
+        return made
+    tell(one(40, "speaker", percent, mute), one(41, "other", 7, False),
+         {"id": 42, "type": "PipeWire:Interface:Metadata", "props": {"metadata.name": "default"}, "metadata": [
+             {"subject": 0, "key": "default.audio.sink", "value": {"name": name}}]})
+
+
+def volume():
+    with open(f"{soul.state}/volume", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def turned():
+    """What wpctl was asked since the last time."""
+    try:
+        with open(f"{RUN}/turned", encoding="utf-8") as f:
+            words = f.read().replace(" @DEFAULT_AUDIO_SINK@", "").splitlines()
+        os.remove(f"{RUN}/turned")
+        return words
+    except FileNotFoundError:
+        return []
+
+
+def speaker():
+    """The middle of the icon: the dark points between the language or nothing, and the clock."""
+    def dark():
+        pixel, width, _ = soul.picture()
+        return {x for x in range(width - 420, width) if any(max(pixel(x, y)) < 0x60 for y in range(4, 24))}
+    loud(43)
+    wait(lambda: volume() == {"percent": 43, "mute": False})
+    time.sleep(2.2)         # the number beside it goes
+    there = dark()
+    tell({"id": 42, "info": None})
+    wait(lambda: volume() == {})
+    time.sleep(0.5)
+    came = sorted(there - dark())
+    loud(43)
+    wait(volume)
+    time.sleep(0.5)
+    return came and (came[0] + came[-1]) // 2
+
+
+def wheel(steps):
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "wheel.py"), str(steps)],
+                   env=os.environ | {"WAYLAND_DISPLAY": soul.display()}, check=True)
+
+
 time.sleep(1.5)
+check("no loudspeaker: no volume", lambda: volume() == {})
+at = speaker()
+check("the chosen loudspeaker's volume is in the bar", lambda: at and volume() == {"percent": 43, "mute": False})
+soul.ask("point", x=at or 0, y=14)
+wheel(2)
+asked = []
+check("the wheel upwards: louder", lambda: asked.extend(turned()) or asked == [
+    "set-mute 0", "set-volume -l 1.0 5%+"] * 2)
+wheel(-1)
+asked = []
+check("and downwards: softer", lambda: asked.extend(turned()) or asked == ["set-volume -l 1.0 5%-"])
+soul.click(at or 0, 14)
+asked = []
+check("a click: silent, or back", lambda: asked.extend(turned()) or asked == ["set-mute toggle"])
+loud(50, mute=True)
+check("silent is known", lambda: volume() == {"percent": 50, "mute": True})
+soul.shot("volume")
+loud(50, name="other")
+check("another loudspeaker is chosen: its volume", lambda: volume() == {"percent": 7, "mute": False})
+subprocess.run(["wtype", "-k", "XF86AudioLowerVolume", "-k", "XF86AudioMute"],
+               env=os.environ | {"WAYLAND_DISPLAY": soul.display()}, check=True)
+asked = []
+check("the keyboard's keys for it", lambda: asked.extend(turned()) or asked == [
+    "set-volume -l 1.0 5%-", "set-mute toggle"])
 check("nothing records: no icon", lambda: not who() and not icon())
 tell(node(21, "Stream/Input/Audio", 1), link(30, 10, 21))
 check("the computer's sound is called sound, not microphone", lambda: who() == {"server": ["sound"]} and icon())

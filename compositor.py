@@ -1093,6 +1093,9 @@ class Soul:
             await process.wait()
         self.task(run())
 
+    def volume(self, by=0):
+        self.task(self.recording.turn(by))
+
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
     def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme="",
             keep=None):
@@ -1153,6 +1156,8 @@ class Soul:
                 self.launch(rules.TERMINAL)
             case "circle":
                 self.circle()
+            case "volume":          # x: percent more, or less; 0: silent, and back
+                self.volume(x)
             case "overview" | "lock" | "preferences" | "language":
                 getattr(self, do)()
             case "hears":
@@ -1276,7 +1281,7 @@ class Soul:
         self.publish("themes", code_saved("theme.py"))
         for task in self.following:
             task.cancel()
-        self.recording = recording.Recording()
+        self.recording = recording.Recording(lambda now: self.publish("volume", json.dumps(now)))
         self.following = [self.task(self.watch_rules()), self.task(self.watch_viewers()),
                           self.task(self.recording.follow_sound()), self.task(self.recording.follow_cameras())]
 

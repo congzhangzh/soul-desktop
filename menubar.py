@@ -31,6 +31,7 @@ CSS = """
 .menubar .clock { padding: 0 12px; }
 .menubar .language { min-width: 30px; padding: 0; }
 .menubar .recording button { padding: 0 8px; }
+.menubar .volume { padding: 0 8px; }
 popover.menu > contents { background: #b4b4bc; border: 2px solid; border-color: #dcdce2 #5c5c66 #5c5c66 #dcdce2;
   border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
 popover.menu button { background: none; border: none; border-radius: 0; box-shadow: none; padding: 6px 12px;
@@ -148,6 +149,53 @@ def recording():
         button.set_visible(bool(who))
 
     follow_file(button, "watched", changed)
+    return button
+
+
+def volume():
+    """How loud the computer is. The wheel over it turns it up and down, a click makes it silent, the next one brings it
+    back. The number shows for a moment after each change."""
+    icon, number = Gtk.Image(), Gtk.Label(visible=False)
+    box = Gtk.Box(spacing=5)
+    box.append(number)
+    box.append(icon)
+    button = Gtk.Button(child=box, css_classes=["volume"])
+    button.connect("clicked", lambda _: ask("volume", x=0))
+    wheel = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+    button.add_controller(wheel)
+    button.rest, button.hide, button.known = 0.0, 0, None
+
+    def turned(_, x, y):
+        button.rest -= y        # a touchpad gives small parts of a step
+        steps = int(button.rest)
+        button.rest -= steps
+        if steps:
+            ask("volume", x=5 * steps)
+        return True
+
+    def later():
+        button.hide = 0
+        number.set_visible(False)
+
+    def changed(now):
+        button.set_visible(bool(now))
+        if not now:
+            button.known = None
+            return
+        percent, mute = now["percent"], now["mute"]
+        level = "muted" if mute or not percent else "low" if percent < 34 else "medium" if percent < 67 else "high"
+        icon.set_from_icon_name(f"audio-volume-{level}-symbolic")
+        number.set_label("off" if mute else f"{percent}%")
+        button.set_tooltip_text(f"Volume {percent}%{', off' if mute else ''}: wheel to change, click for silence")
+        if button.known not in (None, now):
+            number.set_visible(True)
+            if button.hide:
+                GLib.source_remove(button.hide)
+            button.hide = GLib.timeout_add(1500, later)
+        button.known = now
+
+    wheel.connect("scroll", turned)
+    follow_file(button, "volume", changed)
     return button
 
 
@@ -385,6 +433,7 @@ def menubar():
     clock.connect("clicked", lambda _: ask("messages"))
     right = Gtk.Box()
     right.append(language())
+    right.append(volume())
     right.append(clock)
     right.append(recording())
     bar.set_end_widget(right)

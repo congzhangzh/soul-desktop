@@ -1,10 +1,11 @@
 """Which programs hear or see something now: the microphone, the computer's own sound, a camera, a screen through
-PipeWire. The core knows by itself who takes pictures of Soul's screens."""
+PipeWire. The core knows by itself who takes pictures of Soul's screens. And how loud the computer is."""
 import asyncio
 import ctypes
 import glob
 import json
 import os
+import shutil
 import time
 
 VIDEO = os.environ.get("SOUL_VIDEO", "/dev/video")      # the cameras' names begin so; a test has others
@@ -20,9 +21,45 @@ def program(pid):
 
 
 class Recording:
-    def __init__(self):
+    def __init__(self, loud=lambda now: None):
         self.objects = {}       # PipeWire's, by number
         self.cameras = set()    # the programs that watch one
+        self.loud, self.was = loud, None        # loud(volume()) is called after each change
+        self.turning = asyncio.Lock()
+
+    def volume(self):
+        """How loud the chosen loudspeaker is, as people count it: {"percent": 43, "mute": False}; {} without one."""
+        chosen = next((e["value"].get("name") for o in self.objects.values() for e in o.get("metadata") or []
+                       if e.get("key") == "default.audio.sink" and isinstance(e.get("value"), dict)), None)
+        for o in self.objects.values():
+            info = o.get("info") or {}
+            mine = info.get("props") or {}
+            if chosen and mine.get("node.name") == chosen and mine.get("media.class", "").startswith("Audio/"):
+                for now in (info.get("params") or {}).get("Props") or []:
+                    if now.get("channelVolumes"):       # PipeWire's are powers of three of what people see
+                        return {"percent": round(100 * max(now["channelVolumes"]) ** (1 / 3)),
+                                "mute": bool(now.get("mute"))}
+        return {}
+
+    def heard(self):
+        now = self.volume() if shutil.which("wpctl") else {}
+        if now != self.was:
+            self.was = now
+            self.loud(now)
+
+    async def turn(self, by):
+        """Louder or softer by so many percent, at most 100; 0: silent, and back. One after the other: each step begins
+        where the last one ended."""
+        async with self.turning:
+            for words in ([["set-mute", "toggle"]] if not by else
+                          [*([["set-mute", "0"]] if by > 0 else []),
+                           ["set-volume", "-l", "1.0", f"{abs(by)}%{'+' if by > 0 else '-'}"]]):
+                try:
+                    step = await asyncio.create_subprocess_exec(
+                        "wpctl", *words[:-1], "@DEFAULT_AUDIO_SINK@", words[-1])
+                    await step.wait()
+                except OSError as e:
+                    print("volume:", e, flush=True)
 
     def now(self):
         """{(program, its process): {"microphone", ...}}"""
@@ -57,7 +94,6 @@ class Recording:
     async def follow_sound(self):
         """pw-dump tells everything once, then each change; without it (no PipeWire) nothing is known."""
         while True:
-            self.objects = {}
             try:
                 dump = await asyncio.create_subprocess_exec("pw-dump", "-m", "-N", stdout=asyncio.subprocess.PIPE,
                                                             stderr=asyncio.subprocess.DEVNULL)
@@ -69,9 +105,12 @@ class Recording:
                     told += part
                     if told.endswith(b"]\n"):      # the end of a list, maybe only of one inside it
                         told = self.take(told.decode("utf-8", "replace")).encode()
+                        self.heard()
             finally:
                 if dump.returncode is None:
                     dump.terminate()
+            self.objects = {}
+            self.heard()
             await asyncio.sleep(5)      # PipeWire starts again
 
     def take(self, text):
@@ -84,7 +123,7 @@ class Recording:
             except ValueError:
                 return text[at:]
             for o in changed:
-                if o.get("info"):
+                if o.get("info") or o.get("metadata"):
                     self.objects[o["id"]] = o
                 else:
                     self.objects.pop(o["id"], None)

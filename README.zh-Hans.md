@@ -213,6 +213,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 | `Super+L` | 锁屏 |
 | `Super+I` | 检查器 |
 | `Super+R` | 重新加载 Soul 的代码，窗口都保留 |
+| 键盘上的音量键 | 调大、调小、静音；在顶栏的喇叭上滚动滚轮或点击也一样 |
 | `Ctrl+Alt+0` | 圆钮，隐藏时也有效 |
 
 它们都是 `rules.py` 里的一行行代码，你可以改成自己的。

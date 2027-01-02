@@ -255,6 +255,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 | `Super+L` | verrouiller |
 | `Super+I` | l'inspecteur |
 | `Super+R` | recharger le code de Soul, vos fenêtres restent |
+| les touches de volume | plus fort, moins fort, muet ; la molette et un clic sur le haut-parleur de la barre font de même |
 | `Ctrl+Alt+0` | le cercle, même quand il est caché |
 
 Ce sont des lignes de `rules.py` : vous pouvez les changer.

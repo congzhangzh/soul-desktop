@@ -213,6 +213,7 @@ dconf write /org/freedesktop/ibus/engine/hangul/initial-input-mode "'hangul'"
 | `Super+L` | ロック |
 | `Super+I` | インスペクター |
 | `Super+R` | Soul のコードを読み直す。ウィンドウは残る |
+| キーボードの音量キー | 音を大きく、小さく、消す。バーのスピーカーの上でホイールを回すか、クリックしても同じです |
 | `Ctrl+Alt+0` | 丸ボタン。隠れているときも |
 
 どれも `rules.py` の中の行なので、自由に変えられます。
