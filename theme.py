@@ -384,7 +384,9 @@ def wear(css):
             provider.load_from_string(dress(css, *now))
             Gtk.Settings.get_default().props.gtk_application_prefer_dark_theme = now[1]     # fields, sliders
         if scale := wish.get("scale"):      # GTK finds it itself only where the system's list of settings is installed
-            Gtk.Settings.get_default().props.gtk_xft_dpi = round(96 * 1024 * scale)
+            settings, dots = Gtk.Settings.get_default(), round(96 * 1024 * scale)
+            if settings.props.gtk_xft_dpi != dots:
+                settings.props.gtk_xft_dpi = dots
 
     wear.now = None
     follow()

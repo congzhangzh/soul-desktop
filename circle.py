@@ -241,17 +241,36 @@ class Circle:
 
             lines.read_line_async(0, None, came)
 
+        def high():
+            wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).natural)
+            return box.measure(Gtk.Orientation.VERTICAL, wide).natural
+
         def place():
             """Below the circle when that is high on the screen, else above it; always all of it on the screen."""
-            wide = max(WIDTH, box.measure(Gtk.Orientation.HORIZONTAL, -1).natural)
-            tall = box.measure(Gtk.Orientation.VERTICAL, wide).natural
-            if tall > self.room[1]:                 # a low window, or large text
-                box.add_css_class("tight")
-                tall = min(self.room[1], box.measure(Gtk.Orientation.VERTICAL, wide).natural)
+            tall = min(self.room[1], high())
             y = self.top + SIZE + 6 if self.top < self.room[1] / 2 else self.top - 6 - tall
             hold.props.valign, hold.props.margin_top = Gtk.Align.START, max(0, min(y, self.room[1] - tall))
 
-        self.fit = place
+        def settle():
+            """Show it when its place is sure. A new style counts from the next frame on: measured sooner, the menu
+            would open too high, and jump."""
+            box.remove_css_class("tight")
+            hold.set_opacity(0)
+            frames = 0
+
+            def frame(*_):
+                nonlocal frames
+                frames += hold.get_height() > 0
+                if frames == 2 and high() > self.room[1]:       # a low window, or large text
+                    box.add_css_class("tight")
+                if frames == 3:
+                    place()
+                    hold.set_opacity(1)
+                return frames < 3
+
+            self.menu.add_tick_callback(frame)
+
+        self.fit = settle
         host = ask("host")
         head("Soul")
         app = next((w for w in ask("windows") if w["focused"] and w["mode"] == "fullscreen"), None)
@@ -285,8 +304,8 @@ class Circle:
                    tooltip_text="Ctrl+Alt+0 opens this menu either way")
         hide.connect("clicked", lambda _: (self.close(), self.win.set_visible(not self.win.get_visible())))
         box.append(hide)
-        place()
         self.menu.set_child(hold)
+        settle()
         outside = Gtk.GestureClick()
         outside.connect("released", lambda _, n, x, y: self.menu and self.menu.pick(x, y, 0) in (None, self.menu)
                         and self.close())

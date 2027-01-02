@@ -398,6 +398,7 @@ inner.shot("circle-hidden")
 check("the circle can be hidden", lambda: not circle_menu(inner, 16, seconds=1))
 hidden = circle_menu(inner, 16, by_key=True)
 check("and its menu still opens by key", lambda: len(hidden) == 16)
+check("at once in its place, below the circle", lambda: hidden[0][1] > circle(inner)[1] + 22)
 pick(inner, hidden, 15)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 inner.click(300, 300)
