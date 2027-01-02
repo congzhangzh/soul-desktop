@@ -1,6 +1,6 @@
 # Release notes
 
-## next
+## 20270102.6
 
 - The volume is in the bar at the top: a click on the loudspeaker opens a slider, with a button for silence beside it.
   The keyboard's volume keys work too. On a remote desktop it changes the sound that goes to you.
