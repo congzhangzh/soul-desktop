@@ -17,6 +17,7 @@
 #   soul stop         end the running Soul
 #   soul rules        print rules.py, how windows behave; yours go in ~/.config/soul/rules.py
 #   soul doctor       is everything here that Soul needs?
+# SOUL_LOCKED=1 starts it locked: nothing is shown before the password, on a computer that logs in by itself, say.
 # SOUL_COMPOSITOR=labwc uses labwc in place of Soul's own compositor.
 set -eu
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)

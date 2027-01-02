@@ -14,7 +14,7 @@ with open(f"{programs}/broken.desktop", "w", encoding="utf-8") as own:
     own.write("nothing that a program could read\n")
 
 from hands import DARK, GREY, RUN, after, bar_menu, circle, circle_menu, pick, rows, still, tiles, wait  # noqa: E402
-from pair import app, check, end, inner, keys, state, terminal  # noqa: E402
+from pair import Pair, app, check, end, inner, keys, state, terminal  # noqa: E402
 
 wait(lambda: tiles(inner), 10)
 still(inner)
@@ -62,6 +62,20 @@ if password:            # only where the user is made for this test: never try p
     still(inner)
     keys(password, "-k Return")
     check("the password opens it", lambda: not state()["locked"] and len(tiles(inner)) > 0, 8)
+
+    # a Soul that starts locked: what does it show, from its first picture on?
+    os.environ["SOUL_LOCKED"] = "1"
+    early = Pair("care-early", "headless")
+    del os.environ["SOUL_LOCKED"]
+    seen_first, until = [], time.monotonic() + 4
+    while time.monotonic() < until:
+        seen_first.append(state(early)["locked"] and not tiles(early))
+    early.shot("lock-early")
+    check("started locked, no picture shows the dock", lambda: len(seen_first) > 3 and all(seen_first))
+    env = os.environ | {"WAYLAND_DISPLAY": early.display()}
+    subprocess.run(["wtype", password, "-k", "Return"], env=env, check=True)
+    check("and the password opens it", lambda: not state(early)["locked"] and len(tiles(early)) > 0, 8)
+    early.end()
     inner.ask("preferences")
     mine = os.path.expanduser("~/.config/soul/rules.py")
     check("Preferences makes your own rules", lambda: os.path.exists(mine))

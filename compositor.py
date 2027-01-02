@@ -1471,6 +1471,8 @@ async def main():
         viewer = f"{os.environ['XDG_RUNTIME_DIR']}/sway-ipc.{os.getuid()}.{os.getpid()}.sock"
         await asyncio.start_unix_server(lambda *ends: soul.serve_viewer(*ends), viewer)
     soul.start()
+    if os.environ.pop("SOUL_LOCKED", ""):       # before the first picture; not for a Soul inside this one
+        soul.lock()
     for sig in (signal.SIGTERM, signal.SIGINT):
         soul.loop.add_signal_handler(sig, soul.done.set)
     server = await asyncio.start_unix_server(lambda *ends: soul.serve(*ends), f"{STATE}/control.sock")
