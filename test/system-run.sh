@@ -10,7 +10,7 @@ grep -E '^(== |MISSING|#.* (== |MISSING ))' "$out/image.log" | sort -u
 # what the run had below Soul: a system like Debian sid is another one next week
 timeout 60 "$engine" run --rm --network none soul-system sh -c 'command -v dpkg-query > /dev/null || exit 0
     v() { dpkg-query -W -f "\${Version}" "$1"; }
-    echo "$1 on $(date -u +%F): GTK $(v libgtk-4-1), Python $(v python3), libc $(v libc6)"' - "${image##*/}" > "$out/versions" 2> /dev/null
+    echo "$1 on $(date -u +%F): GTK $(v libgtk-4-1), $(python3 --version), libc $(v libc6)"' - "${image##*/}" > "$out/versions" 2> /dev/null
 cat "$out/versions"
 run() {     # run NAME SCRIPT WORDS...
     local name=$1; shift; mkdir -p "$out/$name"
