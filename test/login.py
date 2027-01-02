@@ -102,6 +102,9 @@ subprocess.run(["pkill", "-KILL", "-u", "bob", "-f", "compositor.py"], check=Tru
 check("his desktop crashes: the login screen is back, nothing of his is left",
       lambda: not running("bob", ".") and field(screen), 20)
 check("what Anna left running on purpose goes on", lambda: running("anna", "sleep 1234"))
+subprocess.run(["pkill", "-KILL", "-u", "soul-login", "-f", "lock.py"], check=True)
+check("its lock alone crashes: it comes back, and the log tells it",
+      lambda: field(screen) and "the lock ended" in open("/run/login.log", encoding="utf-8").read(), 20)
 first = running("soul-login")
 subprocess.run(["pkill", "-KILL", "-u", "soul-login", "-f", "compositor.py"], check=True)
 check("the login screen crashes: a new one comes",

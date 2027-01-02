@@ -1,7 +1,7 @@
 # Builds the wheel (wlroots inside) and uses it the way a user does, in a clean Debian. release.yml runs this
 # same file on a tag, so what is published is exactly what was tested.
-# A and B: the job "wheel" tests on Debian 13, and a release waits for it. "forky" runs the same suites on the next Debian,
-# with newer parts below Soul, and only reports. Red on B alone: look at what is newer there. Red on both: look at Soul.
+# A and B: the job "wheel" tests on Debian 13, and a release waits for it. "sid" runs the same suites on Debian's
+# newest, the one that the Hurd has too, and only reports. Red on B alone: look at what is newer there. Red on both: look at Soul.
 # Now red, now green on the same commit: look at the test.
 name: test
 
@@ -84,6 +84,8 @@ jobs:
         run: docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh logout
       - name: Log out asks first, then does it, with larger text too
         run: docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test /soul/test/smoke.sh leave
+      - name: "The login screen: a wrong password, log in, log out, the next user"
+        run: docker run --rm --init --network none -v "$PWD/dist/wheel:/dist:ro" -v "$PWD:/soul:ro" -v "$PWD/shots:/out" soul-test bash /soul/test/login.sh
       - name: uvx runs it
         run: uvx --from dist/wheel/*.whl soul-desktop rules | grep -q 'How windows behave'
       - uses: actions/upload-artifact@v6
@@ -96,8 +98,8 @@ jobs:
           name: shots
           path: shots/
 
-  forky:
-    name: "B · Debian 14 forky, x64"
+  sid:
+    name: "B · Debian sid, x64"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true         # a system that is not finished holds no release
@@ -113,11 +115,11 @@ jobs:
       - name: The package, built here too, so nobody waits for the other job
         run: test/system-wheel.sh "$PWD/dist/wheel"
       - name: The same suites as on Debian 13
-        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" docker.io/library/debian:forky
+        run: test/system-run.sh "$PWD/dist/wheel" "$PWD/shots" docker.io/library/debian:sid
       - if: always()
         run: sudo chown -R "$USER" shots        # or the upload cannot read them
       - if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: shots-forky
+          name: shots-sid
           path: shots/
