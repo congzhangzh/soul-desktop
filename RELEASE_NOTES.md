@@ -1,5 +1,13 @@
 # Release notes
 
+## 20270102.1
+
+The core did not change: no need to log out.
+
+- Soul can start already locked: with `SOUL_LOCKED=1` nothing of the desktop is shown before your password, on a computer that
+  logs in by itself, say. Without it nothing changes. It asks for the password of the user Soul runs as, and does not choose
+  between users.
+
 ## 20270101.4
 
 Only the dock changed: coming from 20270101.3 there is no need to log out.

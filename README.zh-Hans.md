@@ -109,7 +109,7 @@ uvx soul-desktop run        # 在你的 Wayland 桌面上开一个窗口；关�
 - **屏幕共享**（OBS、视频通话）还需要一个软件包：`sudo apt install xdg-desktop-portal-wlr slurp`。
 - **拖放**在程序内部和程序之间都能用，但在 X11 程序和 Wayland 程序之间还不行。
 - **多台显示器：** Soul 菜单里的 Monitors… 用来选择主显示器（菜单栏和程序坞在上面），以及其他显示器的位置。
-- **锁屏：** 用你的系统密码解锁，由 PAM 检查。
+- **锁屏：** 用你的系统密码解锁，由 PAM 检查。`SOUL_LOCKED=1 soul session` 让 Soul 一启动就锁定。
 - **在窗口里**运行于另一个桌面时，Soul 有自己的标题栏，圆钮也能控制那个窗口。`SOUL_SIZE=1600x900 soul run` 设定初始大小。那个桌面会先拿到 `Super` 键：圆钮里的“Take all keys”把它交给 Soul。
 
 ## 用 FreeRDP 随处使用你的桌面

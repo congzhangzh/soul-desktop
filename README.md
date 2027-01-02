@@ -129,7 +129,7 @@ takes effect at once, so try a large change in a Soul inside this one first. An 
 - **Screen sharing** (OBS, video calls) needs one more package: `sudo apt install xdg-desktop-portal-wlr slurp`.
 - **Drag and drop** works inside a program and between programs, but not yet between an X11 and a Wayland program.
 - **Several monitors:** Monitors… in Soul's menu chooses the main one, with the bar and the dock, and where the others stand.
-- **A lock:** your system password opens it, checked by PAM.
+- **A lock:** your system password opens it, checked by PAM. `SOUL_LOCKED=1 soul session` starts Soul already locked.
 - **In a window** on another desktop, Soul has a title bar of its own, and the circle controls that window too.
   `SOUL_SIZE=1600x900 soul run` sets its first size. That desktop takes the `Super` key first: the circle's "Take all keys"
   gives it to Soul.

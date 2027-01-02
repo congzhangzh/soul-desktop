@@ -135,7 +135,7 @@ aussitôt : essayez donc d'abord un grand changement dans un Soul à l'intérieu
 - **Le partage d'écran** (OBS, appels vidéo) demande un paquet de plus : `sudo apt install xdg-desktop-portal-wlr slurp`.
 - **Le glisser-déposer** marche dans un programme et entre programmes, mais pas encore entre un programme X11 et un programme Wayland.
 - **Plusieurs écrans :** Monitors… dans le menu de Soul choisit l'écran principal, avec la barre de menus et le dock, et la place des autres.
-- **Un verrou :** votre mot de passe système l'ouvre, vérifié par PAM.
+- **Un verrou :** votre mot de passe système l'ouvre, vérifié par PAM. `SOUL_LOCKED=1 soul session` démarre Soul déjà verrouillé.
 - **Dans une fenêtre** d'un autre bureau, Soul a sa propre barre de titre, et le cercle commande aussi cette fenêtre.
   `SOUL_SIZE=1600x900 soul run` fixe sa taille de départ. Cet autre bureau reçoit la touche `Super` en premier : « Take all keys »,
   dans le cercle, la donne à Soul.
