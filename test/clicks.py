@@ -47,7 +47,7 @@ if len(buttons) == 4:
     fits()
     check("full screen hides the title bar", lambda: inner.ask("usable")[1] < 30)
     inner.shot("full-screen")
-    controls = circle_menu(inner, 13)
+    controls = circle_menu(inner, 14)
     inner.shot("menu-full-screen")
     pick(inner, controls, 2)
     check("the circle leaves full screen", lambda: host()["mode"] == "normal")
@@ -89,7 +89,7 @@ for number, what, now in ((1, "maximize", "maximized"), (1, "back to normal", "n
     pick(inner, choices, number)
     check(f"the menu bar, for the app: {what}", lambda now=now: app()["mode"] == now)
 still(inner)
-pick(inner, circle_menu(inner, 14), 0)
+pick(inner, circle_menu(inner, 15), 0)
 check("the circle leaves the app's full screen", lambda: app()["mode"] == "normal")
 terminal()
 
@@ -100,7 +100,7 @@ def lit(beside):
     return [i for i, (x, y) in enumerate(menu) if pixel(x + beside, y) == DARK]
 
 
-menu = circle_menu(inner, 13)
+menu = circle_menu(inner, 14)
 inner.ask("point", x=menu[1][0], y=menu[1][1])
 check("the pointer lights a row of the circle's menu, only that one", lambda: lit(20) == [1])
 keys("-k Down")
@@ -148,7 +148,7 @@ check("a click beside the pictures closes it", lambda: not state()["overview"] a
 outer.ask("key", x=125)
 check("without the grab, the desktop outside takes Super", lambda: state(outer)["overview"] and not state()["overview"])
 outer.ask("key", x=1)
-pick(inner, circle_menu(inner, 13), 3)
+pick(inner, circle_menu(inner, 14), 3)
 check("the circle takes all keys", lambda: state()["grab"])
 outer.ask("key", x=125)
 check("then Super comes to Soul", lambda: state()["overview"] and not state(outer)["overview"])
@@ -158,7 +158,7 @@ inner.ask("grab")
 check("and it gives them back", lambda: not state()["grab"])
 
 # the inspector
-pick(inner, circle_menu(inner, 13), 8)
+pick(inner, circle_menu(inner, 14), 9)
 check("the circle opens the inspector", lambda: state()["inspect"])
 top = inner.ask("usable")[1]
 
@@ -225,7 +225,7 @@ check("and none beside them", lambda: "soul-dock" not in [
     part(x) for x in (20, first_tile - 40, last_tile + 40, 980)])
 
 # the dock's size and side, from the circle: three small buttons in a row, and the menu stays open
-menu = circle_menu(inner, 13)
+menu = circle_menu(inner, 14)
 right = circle(inner)[0]
 
 
@@ -240,6 +240,18 @@ check("the circle makes the dock small", lambda: inner.ask("usable")[3] == whole
 choose(5, 2)
 check("and large, without opening the menu again", lambda: inner.ask("usable")[3] == whole[3] - 20)
 choose(5, 1)
+
+
+def top():
+    """The brightness of the bar, where it has no words."""
+    return max(inner.picture()[0](500, inner.ask("usable")[1] - 14))
+
+
+choose(7, 2)
+check("the moon: a dark look", lambda: inner.ask("dock")["light"] == "dark" and top() < 0x60)
+inner.shot("dark")
+choose(7, 1)
+check("the sun: light again", lambda: inner.ask("dock")["light"] == "light" and top() > 0xA0)
 choose(6, 0)
 check("it puts the dock at the left", lambda: inner.ask("usable") == [64, whole[1], whole[2] - 64, whole[3] + 64])
 middle = whole[1] + (600 - whole[1]) // 2
@@ -268,9 +280,9 @@ def near(one, other):
 
 
 before = colours()
-menu = circle_menu(inner, 13)
+menu = circle_menu(inner, 14)
 if menu:
-    inner.click(*menu[7])          # the row "Theme": the list of them comes in the menu's place
+    inner.click(*menu[8])          # the row "Theme": the list of them comes in the menu's place
     still(inner)
 inner.shot("themes-list")
 pixel, _, height = inner.picture()     # the heading and the chosen row, Soul, are dark; DOS is the third one below them
@@ -354,15 +366,15 @@ check("and goes", lambda: len(inner.ask("windows")) == there)
 pick(inner, bar_menu(inner, 1, 4), 3)
 check("the menu bar closes the app", lambda: len(inner.ask("windows")) == 1)
 
-pick(inner, circle_menu(inner, 13), 12)
+pick(inner, circle_menu(inner, 14), 13)
 inner.shot("circle-hidden")
-check("the circle can be hidden", lambda: not circle_menu(inner, 13, seconds=1))
-hidden = circle_menu(inner, 13, by_key=True)
-check("and its menu still opens by key", lambda: len(hidden) == 13)
-pick(inner, hidden, 12)
+check("the circle can be hidden", lambda: not circle_menu(inner, 14, seconds=1))
+hidden = circle_menu(inner, 14, by_key=True)
+check("and its menu still opens by key", lambda: len(hidden) == 14)
+pick(inner, hidden, 13)
 inner.click(*circle(inner), times=2)        # a double click once left a dead menu on the screen for good
 inner.click(300, 300)
-check("after a double click no menu stays", lambda: len(circle_menu(inner, 13)) == 13)
+check("after a double click no menu stays", lambda: len(circle_menu(inner, 14)) == 14)
 
 keys("-k Escape")
 check("Escape closes it", lambda: not rows(inner, circle(inner)[0] + 16, 8))

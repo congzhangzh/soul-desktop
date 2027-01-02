@@ -4,6 +4,9 @@
 
 - The volume is in the bar at the top: turn the wheel over the loudspeaker, click it for silence and click again to hear.
   The keyboard's volume keys do the same. On a remote desktop it changes the sound that goes to you.
+- Light or dark: a switch in the circle's menu, above the themes. Every theme has a dark side now, and programs that are
+  open follow at once.
+- Soul ends without a complaint in its log when it is told to end twice. The login screen's test on Debian sid found it.
 
 ## 20270102.5
 

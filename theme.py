@@ -261,7 +261,60 @@ popover.menu .layouts button:focus { color: #000000; }
 }
 
 
-def dress(css, name):
+# The dark side of every theme comes from one rule: light surfaces become dark, dark words become light, and strong
+# colours stay, as do themes' surfaces that are dark already.
+def tone(red, green, blue):
+    """How light it is, and how strong a colour, both 0 to 1."""
+    return (max(red, green, blue) + min(red, green, blue)) / 510, (max(red, green, blue) - min(red, green, blue)) / 255
+
+
+def to(light, *colour):
+    """This colour, as light as that, with half of its tint."""
+    was, _ = tone(*colour)
+    return tuple(max(0, min(255, round(255 * light + (part - 255 * was) * 0.5))) for part in colour)
+
+
+def surface(*colour):
+    light, strong = tone(*colour)
+    return to(0.11 + (1 - light) * 0.55, *colour) if light > 0.5 and strong < 0.35 else colour
+
+
+def words(*colour):
+    light, strong = tone(*colour)
+    return to(0.93 - light * 0.3, *colour) if light < 0.5 and (strong < 0.35 or light < 0.3) else colour
+
+
+def backdrop(*colour):
+    return to(tone(*colour)[0] * 0.55, *colour)
+
+
+def night(css):
+    """The dark side of a style."""
+    def rule(found):
+        mark = re.search(r"\.(dot|line)\b|separator", found[1])        # seen against a surface, as words are
+
+        def declaration(line):
+            turn = (backdrop if "window.desk" in found[1] else
+                    words if mark or line[1] == "color" else surface)
+
+            def colour(c):
+                if c[1]:
+                    return "#%02x%02x%02x" % turn(*bytes.fromhex(c[1]))
+                return "rgba(%d, %d, %d," % turn(*map(int, c.group(2, 3, 4)))
+
+            return f"{line[1]}: {re.sub(r'#([0-9a-f]{6})|rgba[(]([0-9]+), ([0-9]+), ([0-9]+),', colour, line[2])}"
+
+        return f"{found[1]}{{{re.sub(r'([a-z-]+): ([^;{}]+)', declaration, found[2])}}}"
+
+    return re.sub(r"([^{}]+)\{([^{}]*)\}", rule, css)
+
+
+def dress(css, name, dark=False):
+    css = day(css, name)
+    return night(css) if dark else css
+
+
+def day(css, name):
     t = THEMES.get(name) or THEMES["soul"]
     if "face" not in t:
         return css
@@ -282,31 +335,39 @@ def numbers(colours):
     return tuple(int(colour[1:], 16) for colour in colours)
 
 
-def for_core(name):
+def at_night(turn, number):
+    red, green, blue = turn(number >> 16, number >> 8 & 255, number & 255)
+    return red << 16 | green << 8 | blue
+
+
+def for_core(name, dark=False):
     """The title bars that Soul draws: the active one, the others, the line below, the words on the active one and on
     the others, the light edge."""
-    t = THEMES[name]
-    if "face" not in t:
-        return 0xCCCCD4, 0x9E9EA8, 0x666673, 0x212126, 0x212126, 0xCCCCD4
-    return numbers(t.get("bars") or (t["title"], t["face"], t["dark"], t["on_title"], "#000000", t["light"]))
+    t, found = THEMES[name], (0xCCCCD4, 0x9E9EA8, 0x666673, 0x212126, 0x212126, 0xCCCCD4)
+    if "face" in t:
+        found = numbers(t.get("bars") or (t["title"], t["face"], t["dark"], t["on_title"], "#000000", t["light"]))
+    return tuple(map(at_night, (surface, surface, surface, words, words, surface), found)) if dark else found
 
 
-def for_buttons(name):
+def for_buttons(name, dark=False):
     """The buttons in a title bar: the three, each of them under the pointer, their edge, their sign."""
-    t = THEMES[name]
-    if "face" not in t:
-        return (0xA6A6B0,) * 3, (0xDCDCE2,) * 3, 0x5C5C66, 0x1F1F24
-    faces, overs = t.get("buttons") or ((t["face"],) * 3, (t["over"],) * 3)
-    return numbers(faces), numbers(overs), *numbers((t["dark"], "#000000"))
+    t, faces, overs, edge, sign = THEMES[name], (0xA6A6B0,) * 3, (0xDCDCE2,) * 3, 0x5C5C66, 0x1F1F24
+    if "face" in t:
+        faces, overs = map(numbers, t.get("buttons") or ((t["face"],) * 3, (t["over"],) * 3))
+        edge, sign = numbers((t["dark"], "#000000"))
+    if dark:
+        before, faces, overs = faces, *(tuple(at_night(surface, one) for one in three) for three in (faces, overs))
+        edge, sign = 0x8E8E96, at_night(words, sign) if faces[1] != before[1] else sign
+    return faces, overs, edge, sign
 
 
-def for_menu(name):
+def for_menu(name, dark=False):
     """The menu over the green button: its face, light and dark edge, its pictures (and behind the chosen one), and the
     chosen one itself."""
-    t = THEMES[name]
-    if "face" not in t:
-        return 0xB4B4BC, 0xDCDCE2, 0x5C5C66, 0x1F1F24, 0xFFFFFF
-    return numbers(t[key] for key in ("face", "light", "dark", "title", "on_title"))
+    t, found = THEMES[name], (0xB4B4BC, 0xDCDCE2, 0x5C5C66, 0x1F1F24, 0xFFFFFF)
+    if "face" in t:
+        found = numbers(t[key] for key in ("face", "light", "dark", "title", "on_title"))
+    return tuple(map(at_night, (surface, surface, surface, words, surface), found)) if dark else found
 
 
 def wear(css):
@@ -316,10 +377,12 @@ def wear(css):
     state = Gio.File.new_for_path(f"{os.environ['SOUL_STATE']}/dock")
 
     def follow(*_):
-        name = json.loads(state.load_contents()[1]).get("theme", "soul") if state.query_exists() else "soul"
-        if name != wear.now:
-            wear.now = name
-            provider.load_from_string(dress(css, name))
+        wish = json.loads(state.load_contents()[1]) if state.query_exists() else {}
+        now = wish.get("theme", "soul"), wish.get("light") == "dark"
+        if now != wear.now:
+            wear.now = now
+            provider.load_from_string(dress(css, *now))
+            Gtk.Settings.get_default().props.gtk_application_prefer_dark_theme = now[1]     # fields, sliders
 
     wear.now = None
     follow()

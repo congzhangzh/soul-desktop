@@ -81,7 +81,7 @@ class Soul:
         self.windows, self.stack = {}, []       # stack: the focused window is last
         self.usable = self.screen = (0, 0, 1280, 720)
         self.grab = None
-        self.look = "soul"      # the theme
+        self.look = "soul", False       # the theme, and is it dark
         self.menu = None        # the layout menu, while it is open: [its window, x, y, what is under the pointer]
         self.soon = None        # a timer: the menu opens, or closes
         self.over = None        # where the dragged window would go now: (place, the box of the monitor)
@@ -506,11 +506,11 @@ class Soul:
                 "box": self.box(win) if win else None}
 
     # -- the dock's size, side and apps, and the theme; the parts follow the file --
-    def dock(self, size="", side="", look="", keep=None):
+    def dock(self, size="", side="", look="", keep=None, light=""):
         """What is chosen, after a new choice if there is one. Without "apps" in it the dock finds its own."""
-        wish = {"size": "medium", "side": "bottom", "theme": "soul"}
+        wish = {"size": "medium", "side": "bottom", "theme": "soul", "light": "light"}
         may = {"size": ("small", "medium", "large"), "side": ("left", "bottom", "right"),
-               "theme": tuple(theme.THEMES)}
+               "theme": tuple(theme.THEMES), "light": ("light", "dark")}
         try:
             with open(DOCK, encoding="utf-8") as f:
                 saved = json.load(f)
@@ -521,33 +521,41 @@ class Soul:
             pass
         except (ValueError, AttributeError, TypeError) as e:       # a broken file must not take the desktop down
             print(f"{DOCK}: {e}", flush=True)
-        for key, new in (("size", size), ("side", side), ("theme", look)):
+        for key, new in (("size", size), ("side", side), ("theme", look), ("light", light)):
             if new and new not in may[key]:
                 raise ValueError(f"the {key} is one of {', '.join(may[key])}")
             wish[key] = new or wish[key]
         if keep is not None:
             wish["apps"] = [str(name) for name in keep]
-        if size or side or look or keep is not None:
+        if size or side or look or light or keep is not None:
             os.makedirs(os.path.dirname(DOCK), exist_ok=True)
             with open(f"{DOCK}.new", "w", encoding="utf-8") as f:
                 json.dump(wish, f)
             os.replace(f"{DOCK}.new", DOCK)
+        if light and shutil.which("gsettings"):     # where programs look for it: GTK's, Chrome, Firefox
+            self.task(self.tell_programs("prefer-dark" if light == "dark" else "default"))
         self.publish("dock", json.dumps(wish))
-        core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"])))
-        self.look = wish["theme"]
+        core.soul_colours((ctypes.c_int * 6)(*theme.for_core(wish["theme"], wish["light"] == "dark")))
+        self.look = wish["theme"], wish["light"] == "dark"
         self.draw_buttons()
         for win in self.windows.values():
             self.write_title(win)
         self.kick()
         return wish
 
+    async def tell_programs(self, scheme):
+        said = await asyncio.create_subprocess_exec(
+            "gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme,
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)      # no such setting here: so be it
+        await said.wait()
+
     # -- the title bars that Soul draws, and the menu of layouts over their green button --
     def write_title(self, win):
         if core.soul_has_bar(win.id):
-            core.soul_words(win.id, *pixels(drawing.words(win.title or win.app, theme.for_core(self.look)[3:5])))
+            core.soul_words(win.id, *pixels(drawing.words(win.title or win.app, theme.for_core(*self.look)[3:5])))
 
     def draw_buttons(self, under=0):
-        core.soul_buttons(*pixels(drawing.buttons(under, *theme.for_buttons(self.look))))
+        core.soul_buttons(*pixels(drawing.buttons(under, *theme.for_buttons(*self.look))))
 
     def on_bar(self, wid, *_):
         """The title bar came or went while the window was open."""
@@ -589,7 +597,7 @@ class Soul:
 
     def draw_menu(self):
         _, x, y, chosen = self.menu
-        core.soul_picture(x, y, *pixels(drawing.layout_menu(chosen, *theme.for_menu(self.look))))
+        core.soul_picture(x, y, *pixels(drawing.layout_menu(chosen, *theme.for_menu(*self.look))))
 
     def close_menu(self):
         self.stay()
@@ -1098,7 +1106,7 @@ class Soul:
 
     # -- the agent's door: one JSON request per line, on a socket only this user can open --
     def ask(self, do, id=None, x=0, y=0, command="", name="", place="", size="", side="", theme="",
-            keep=None):
+            keep=None, light=""):
         win = self.windows.get(id) or self.focused
         match do:
             case "windows":
@@ -1142,7 +1150,7 @@ class Soul:
                 return [{"name": n, "model": model, "box": box, "main": n == main,
                          "side": None if n == main else wish["sides"].get(n, "right")} for n, model, box in found]
             case "dock":
-                return self.dock(size, side, theme, keep)
+                return self.dock(size, side, theme, keep, light)
             case "point":
                 core.soul_point(x, y)
             case "press" | "release":
