@@ -219,14 +219,21 @@ time.sleep(1.5)
 check("the inspector's frame: red", both("red"))
 soul.ask("fullscreen")
 soul.ask("inspect")
-for _ in range(8):          # Soul starts it again after half a second: a picture from between
-    wait(lambda: soul.ask("usable")[1] == TOP, 10)
-    subprocess.run(["pkill", "-KILL", "-f", "/dock[.]py"])
+
+
+def bare():
+    """Is the bar gone, and is the sign there all the same?"""
     seen = soul.picture()[0]
-    if bare := min(seen(WIDE - 60, 4)) < 0x90:
-        break
-print("a picture without the bar:", bare, "the signs in it:", [sign(i, seen) for i in (0, 1)])
-check("the dock was ended, the bar is gone: red", lambda: bare and [sign(i, seen) for i in (0, 1)] == ["red"] * 2, 0.1)
+    return min(seen(WIDE - 60, 4)) < 0x90 and [sign(i, seen) for i in (0, 1)] == ["red"] * 2
+
+
+# Soul starts it again after half a second, which a slow computer misses: without its file it stays away
+code = next(word for line in subprocess.run(["pgrep", "-af", "/dock[.]py"], capture_output=True, text=True,
+            encoding="utf-8").stdout.splitlines() for word in line.split() if word.endswith("/dock.py"))
+os.rename(code, f"{code}.away")
+subprocess.run(["pkill", "-KILL", "-f", "/dock[.]py"])
+check("the dock was ended, the bar is gone: red", bare, 5)
+os.rename(f"{code}.away", code)
 check("the dock is back: red over its bar", lambda: soul.ask("usable")[1] == TOP and both("red")(), 10)
 soul.ask("lock")
 wait(lambda: subprocess.run(["pgrep", "-f", "/lock[.]py"], capture_output=True).returncode == 0)
